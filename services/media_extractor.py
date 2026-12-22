@@ -218,7 +218,7 @@ def _make_safe_connector():
             results = []
             for fam, _typ, proto, _canon, sockaddr in infos:
                 ip_str = sockaddr[0]
-                if not _is_public_ip(ip_str):
+                if not _is_public_ip(ipaddress.ip_address(ip_str)):
                     raise OSError(f"Từ chối IP nội bộ/không công khai (SSRF guard): {ip_str}")
                 results.append({
                     "hostname": host,

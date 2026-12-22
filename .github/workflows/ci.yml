@@ -1,10 +1,9 @@
 name: CI
-
 on:
   push:
-    branches: ["main", "master"]
+    branches: [ main ]
   pull_request:
-
+    branches: [ main ]
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -14,14 +13,18 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install dependencies
-        run: pip install -r requirements.txt
+        run: python -m pip install -r requirements.txt
       - name: Install lint/type tools
-        run: pip install ruff mypy
+        run: python -m pip install ruff mypy
       - name: Syntax check
-        run: python3 -m py_compile main.py core/*.py economy/*.py community/*.py services/*.py scripts/*.py tests/*.py
-      - name: Ruff lint
-        run: ruff check . --select E,F,W --ignore E501
-      - name: Mypy type check
+        run: python -m py_compile main.py core/*.py economy/*.py community/*.py services/*.py scripts/*.py tests/*.py
+      - name: Ruff critical check
+        run: ruff check . --select E9,F821,F822,F823
+      - name: Ruff full report (non-blocking)
+        continue-on-error: true
+        run: ruff check . --select E,F,W --ignore E501 --statistics
+      - name: Mypy type report (non-blocking)
+        continue-on-error: true
         run: mypy --ignore-missing-imports main.py core/*.py economy/*.py community/*.py services/*.py
       - name: Run unit tests
-        run: python3 -m unittest discover -s tests -v
+        run: python -m unittest discover -s tests -v

@@ -52,10 +52,9 @@ class TestV61AuditPatches(unittest.TestCase):
     def test_v61_03_safe_connector_blocks_loopback(self):
         if media_extractor.aiohttp is None:
             self.skipTest("aiohttp not installed")
-        conn = media_extractor._make_safe_connector()
-        self.assertIsNotNone(conn)
-
         async def _run():
+            conn = media_extractor._make_safe_connector()
+            self.assertIsNotNone(conn)
             try:
                 with self.assertRaises(OSError):
                     await conn._resolver.resolve("127.0.0.1", 80)
