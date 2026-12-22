@@ -1,0 +1,53 @@
+{
+  "map": "Biên Cảnh Tống Liêu",
+  "aliases": [
+    "biên cảnh tống liêu",
+    "bien canh tong lieu",
+    "tống liêu",
+    "tong lieu"
+  ],
+  "quests": [
+    {
+      "name": "Ai Dựng Bia",
+      "tier": "Đại Cát",
+      "area": "Biên Cảnh Tống Liêu",
+      "coords": "(355, 497), (330, 543)",
+      "condition": "Bắn hỏa pháo tại (355, 497) phá cửa hang, vào Hang đá vô danh (330, 543) xem 3 bia đá và kiểm tra hài cốt để kích hoạt."
+    },
+    {
+      "name": "Nhạn Xưa Trở Về",
+      "tier": "Đại Cát",
+      "area": "(601, 438); (738, 556); → (652, 452) (628, 860)",
+      "coords": "(601, 438), (738, 556), (652, 452), (628, 860)",
+      "condition": "Tiền đề: hoàn thành Nhân Gian Minh Nhạn Hành. Bấm Nghe lén Liêu Binh tại 3 tọa độ trên rồi gặp Hồ Phi Tương (628, 860)."
+    },
+    {
+      "name": "Tây Phong Khách",
+      "tier": "Trung Cát",
+      "area": "Biên Cảnh Tống Liêu",
+      "coords": "(537, 253)",
+      "condition": "Vào buổi tối trong game (23h–24h), đến tọa độ (537, 253) đi xung quanh để kích hoạt kỳ ngộ."
+    },
+    {
+      "name": "Khúc Xuất Tái",
+      "tier": "Tiểu Cát",
+      "area": "Biên Cảnh Tống Liêu",
+      "coords": "(591, 318)",
+      "condition": "Đến tọa độ (591, 318) lại gần nhóm NPC để kích hoạt, đối thoại với Vi Chi Cảnh và đánh bại 3 tên cướp trong 3 phút."
+    },
+    {
+      "name": "Cướp Sa Mạc",
+      "tier": "Tiểu Cát",
+      "area": "Biên Cảnh Tống Liêu",
+      "coords": "(449, 557)",
+      "condition": "Đến tọa độ (449, 557) và đi lại xung quanh để kích hoạt kỳ ngộ."
+    },
+    {
+      "name": "Huynh Đệ Tình Thâm",
+      "tier": "Tiểu Cát",
+      "area": "Biên Cảnh Tống Liêu",
+      "coords": "(670, 649)",
+      "condition": "Đến (670, 649) chạy qua lại gần hai NPC Tiểu Vũ và Đại Vũ để kích hoạt, sau đó đối thoại và nộp 200 văn Giao Tử."
+    }
+  ]
+}

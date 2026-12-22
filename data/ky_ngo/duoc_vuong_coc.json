@@ -1,0 +1,39 @@
+{
+  "map": "Dược Vương Cốc",
+  "aliases": [
+    "dược vương cốc",
+    "duoc vuong coc",
+    "đvc",
+    "dvc"
+  ],
+  "quests": [
+    {
+      "name": "Đồng Mộng Liên Chi",
+      "tier": "Đại Cát",
+      "area": "Dược Vương Cốc",
+      "coords": "(596, 514)",
+      "condition": "Đến Dược Vương Cốc (596, 514) và nhặt Mảnh Giấy để kích hoạt và nhận Kỳ Ngộ."
+    },
+    {
+      "name": "Y Độc Song Tu",
+      "tier": "Trung Cát",
+      "area": "Dược Vương Cốc",
+      "coords": "(452, 450)",
+      "condition": "Tiền đề: Hoàn thành cốt truyện lưu phái Cửu Linh. Đến (452, 450) dùng động tác Dò Xét với NPC Thi Tân Di để kích hoạt."
+    },
+    {
+      "name": "Xà Bản Chúc Tâm",
+      "tier": "Trung Cát",
+      "area": "Dược Vương Cốc",
+      "coords": "(412, 336)",
+      "condition": "Đến tọa độ (412, 336) dùng động tác Trông để kích hoạt Kỳ Ngộ (lưu ý mang nội tại Bách Độc Bất Xâm)."
+    },
+    {
+      "name": "Linh Cốc Hồ Tông",
+      "tier": "Trung Cát",
+      "area": "Dược Vương Cốc",
+      "coords": "(538, 304)",
+      "condition": "Tiền đề: Hoàn thành Chính Truyện Lưu Phái Tố Vấn. Đến (538, 304) sử dụng động tác Dò Xét với Tuyết Linh Hồ Kỳ Lạ để kích hoạt."
+    }
+  ]
+}

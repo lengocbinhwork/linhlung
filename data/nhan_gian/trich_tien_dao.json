@@ -1,0 +1,149 @@
+{
+  "map": "Trích Tiên Đảo",
+  "aliases": [
+    "trích tiên đảo",
+    "trich tien dao",
+    "ttđ",
+    "ttd"
+  ],
+  "quests": [
+    {
+      "name": "Hồng Mai Nơi Nào",
+      "area": "Trích Tiên Đảo (1772, 800)",
+      "coords": "(1541, 930), (1772, 800)",
+      "condition": "Đối thoại Kim Cầu Nhân (1772, 800), qua (1541, 930) gặp Lý Hương Xứ, rồi quay lại Kim Cầu Nhân chọn lời khuyên (2 kết cục)."
+    },
+    {
+      "name": "Dữ Tử Dị Bào",
+      "area": "Trích Tiên Đảo",
+      "coords": "(1771, 855)",
+      "condition": "Đối thoại Ứng Tầm Châu (1771, 855), nhặt Hải Ngọc Kinh giao cho anh ta, nhặt lại rồi dùng động tác Dò Xét lên Ứng Tầm Châu và giao lại."
+    },
+    {
+      "name": "Truy Đạo Hướng Về Ai",
+      "area": "Trích Tiên Đảo (458, 709)",
+      "coords": "(479, 693), (492, 725)",
+      "condition": "Đối thoại Tống Tùy Thu (458, 709), nhặt Truy Tình Đoạn Kiếm (479, 693), qua điểm sáng (501, 719) rồi gặp A Tòng tại (492, 725)."
+    },
+    {
+      "name": "Học Nói",
+      "area": "Trích Tiên Đảo",
+      "coords": "(1674, 876)",
+      "condition": "Đối thoại Phạm Dịch (1674, 876), chọn 'Bái sư học nghệ' và 'Đếm rõ rồi - Mười ba nước'."
+    },
+    {
+      "name": "Kiếm Bất Hủ",
+      "area": "Trích Tiên Đảo (437, 319)",
+      "coords": "(402, 285), (401, 279)",
+      "condition": "Nhặt Mảnh Giấy (437, 319), qua (402, 285) gặp Ngô Sơ Đồng, tới điểm sáng (401, 279) rồi quay lại đối thoại."
+    },
+    {
+      "name": "Tiêu Dao Phụ Kiếm",
+      "area": "Trích Tiên Đảo (409, 586)",
+      "coords": "(370, 595), (1698, 712)",
+      "condition": "Tiền đề: Xong nhiệm vụ lưu phái Long Ngâm. Nhặt Thẻ Tre (409, 586) đưa Nhậm Tiêu Dao (370, 595), qua (1698, 712) lấy kiếm chỗ Thiết Mãn Đường rồi quay lại."
+    },
+    {
+      "name": "Văn Tiếu Như Ngộ",
+      "area": "Trích Tiên Đảo (641, 742)",
+      "coords": "(773, 621), (789, 621), (631, 623)",
+      "condition": "Đối thoại Trạch Vô Ảnh (641, 742), chạm cột sáng (773, 621), gặp A Yểm (789, 621), cuối cùng gặp Văn Dạ Minh tại (631, 623)."
+    },
+    {
+      "name": "Nho Đạo Hữu Tình",
+      "area": "Trích Tiên Đảo (238, 1776)",
+      "coords": "(594, 1769)",
+      "condition": "Đối thoại NPC Lưu Vũ tại (238, 1776), sau đó qua (594, 1769) tiếp tục đối thoại hoàn thành."
+    },
+    {
+      "name": "Tri Kỷ Biển Sâu",
+      "area": "Trích Tiên Đảo (501, 1629)",
+      "coords": "(480, 1622)",
+      "condition": "Sau giờ Hợi buổi tối (21h–23h): giao Quặng Đồng cho A Thăng (501, 1629), chờ 1 phút rồi qua (480, 1622) đối thoại tiếp (2 kết cục)."
+    },
+    {
+      "name": "Phong Nguyệt Tiểu Ký",
+      "area": "Trích Tiên Đảo",
+      "coords": "(1710, 827)",
+      "condition": "Đối thoại Văn Quỷ tại (1710, 827), sau đó giao Linh Phong Bí Văn (mua trên Hồng Kiều - Biện Kinh)."
+    },
+    {
+      "name": "Thuận Tính Mà Làm",
+      "area": "Trích Tiên Đảo (1382, 774)",
+      "coords": "(814, 812)",
+      "condition": "Đối thoại Lan Tước tại (1382, 774), sau đó đến (814, 812) tiếp tục đối thoại hoàn thành."
+    },
+    {
+      "name": "Thanh Đao Rẽ Sóng",
+      "area": "Trích Tiên Đảo",
+      "coords": "(1653, 835)",
+      "condition": "Đến (1653, 835) đối thoại NPC Hà Vô Nguyệt và giao Cao Dược Ôn Thị."
+    },
+    {
+      "name": "Hoả Hoa",
+      "area": "Trích Tiên Đảo (1702, 856)",
+      "coords": "(1682, 956)",
+      "condition": "Gặp Lâm Thanh (1702, 856) & Khánh Điềm Mặc nhận Đá Lửa; tới (1682, 956) giao Đá Lửa cho Lâm Thanh (2 kết cục) rồi quay lại Khánh Điềm Mặc."
+    },
+    {
+      "name": "Tìm Về Mộng Cũ",
+      "area": "Trích Tiên Đảo",
+      "coords": "(1657, 967)",
+      "condition": "Đến (1657, 967) đối thoại Mạnh Hồi (2 lựa chọn kết cục)."
+    },
+    {
+      "name": "Thưởng Minh Châu",
+      "area": "Trích Tiên Đảo (1888, 521)",
+      "coords": "(1782, 818), (1856, 865)",
+      "condition": "Gặp Tiêu Dĩnh Dĩnh (1888, 521) chọn 'do con trai làm ra'; tới (1782, 818) gặp Xuân Nhi, dùng Trân Châu, gặp Hứa Tái Trung (1856, 865) & Diêu Đông."
+    },
+    {
+      "name": "Độ Hải Hành Y",
+      "area": "Trích Tiên Đảo",
+      "coords": "(1810, 784)",
+      "condition": "Đến gặp NPC Tô Tri tại (1810, 784) để nhận và hoàn thành nhiệm vụ."
+    },
+    {
+      "name": "Ốc Biển Thần Kỳ",
+      "area": "Trích Tiên Đảo",
+      "coords": "(1903, 571)",
+      "condition": "Gặp Tiểu Bối tại (1903, 571) đối thoại, mở túi nhiệm vụ dùng Ốc Biển để lắng nghe rồi đối thoại tiếp."
+    },
+    {
+      "name": "Phá Cực Chi Kiếm",
+      "area": "Trích Tiên Đảo",
+      "coords": "(165, 698)",
+      "condition": "Đến gặp NPC Lão Nhân Thần Bí tại (165, 698), chuẩn bị vật phẩm Khiếu Hải Trường Kiếm."
+    },
+    {
+      "name": "Võ Phạm Cấm Lệnh",
+      "area": "Trích Tiên Đảo",
+      "coords": "(697, 416)",
+      "condition": "Đến gặp NPC Hoa Dung Tào tại (697, 416) và chọn đáp án theo kết cục."
+    },
+    {
+      "name": "Vạn Tượng Giai Ảo",
+      "area": "Trích Tiên Đảo (745, 523)",
+      "coords": "(654, 629)",
+      "condition": "Tiền đề: Xong nhiệm vụ lưu phái Toái Mộng. Mua Rượu Vạn Xuân chỗ Nhiếp Dẫn Nguyệt (745, 523), rồi tìm Ngô Đa Thức tại (654, 629) (3 kết cục)."
+    },
+    {
+      "name": "Quân Tử Nhất Ngôn",
+      "area": "Trích Tiên Đảo",
+      "coords": "(637, 674)",
+      "condition": "Đến gặp NPC Nam Tử Áo Vải Thô tại (637, 674) (2 lựa chọn kết cục)."
+    },
+    {
+      "name": "Thiên Hạ Đệ Nhị",
+      "area": "Trích Tiên Đảo",
+      "coords": "(648, 699)",
+      "condition": "Đến gặp NPC Vân Lãnh tại (648, 699) (2 lựa chọn kết cục)."
+    },
+    {
+      "name": "Uyên Ương Trọn Đời-Trích Tiên Đảo tham khảo: Cẩm Nang Nghịch",
+      "area": "Trích Tiên Đảo (theo Hoa Chương) Thủy Hàn — Nhân",
+      "coords": "",
+      "condition": "Thuộc nhánh Hoa Chương Uyên Ương Trọn Đời (Trường Phong Về Đông). Sang ngày hôm sau thực tìm Đàn Thấm dịch chuyển qua Trích Tiên Đảo, gặp Lãnh Huyết. Gian Trích Tiên Đảo."
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "description": "8 Lưu phái cho bảng nút bấm ở kênh Lưu phái đường (điền role_id Discord thật để bot tự cấp Role)",
+  "sects": [
+    {
+      "key": "toai_mong",
+      "label": "Toái Mộng",
+      "emoji": "🗡️",
+      "role_id": 1576448337748558034
+    },
+    {
+      "key": "thiet_y",
+      "label": "Thiết Y",
+      "emoji": "🛡️",
+      "role_id": 1576448659522982110
+    },
+    {
+      "key": "huyet_ha",
+      "label": "Huyết Hà",
+      "emoji": "🔱",
+      "role_id": 1576448861839302828
+    },
+    {
+      "key": "than_tuong",
+      "label": "Thần Tương",
+      "emoji": "🪭",
+      "role_id": 1576448777546366996
+    },
+    {
+      "key": "to_van",
+      "label": "Tố Vấn",
+      "emoji": "🌿",
+      "role_id": 1576448550886318270
+    },
+    {
+      "key": "cuu_linh",
+      "label": "Cửu Linh",
+      "emoji": "🔮",
+      "role_id": 1576448228272898289
+    },
+    {
+      "key": "long_ngam",
+      "label": "Long Ngâm",
+      "emoji": "⚔️",
+      "role_id": 1576448461845303306
+    },
+    {
+      "key": "huyen_co",
+      "label": "Huyền Cơ",
+      "emoji": "⚙️",
+      "role_id": 1576448959075844298
+    }
+  ]
+}

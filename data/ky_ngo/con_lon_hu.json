@@ -1,0 +1,66 @@
+{
+  "map": "Côn Lôn Hư",
+  "aliases": [
+    "côn lôn hư",
+    "con lon hu",
+    "clh"
+  ],
+  "quests": [
+    {
+      "name": "Quyết Chiến Đỉnh Côn Lôn",
+      "tier": "Đại Cát",
+      "area": "Côn Lôn Hư",
+      "coords": "(794, 1874)",
+      "condition": "Đến Côn Lôn Hư (794, 1874) để kích hoạt tin đồn, sau đó sử dụng kỹ năng hệ Hỏa lên đống lửa đã tắt để kích hoạt."
+    },
+    {
+      "name": "Than Hồng Giữa Tuyết",
+      "tier": "Trung Cát",
+      "area": "Côn Lôn Hư",
+      "coords": "(951, 1147)",
+      "condition": "Đến Côn Lôn Hư (951, 1147) ấn vào nút Nhìn Quanh trên màn hình (hoặc dùng động tác Thám Hiểm) để kích hoạt."
+    },
+    {
+      "name": "Trạch Trạch Mạn Du Ký",
+      "tier": "Trung Cát",
+      "area": "Hàng Châu (mục Côn Lôn Hư)",
+      "coords": "(722, 1165)",
+      "condition": "Điều kiện: Không thuộc môn phái nào hoặc đã hết 1 giờ chờ rời môn phái. Đến Hàng Châu (722, 1165) nhặt viên biến hình (gia nhập Trạch Trạch Môn)."
+    },
+    {
+      "name": "Bất Động Phong Tuyết",
+      "tier": "Trung Cát",
+      "area": "Côn Lôn Hư",
+      "coords": "(922, 1138)",
+      "condition": "Đến gần NPC Du Du tại Côn Lôn Hư (922, 1138) để kích hoạt Kỳ Ngộ, sau đó đối thoại với NPC nhận nhiệm vụ."
+    },
+    {
+      "name": "Nghê Thường Đồng Sắc",
+      "tier": "Trung Cát",
+      "area": "Côn Lôn Hư (Tự động nhận)",
+      "coords": "",
+      "condition": "Tiền đề: Hoàn thành chính truyện Phượng Minh Cửu Thiên (Hồi 53). Sau 12 giờ, Kỳ Ngộ sẽ tự động được tiếp nhận."
+    },
+    {
+      "name": "Dã Nhân Hàn Thạch",
+      "tier": "Tiểu Cát",
+      "area": "Côn Lôn Hư",
+      "coords": "(595, 768)",
+      "condition": "Tiền đề: Hoàn thành Quyển 1 của nhiệm vụ chính tuyến. Đến khu vực gần tọa độ (595, 768) gặp Dương Định Thường để kích hoạt."
+    },
+    {
+      "name": "Tuyết Vực Linh Hồ",
+      "tier": "Tiểu Cát",
+      "area": "Côn Lôn Hư",
+      "coords": "(1042, 1399)",
+      "condition": "Tiền đề: Hoàn thành Quyển 1 của nhiệm vụ chính tuyến. Đến khu vực gần Linh Hồ tại Côn Lôn Hư (1042, 1399) để kích hoạt Kỳ Ngộ."
+    },
+    {
+      "name": "Trọng Kiếm Vô Phong",
+      "tier": "Hung",
+      "area": "Côn Lôn Hư",
+      "coords": "(1184, 935)",
+      "condition": "Đến cây cầu treo tại Côn Lôn Hư (1184, 935) và nhảy xuống phía dưới để có xác suất kích hoạt Kỳ Ngộ."
+    }
+  ]
+}

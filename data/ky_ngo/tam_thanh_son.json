@@ -1,0 +1,66 @@
+{
+  "map": "Tam Thanh Sơn",
+  "aliases": [
+    "tam thanh sơn",
+    "tam thanh son",
+    "tts"
+  ],
+  "quests": [
+    {
+      "name": "Cố Kiếm Quy Tông",
+      "tier": "Đại Cát",
+      "area": "Tam Thanh Sơn",
+      "coords": "(1201, 944)",
+      "condition": "Đi lại quanh tọa độ (1201, 944) gần sư tỷ Diệp Tuyết Thanh để kích hoạt, sau đó đối thoại và vào cảnh làm theo chỉ dẫn."
+    },
+    {
+      "name": "Tuyệt Nhai Hạc Lệ",
+      "tier": "Đại Cát",
+      "area": "Tam Thanh Sơn",
+      "coords": "(1049, 845)",
+      "condition": "Đến vách núi (1049, 845) và nhảy xuống vực nhiều lần để kích hoạt kỳ ngộ."
+    },
+    {
+      "name": "Gấm Thư Từ Ai",
+      "tier": "Tiểu Cát",
+      "area": "Tam Thanh Sơn",
+      "coords": "(1120, 721)",
+      "condition": "Lên đỉnh núi cao nhất tại (1120, 721) và dùng động tác Tọa Thiền (Đả Tọa) để kích hoạt."
+    },
+    {
+      "name": "Quỷ Ảnh Lay Động",
+      "tier": "Hung",
+      "area": "Tam Thanh Sơn",
+      "coords": "(1049, 845)",
+      "condition": "Nhảy xuống vực nhiều lần tại Tam Thanh Sơn (1049, 845) hoặc khu vực Không Cốc để kích hoạt."
+    },
+    {
+      "name": "Tìm Trường Sinh",
+      "tier": "Hung",
+      "area": "Tam Thanh Sơn",
+      "coords": "(1049, 845)",
+      "condition": "Nhảy xuống vực nhiều lần tại Tam Thanh Sơn (1049, 845) hoặc khu vực Không Cốc để kích hoạt."
+    },
+    {
+      "name": "Tù Nhân Rương Gỗ",
+      "tier": "Hung",
+      "area": "Tam Thanh Sơn / Không Cốc",
+      "coords": "(1049, 845)",
+      "condition": "Nhảy xuống vực nhiều lần tại Tam Thanh Sơn (1049, 845) hoặc Không Cốc để kích hoạt ngẫu nhiên kỳ ngộ này."
+    },
+    {
+      "name": "Ẩn Mình Nơi Lăng Tẩm",
+      "tier": "Hung",
+      "area": "Tam Thanh Sơn",
+      "coords": "(1049, 845)",
+      "condition": "Đến vách núi (1049, 845) tại Tam Thanh Sơn và nhảy xuống vực nhiều lần để kích hoạt."
+    },
+    {
+      "name": "Bi Hỷ Thần Công",
+      "tier": "Hung",
+      "area": "Tam Thanh Sơn",
+      "coords": "(1049, 845)",
+      "condition": "Nhảy xuống vực nhiều lần tại (1049, 845) hoặc (1051, 846) để kích hoạt kỳ ngộ."
+    }
+  ]
+}

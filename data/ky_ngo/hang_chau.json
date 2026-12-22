@@ -1,0 +1,332 @@
+{
+  "map": "Hàng Châu",
+  "aliases": [
+    "hàng châu",
+    "hang chau",
+    "hc"
+  ],
+  "quests": [
+    {
+      "name": "Kiếm Vũ Đao Sương",
+      "tier": "Đại Cát",
+      "area": "Giao diện Hô Hấp",
+      "coords": "",
+      "condition": "Nhận trực tiếp trong mục Hô Hấp – Kỳ Ngộ Võ Hiệp."
+    },
+    {
+      "name": "Nhân Gian Kinh Hồng Khách",
+      "tier": "Đại Cát",
+      "area": "Hà Phường Nhai",
+      "coords": "(1067, 917)",
+      "condition": "Nhặt sách bí ẩn trên mặt đất (có tỉ lệ kích hoạt)."
+    },
+    {
+      "name": "Văn Kiếm Vũ",
+      "tier": "Đại Cát",
+      "area": "Hà Phường Nhai",
+      "coords": "(1050, 1002), (1001, 982)",
+      "condition": "Đối thoại Lý Thư Sinh (1001, 982) lấy tin đồn, rồi dùng động tác Tự Tin Nắm Đấm với Đổng Thanh Hoa tại (1050, 1002)."
+    },
+    {
+      "name": "Thiên Diệp Mẫu Đơn",
+      "tier": "Đại Cát",
+      "area": "Long Tỉnh",
+      "coords": "(1226, 1410)",
+      "condition": "Tiền đề: xong chính tuyến hồi 18 & Hồng Trần Tiêu Cốt Mẫu Đơn (tại Biện Kinh chọn \"Không nói\"), sau đó đụng vào Chu Hoành (1226, 1410)."
+    },
+    {
+      "name": "Mê Đồ Hành Chu",
+      "tier": "Đại Cát",
+      "area": "Tây Hồ",
+      "coords": "(1144, 1226)",
+      "condition": "Ban đêm đến gần lão nhân trên thuyền để kích hoạt."
+    },
+    {
+      "name": "Chàng Rể Tri Tâm",
+      "tier": "Đại Cát",
+      "area": "Hàng Châu",
+      "coords": "",
+      "condition": "Kỳ ngộ Đại Cát bổ sung ở khu vực Hàng Châu trên bản VNG."
+    },
+    {
+      "name": "Khất Nhi Mịch Trân",
+      "tier": "Trung Cát",
+      "area": "Quan Phủ Khu",
+      "coords": "(1290, 1204)",
+      "condition": "Đụng vào tiểu ăn mày để kích hoạt."
+    },
+    {
+      "name": "Hán Cung Phi Yến",
+      "tier": "Trung Cát",
+      "area": "Long Tỉnh",
+      "coords": "(1345, 1431)",
+      "condition": "Chọn Đạo Toàn và dùng động tác Quét Đất."
+    },
+    {
+      "name": "Thất Cô",
+      "tier": "Trung Cát",
+      "area": "Long Tỉnh",
+      "coords": "(1009, 1406)",
+      "condition": "Chọn Trương Bà Bà và dùng động tác Quan Sát."
+    },
+    {
+      "name": "Kim Liên Về Đâu",
+      "tier": "Trung Cát",
+      "area": "Long Tỉnh",
+      "coords": "(937, 1439)",
+      "condition": "Đi qua khu vực Vọng Hồ Lâu để kích hoạt."
+    },
+    {
+      "name": "Cửu Tiêu Hoàn Bội",
+      "tier": "Trung Cát",
+      "area": "Long Tỉnh / Bất kỳ",
+      "coords": "",
+      "condition": "Có trang sức Cửu Tiêu Hoàn Bội để mở khóa động tác Cửu Quang Thiên Tải, sau đó dùng động tác này ở bất kỳ đâu."
+    },
+    {
+      "name": "Điệp Vi Môi",
+      "tier": "Trung Cát",
+      "area": "Tây Hồ",
+      "coords": "",
+      "condition": "Kỳ ngộ nhập môn Tương Tư Môn: lập đội với hảo hữu hoặc AI rồi dùng kỹ năng Phong Diêu Tranh lên họ (thử nhiều lần)."
+    },
+    {
+      "name": "Kỳ Duyên Trong Mưa",
+      "tier": "Trung Cát",
+      "area": "Tây Hồ",
+      "coords": "(1139, 1219)",
+      "condition": "Vào ngày mưa (ban ngày dễ nổ hơn), đứng gần Thiếu Nữ Áo Xanh."
+    },
+    {
+      "name": "Kim Lan Tình Nghĩa",
+      "tier": "Trung Cát",
+      "area": "Tây Hồ",
+      "coords": "(985, 1345)",
+      "condition": "Tìm và đi lại gần NPC Lệ Tiểu Đạo để kích hoạt."
+    },
+    {
+      "name": "Thập Đại Chi Nghi",
+      "tier": "Trung Cát",
+      "area": "Tây Hồ",
+      "coords": "(773, 1079)",
+      "condition": "Nhặt chiếc túi rỗng trên mặt đất."
+    },
+    {
+      "name": "Trạch Trạch Mạn Du Ký",
+      "tier": "Trung Cát",
+      "area": "Tây Hồ",
+      "coords": "(723, 1167)",
+      "condition": "Kỳ ngộ nhập môn Trạch Trạch Môn: ăn viên biến hình dưới đất rồi nhặt tờ giấy lạ."
+    },
+    {
+      "name": "Mạc Tín Sinh Nhân",
+      "tier": "Tiểu Cát",
+      "area": "Quan Phủ Khu",
+      "coords": "(1302, 850)",
+      "condition": "Chạy đụng vào người đàn ông đi ngang qua."
+    },
+    {
+      "name": "Tỉ Thí",
+      "tier": "Tiểu Cát",
+      "area": "Quan Phủ Khu",
+      "coords": "(1151, 752)",
+      "condition": "Dùng đòn Đánh Thường tại tọa độ trên để kích hoạt."
+    },
+    {
+      "name": "Bắt Rể Bảng Vàng",
+      "tier": "Tiểu Cát",
+      "area": "Quan Phủ Khu",
+      "coords": "(1296, 921), (1304, 935)",
+      "condition": "Nhặt mẩu giấy nhỏ trong bụi hoa tại (1296, 921), lại gần Hác Vưu Thiến (1304, 935) mở Túi → Nhiệm vụ → dùng mẩu giấy."
+    },
+    {
+      "name": "Đao Kiếm Tranh Hùng",
+      "tier": "Tiểu Cát",
+      "area": "Quan Phủ Khu",
+      "coords": "(1321, 1166)",
+      "condition": "Dùng động tác Hành Lễ / Củng Thủ với Thiếu Nữ, rồi tặng Tây Vực Bảo Đao."
+    },
+    {
+      "name": "Nhất Niệm Chi Sai",
+      "tier": "Tiểu Cát",
+      "area": "Quan Phủ Khu",
+      "coords": "(1337, 1001)",
+      "condition": "Chính tuyến Giang Nam Phong Cảnh Bất Tằng Am đạt kết cục \"Quan sai thân tử\"; dùng động tác Hành Lễ với Hà Sam."
+    },
+    {
+      "name": "Hy Xuân Lâu Mỹ Thực Lục",
+      "tier": "Tiểu Cát",
+      "area": "Hà Phường Nhai",
+      "coords": "(1177, 1129)",
+      "condition": "Tiền đề: xong Nhân Gian Tây Hồ Thố Ngư; đối thoại với Cừu Quảng."
+    },
+    {
+      "name": "Chúng Lý Tầm Tha",
+      "tier": "Tiểu Cát",
+      "area": "Hà Phường Nhai",
+      "coords": "(1102, 952)",
+      "condition": "Tiền đề: xong Nhân Gian Cẩu Dữ Hồ Bính; dùng động tác Kinh Ngạc với Quan San Duyệt."
+    },
+    {
+      "name": "Ăn Mày Thật Giả",
+      "tier": "Tiểu Cát",
+      "area": "Hà Phường Nhai",
+      "coords": "(1140, 1028)",
+      "condition": "Vào ngày mưa, đến gần đối thoại với tiểu ăn mày."
+    },
+    {
+      "name": "Nhân Duyên Khó Thuận",
+      "tier": "Tiểu Cát",
+      "area": "Hà Phường Nhai",
+      "coords": "(920, 870), (927, 872)",
+      "condition": "Đối thoại với đệ tử Tố Vấn tại (920, 870) hoặc đi lại gần Lý Bà Bà (927, 872)."
+    },
+    {
+      "name": "Thượng Phòng Yết Ngõa",
+      "tier": "Tiểu Cát",
+      "area": "Hà Phường Nhai",
+      "coords": "(1055, 997)",
+      "condition": "Lên mái nhà, nhảy lên rồi rơi xuống nhiều lần."
+    },
+    {
+      "name": "Ái Biệt Ly (Màn 1)",
+      "tier": "Tiểu Cát",
+      "area": "Hà Phường Nhai",
+      "coords": "(1113, 843), (1107, 876)",
+      "condition": "Đi ngang (1113, 843) lấy tin đồn, sau đó lên mái nhà (1107, 876) mở kỳ ngộ."
+    },
+    {
+      "name": "Cận Thân Tình Khiếp",
+      "tier": "Tiểu Cát",
+      "area": "Long Tỉnh",
+      "coords": "(1244, 1432)",
+      "condition": "Chọn Vương Đại Nương và dùng động tác Quan Sát."
+    },
+    {
+      "name": "Tử Khôi Phục Nhiên",
+      "tier": "Tiểu Cát",
+      "area": "Long Tỉnh",
+      "coords": "(1106, 1407), (1129, 1413), (1163, 1480)",
+      "condition": "Đối thoại Lô Nhi (1106, 1407) → Tiết Cận Như (1129, 1413) → đi ngang Chử Quang Tổ (1163, 1480)."
+    },
+    {
+      "name": "Nguyện Như Trà Thanh",
+      "tier": "Tiểu Cát",
+      "area": "Long Tỉnh",
+      "coords": "(1081, 1483)",
+      "condition": "Chính tuyến Giang Nam Phong Cảnh Bất Tằng Am giữ Biện Thanh Nguyên sống; chọn Biện Ngọc Trúc dùng động tác Quan Sát."
+    },
+    {
+      "name": "Đại Thù Đã Báo",
+      "tier": "Tiểu Cát",
+      "area": "Long Tỉnh",
+      "coords": "(1091, 1426)",
+      "condition": "Chính tuyến Giang Nam Phong Cảnh Bất Tằng Am đạt kết cục \"Tam đao tự vẫn\"; dùng động tác Hành Lễ với Triệu Phong."
+    },
+    {
+      "name": "Hương Vị Hàng Châu (1, 2, 3)",
+      "tier": "Tiểu Cát",
+      "area": "Tây Hồ",
+      "coords": "(890, 1237)",
+      "condition": "Dùng động tác Hành Lễ với NPC Lâm Hồng, làm tuần tự 3 phần."
+    },
+    {
+      "name": "Ba Hòa Thượng Không Có Nước Uống",
+      "tier": "Tiểu Cát",
+      "area": "Tây Hồ",
+      "coords": "(1017, 871), (800, 1389)",
+      "condition": "Múc nước giếng ở (1017, 871), sau đó mang đến dùng bên cạnh Trí Viên (800, 1389)."
+    },
+    {
+      "name": "Khẩn Cấp Cứu Hỏa",
+      "tier": "Tiểu Cát",
+      "area": "Tây Hồ",
+      "coords": "(939, 1330)",
+      "condition": "Tiền đề: xong Nhân Gian Phun Lửa Đẹp Mắt chọn \"Đợi thêm chút\"."
+    },
+    {
+      "name": "Tuyết Noãn Nhân Gian",
+      "tier": "Tiểu Cát",
+      "area": "Tây Hồ",
+      "coords": "(991, 1339)",
+      "condition": "Vào ngày tuyết rơi (thường vào tối thứ Bảy 21h–23h), đến gần Phạm Nương Tử."
+    },
+    {
+      "name": "Thiện Ác Đoạn",
+      "tier": "Hung",
+      "area": "Đại Lao Hàng Châu",
+      "coords": "(118, 128)",
+      "condition": "Khi mang điểm truy nã (tên đỏ) và bị bắt vào Đại Lao Hàng Châu, đối thoại Lý Bạch Hổ để kích hoạt."
+    },
+    {
+      "name": "Đường Thông Trăm Ngả",
+      "tier": "Hung",
+      "area": "Đại Lao Hàng Châu",
+      "coords": "(1337, 1021), (116, 109)",
+      "condition": "Tiền đề: hoàn thành kỳ ngộ Thiện Ác Đoạn; vào Đại Lao Hàng Châu tìm Vương Tam Bưu (116, 109)."
+    },
+    {
+      "name": "Ăn Mày Tìm Báu",
+      "tier": "Trung Cát",
+      "area": "Bảo Thục Đạo Viện",
+      "coords": "(1290, 1204)",
+      "condition": "Đến Hàng Châu (1290, 1204) đối thoại với NPC Ăn Mày Nhỏ để kích hoạt, sau đó dẫn đi Xuân Hi Lâu và Tây Hồ ngắm cảnh."
+    },
+    {
+      "name": "Điệp Se Duyên",
+      "tier": "Trung Cát",
+      "area": ", Hồng Kiều Tây Hồ",
+      "coords": "(1003, 1190)",
+      "condition": "Xong 3 nhiệm vụ Hồng Trần Hành Ca lấy kỹ năng Diều Bay; kết bạn, lập tổ đội dùng Diều Bay 2 lần, rồi tới Tây Hồ (1003, 1190) dẫn bướm (Tương Tư Môn)."
+    },
+    {
+      "name": "Tàn Tro Muốn Cháy",
+      "tier": "Tiểu Cát",
+      "area": "Tây Hồ (khu vực Lô Nhi – Mao Thúc)",
+      "coords": "",
+      "condition": "Đối thoại Lô Nhi (chọn Chân cấp cái lớn hơn), chạy sang chỗ Mao Thúc phát hiện tin đồn rồi chạy tiếp sang chỗ Chu Hoàn Trộn để kích hoạt."
+    },
+    {
+      "name": "Hương Vị Hàng Châu 1/2/3",
+      "tier": "Tiểu Cát",
+      "area": "Tây Hồ",
+      "coords": "(890, 1237)",
+      "condition": "Dùng Hành Lễ với Lâm Hồng tại (890, 1237) để kích hoạt lần lượt 3 phần và thu thập công thức tại (926, 1197), (1185, 1404), (1204, 1158)."
+    },
+    {
+      "name": "Tìm Người Giữa Đám Đông",
+      "tier": "Tiểu Cát",
+      "area": "Hàng Châu",
+      "coords": "(1101, 953)",
+      "condition": "Tiền đề: Hoàn thành Nhân Gian Chó Và Bánh Nướng. Đến (1101, 953) dùng hành động Bất Ngờ lên NPC Quan San Duyệt để kích hoạt."
+    },
+    {
+      "name": "Ba Sư Không Nước Uống",
+      "tier": "Tiểu Cát",
+      "area": "Giếng Nước (1016, 871)",
+      "coords": "(800, 1389)",
+      "condition": "Đến Giếng Nước (1016, 871) thu thập Nước Giếng, sau đó tìm Trí Tròn ở (800, 1389) mở túi đồ dùng Nước Giếng để kích hoạt."
+    },
+    {
+      "name": "Mỹ Thực Hi Xuân Lâu",
+      "tier": "Tiểu Cát",
+      "area": "Hàng Châu",
+      "coords": "(1177, 1129)",
+      "condition": "Tiền đề: Hoàn thành Nhân Gian Cá Chua Tây Hồ. Đến (1177, 1129) đối thoại với NPC Cừu Quảng để nhận và kích hoạt nhiệm vụ."
+    },
+    {
+      "name": "Lên Mái Dỡ Ngói",
+      "tier": "Tiểu Cát",
+      "area": "Hàng Châu",
+      "coords": "(1054, 995)",
+      "condition": "Leo lên nóc nhà tại (1054, 995), nhảy lên rồi giậm xuống để kích hoạt, sau đó gặp Đổng Thanh Hoa tại (1049, 1002)."
+    },
+    {
+      "name": "Đừng Tin Người Lạ",
+      "tier": "Tiểu Cát",
+      "area": "Khu Quan Phủ",
+      "coords": "(1302, 850)",
+      "condition": "Đến Hàng Châu (1302, 850) đi ngang qua, va vào hoặc đối thoại với Nam Tử (gần bé Du Du) để kích hoạt."
+    }
+  ]
+}

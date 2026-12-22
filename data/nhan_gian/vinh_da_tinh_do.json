@@ -1,0 +1,41 @@
+{
+  "map": "Vĩnh Dạ Tinh Đô",
+  "aliases": [
+    "vĩnh dạ tinh đô",
+    "vinh da tinh do",
+    "vdtđ",
+    "vdtd"
+  ],
+  "quests": [
+    {
+      "name": "Một Bước Lên Trời",
+      "area": "Vĩnh Dạ Tinh Đô (428, 1604) ; Hàng Châu (1358, 833)",
+      "coords": "(410, 1615), (1342, 859)",
+      "condition": "Đi quanh (428, 1604) gặp Bộ Thanh Thiên, sang Hàng Châu (1358, 833), về (410, 1615) nhặt bản sao kỳ phổ, rồi tới (1342, 859) hoặc (441, 1615) gặp Vũ Thạch."
+    },
+    {
+      "name": "Dế Huỳnh Quang",
+      "area": "Vĩnh Dạ Tinh Đô (586, 234) Biện Kinh",
+      "coords": "(966, 1346)",
+      "condition": "Đi quanh (586, 234) gặp Quách Cố, tìm dế ở điểm sáng gần đó rồi đến Biện Kinh (966, 1346) đánh bại đối thủ."
+    },
+    {
+      "name": "Kim Lan Không Rời",
+      "area": "Vĩnh Dạ Tinh Đô",
+      "coords": "(213, 139)",
+      "condition": "Đi quanh (213, 139) gặp Lý Tâm Ức, đến điểm sáng bên cạnh cảm nhận lời thì thầm rồi báo lại (2 kết cục)."
+    },
+    {
+      "name": "Hành Trùng Hành",
+      "area": "Vĩnh Dạ Tinh Đô",
+      "coords": "(1836, 1173), (1598, 205)",
+      "condition": "Tiền đề: Xong Vạn Tượng Hợp Nhất. Kích hoạt quanh (1836, 1173) gặp Chi Tế, sau đó đến (1598, 205) gặp Chi Trần giao vật phẩm."
+    },
+    {
+      "name": "Thật Giả Khó Phân tham khảo: Cẩm Nang Nghịch",
+      "area": "Vĩnh Dạ Tinh Đô, Thủy Hàn — Nhân",
+      "coords": "(1380, 243), (1597, 1612)",
+      "condition": "Đi lại quanh (1380, 243) kích hoạt và đối thoại Thương Thiên Trúc, sau đó đến (1597, 1612) đối thoại tiếp. Gian Vĩnh Dạ Tinh Đô."
+    }
+  ]
+}

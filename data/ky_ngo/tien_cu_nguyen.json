@@ -1,0 +1,17 @@
+{
+  "map": "Tiên Cư Nguyên",
+  "aliases": [
+    "tiên cư nguyên",
+    "tien cu nguyen",
+    "tcn"
+  ],
+  "quests": [
+    {
+      "name": "Một Trận Tỉ Thí",
+      "tier": "Trung Cát",
+      "area": "Tử Vụ Cốc – Tiên Cư Nguyên",
+      "coords": "(280, 358)",
+      "condition": "Đến tọa độ (280, 358) dưới vách đá nghe thấy tiếng cãi vã, đi lên phía trên để kích hoạt kỳ ngộ."
+    }
+  ]
+}

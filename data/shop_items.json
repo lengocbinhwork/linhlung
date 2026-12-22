@@ -1,0 +1,630 @@
+{
+  "description": "Cửa hàng vật phẩm kinh tế ảo Giải trí đường (công cụ nâng cấp + bảng giá cá & quặng)",
+  "tools": [
+    {
+      "id": "can_sat",
+      "name": "Cần Câu Sắt",
+      "emoji": "🎣",
+      "price": 250,
+      "kind": "rod",
+      "bonus": 1,
+      "desc": "Tăng tỉ lệ câu cá hiếm (+1 bậc)."
+    },
+    {
+      "id": "can_huyen",
+      "name": "Cần Câu Huyền Thiết",
+      "emoji": "🔱",
+      "price": 800,
+      "kind": "rod",
+      "bonus": 2,
+      "desc": "Tăng mạnh tỉ lệ cá quý & Thần Ngư (+2 bậc)."
+    },
+    {
+      "id": "cuoc_sat",
+      "name": "Cuốc Sắt",
+      "emoji": "⛏️",
+      "price": 250,
+      "kind": "pickaxe",
+      "bonus": 1,
+      "desc": "Tăng tỉ lệ đào được Vàng & Ngọc (+1 bậc)."
+    },
+    {
+      "id": "cuoc_kimcuong",
+      "name": "Cuốc Kim Cương",
+      "emoji": "⚒️",
+      "price": 900,
+      "kind": "pickaxe",
+      "bonus": 2,
+      "desc": "Tăng mạnh tỉ lệ Ngọc Bích & Linh Thạch (+2 bậc)."
+    },
+    {
+      "id": "bua_mayman",
+      "name": "Bùa May Mắn",
+      "emoji": "🍀",
+      "price": 180,
+      "kind": "charm",
+      "bonus": 1,
+      "desc": "Tăng nhẹ tỉ lệ vật phẩm hiếm khi câu cá/đào mỏ (dùng 1 lần/20 lượt hoặc giữ làm bùa)."
+    }
+  ],
+  "fish": [
+    {
+      "id": "ca_ro",
+      "name": "Cá Rô Đồng",
+      "emoji": "🐟",
+      "sell_price": 18,
+      "rarity": "common",
+      "weight": 45
+    },
+    {
+      "id": "ca_chep",
+      "name": "Cá Chép Đỏ",
+      "emoji": "🐠",
+      "sell_price": 35,
+      "rarity": "common",
+      "weight": 30
+    },
+    {
+      "id": "ca_koi",
+      "name": "Cá Koi Hoàng Kim",
+      "emoji": "🎏",
+      "sell_price": 75,
+      "rarity": "rare",
+      "weight": 16,
+      "collectible": true
+    },
+    {
+      "id": "ca_rong",
+      "name": "Cá Rồng Bạch",
+      "emoji": "🐉",
+      "sell_price": 180,
+      "rarity": "epic",
+      "weight": 7,
+      "collectible": true
+    },
+    {
+      "id": "than_ngu",
+      "name": "Linh Lung Thần Ngư",
+      "emoji": "🐋",
+      "sell_price": 420,
+      "rarity": "legendary",
+      "weight": 2,
+      "collectible": true
+    },
+    {
+      "id": "rac_giay_cu",
+      "name": "Giày Rách Dưới Đáy",
+      "emoji": "🥿",
+      "sell_price": 0,
+      "rarity": "trash",
+      "weight": 11,
+      "collectible": false
+    },
+    {
+      "id": "rac_chai_nhua",
+      "name": "Chai Nhựa Trôi Sông",
+      "emoji": "🧴",
+      "sell_price": 0,
+      "rarity": "trash",
+      "weight": 9,
+      "collectible": false
+    },
+    {
+      "id": "rac_rong_bien",
+      "name": "Bụi Rong Rêu Rối",
+      "emoji": "🌿",
+      "sell_price": 0,
+      "rarity": "trash",
+      "weight": 7,
+      "collectible": false
+    },
+    {
+      "id": "cua_hoang_de",
+      "name": "Cua Hoàng Đế Vàng",
+      "emoji": "🦀",
+      "sell_price": 95,
+      "rarity": "rare",
+      "weight": 9,
+      "collectible": true
+    },
+    {
+      "id": "ca_ngan_ha",
+      "name": "Cá Ngân Hà",
+      "emoji": "🐠",
+      "sell_price": 240,
+      "rarity": "epic",
+      "weight": 4,
+      "collectible": true
+    },
+    {
+      "id": "ngoc_trai_den",
+      "name": "Trai Ngọc Đen",
+      "emoji": "🦪",
+      "sell_price": 520,
+      "rarity": "legendary",
+      "weight": 2,
+      "collectible": true
+    }
+  ],
+  "ores": [
+    {
+      "id": "da_thuong",
+      "name": "Đá Cuội",
+      "emoji": "🪨",
+      "sell_price": 15,
+      "rarity": "common",
+      "weight": 42
+    },
+    {
+      "id": "quang_sat",
+      "name": "Quặng Sắt",
+      "emoji": "⛓️",
+      "sell_price": 32,
+      "rarity": "common",
+      "weight": 28
+    },
+    {
+      "id": "quang_bac",
+      "name": "Quặng Bạc",
+      "emoji": "🥈",
+      "sell_price": 68,
+      "rarity": "rare",
+      "weight": 17,
+      "collectible": true
+    },
+    {
+      "id": "quang_vang",
+      "name": "Quặng Vàng",
+      "emoji": "🥇",
+      "sell_price": 155,
+      "rarity": "epic",
+      "weight": 9,
+      "collectible": true
+    },
+    {
+      "id": "ngoc_bich",
+      "name": "Ngọc Bích",
+      "emoji": "💚",
+      "sell_price": 260,
+      "rarity": "epic",
+      "weight": 3,
+      "collectible": true
+    },
+    {
+      "id": "linh_thach",
+      "name": "Linh Thạch",
+      "emoji": "🔮",
+      "sell_price": 480,
+      "rarity": "legendary",
+      "weight": 1,
+      "collectible": true
+    },
+    {
+      "id": "rac_dat_set",
+      "name": "Cục Đất Vụn",
+      "emoji": "🧱",
+      "sell_price": 0,
+      "rarity": "trash",
+      "weight": 10,
+      "collectible": false
+    },
+    {
+      "id": "rac_da_vun",
+      "name": "Đá Vụn Rỗng",
+      "emoji": "💨",
+      "sell_price": 0,
+      "rarity": "trash",
+      "weight": 9,
+      "collectible": false
+    },
+    {
+      "id": "rac_sat_gi",
+      "name": "Mảnh Sắt Gỉ Sét",
+      "emoji": "🪛",
+      "sell_price": 0,
+      "rarity": "trash",
+      "weight": 7,
+      "collectible": false
+    },
+    {
+      "id": "thach_anh_tim",
+      "name": "Thạch Anh Tím",
+      "emoji": "💜",
+      "sell_price": 88,
+      "rarity": "rare",
+      "weight": 10,
+      "collectible": true
+    },
+    {
+      "id": "hong_ngoc",
+      "name": "Hồng Ngọc Huyết Long",
+      "emoji": "💎",
+      "sell_price": 310,
+      "rarity": "epic",
+      "weight": 3,
+      "collectible": true
+    },
+    {
+      "id": "co_vat_dong",
+      "name": "Cổ Vật Bình Đồng",
+      "emoji": "🏺",
+      "sell_price": 560,
+      "rarity": "legendary",
+      "weight": 1,
+      "collectible": true
+    }
+  ],
+  "weapons": [
+    {
+      "id": "kiem_go",
+      "name": "Kiếm Gỗ",
+      "emoji": "🗡️",
+      "price": 180,
+      "kind": "weapon",
+      "bonus": 0,
+      "desc": "Vũ khí cơ bản để đi săn thú (`ssanthu`)."
+    },
+    {
+      "id": "kiem_sat",
+      "name": "Kiếm Sắt",
+      "emoji": "⚔️",
+      "price": 420,
+      "kind": "weapon",
+      "bonus": 1,
+      "desc": "Tăng tỉ lệ săn thú quý (+1 bậc)."
+    },
+    {
+      "id": "kiem_huyen",
+      "name": "Huyền Thiết Kiếm",
+      "emoji": "🔥",
+      "price": 1200,
+      "kind": "weapon",
+      "bonus": 2,
+      "desc": "Tăng mạnh tỉ lệ săn Linh Thú (+2 bậc)."
+    }
+  ],
+  "axes": [
+    {
+      "id": "riu_go",
+      "name": "Rìu Gỗ",
+      "emoji": "🪓",
+      "price": 150,
+      "kind": "axe",
+      "bonus": 0,
+      "desc": "Rìu cơ bản giúp tăng hiệu suất chặt cây (`schatcay`)."
+    },
+    {
+      "id": "riu_sat",
+      "name": "Rìu Sắt",
+      "emoji": "🔨",
+      "price": 380,
+      "kind": "axe",
+      "bonus": 1,
+      "desc": "Tăng tỉ lệ gỗ quý (+1 bậc)."
+    },
+    {
+      "id": "riu_huyen",
+      "name": "Rìu Huyền Thiết",
+      "emoji": "⚡",
+      "price": 1100,
+      "kind": "axe",
+      "bonus": 2,
+      "desc": "Tăng mạnh tỉ lệ Gỗ Linh Mộc (+2 bậc)."
+    }
+  ],
+  "beasts": [
+    {
+      "id": "tho_rung",
+      "name": "Thỏ Rừng",
+      "emoji": "🐇",
+      "sell_price": 24,
+      "rarity": "common",
+      "weight": 42
+    },
+    {
+      "id": "heo_rung",
+      "name": "Heo Rừng",
+      "emoji": "🐗",
+      "sell_price": 48,
+      "rarity": "common",
+      "weight": 28
+    },
+    {
+      "id": "ho_trang",
+      "name": "Hổ Trắng",
+      "emoji": "🐅",
+      "sell_price": 110,
+      "rarity": "rare",
+      "weight": 18
+    },
+    {
+      "id": "bang_lang",
+      "name": "Băng Lang",
+      "emoji": "🐺",
+      "sell_price": 220,
+      "rarity": "epic",
+      "weight": 9
+    },
+    {
+      "id": "linh_thu",
+      "name": "Thượng Cổ Linh Thú",
+      "emoji": "🦄",
+      "sell_price": 520,
+      "rarity": "legendary",
+      "weight": 3
+    }
+  ],
+  "woods": [
+    {
+      "id": "go_thuong",
+      "name": "Gỗ Thường",
+      "emoji": "🪵",
+      "sell_price": 20,
+      "rarity": "common",
+      "weight": 46
+    },
+    {
+      "id": "go_soi",
+      "name": "Gỗ Sồi",
+      "emoji": "🌲",
+      "sell_price": 42,
+      "rarity": "common",
+      "weight": 29
+    },
+    {
+      "id": "go_tram",
+      "name": "Gỗ Trầm Hương",
+      "emoji": "🌳",
+      "sell_price": 95,
+      "rarity": "rare",
+      "weight": 16,
+      "collectible": true
+    },
+    {
+      "id": "go_huyet",
+      "name": "Gỗ Huyết Long",
+      "emoji": "🍁",
+      "sell_price": 210,
+      "rarity": "epic",
+      "weight": 7,
+      "collectible": true
+    },
+    {
+      "id": "go_linh_moc",
+      "name": "Gỗ Linh Mộc",
+      "emoji": "✨",
+      "sell_price": 490,
+      "rarity": "legendary",
+      "weight": 2,
+      "collectible": true
+    },
+    {
+      "id": "rac_canh_kho",
+      "name": "Cành Cây Khô Mục",
+      "emoji": "🍂",
+      "sell_price": 0,
+      "rarity": "trash",
+      "weight": 9,
+      "collectible": false
+    },
+    {
+      "id": "rac_la_rung",
+      "name": "Bó Lá Khô",
+      "emoji": "🥀",
+      "sell_price": 0,
+      "rarity": "trash",
+      "weight": 8,
+      "collectible": false
+    }
+  ],
+  "ingots": [
+    {
+      "id": "thoi_sat",
+      "name": "Thỏi Sắt",
+      "emoji": "🔩",
+      "sell_price": 90,
+      "recipe_from": "quang_sat",
+      "recipe_qty": 2,
+      "desc": "Luyện từ 2 Quặng Sắt (giá trị cao hơn bán quặng thô)."
+    },
+    {
+      "id": "thoi_bac",
+      "name": "Thỏi Bạc",
+      "emoji": "🪙",
+      "sell_price": 185,
+      "recipe_from": "quang_bac",
+      "recipe_qty": 2,
+      "desc": "Luyện từ 2 Quặng Bạc."
+    },
+    {
+      "id": "thoi_vang",
+      "name": "Thỏi Vàng",
+      "emoji": "🟨",
+      "sell_price": 420,
+      "recipe_from": "quang_vang",
+      "recipe_qty": 2,
+      "desc": "Luyện từ 2 Quặng Vàng."
+    }
+  ],
+  "pets": [
+    {
+      "id": "meo_linh",
+      "name": "Mèo Linh",
+      "emoji": "🐱",
+      "price": 500,
+      "kind": "pet",
+      "bonus": 0,
+      "desc": "Thú cưng dễ thương đồng hành trên thẻ hồ sơ `spc`."
+    },
+    {
+      "id": "cao_tuyet",
+      "name": "Cáo Tuyết",
+      "emoji": "🦊",
+      "price": 1200,
+      "kind": "pet",
+      "bonus": 0,
+      "desc": "Linh hồ quý hiếm tăng vẻ uy nghi trên `spc`."
+    },
+    {
+      "id": "rong_con",
+      "name": "Rồng Con",
+      "emoji": "🐲",
+      "price": 3000,
+      "kind": "pet",
+      "bonus": 0,
+      "desc": "Thần thú truyền thuyết biểu tượng đại gia Giải Trí Đường."
+    }
+  ],
+  "forest_finds": [
+    {
+      "id": "chim_se_ngoc",
+      "name": "Chim Sẻ Ngọc",
+      "emoji": "🐦",
+      "sell_price": 45,
+      "rarity": "common",
+      "weight": 18,
+      "kind_label": "Chim",
+      "collectible": true
+    },
+    {
+      "id": "chim_sao_bac",
+      "name": "Sáo Bạc Hót Hay",
+      "emoji": "🦜",
+      "sell_price": 95,
+      "rarity": "rare",
+      "weight": 10,
+      "kind_label": "Chim",
+      "collectible": true
+    },
+    {
+      "id": "khong_tuoc",
+      "name": "Khổng Tước Linh Vũ",
+      "emoji": "🦚",
+      "sell_price": 240,
+      "rarity": "epic",
+      "weight": 4,
+      "kind_label": "Chim",
+      "collectible": true
+    },
+    {
+      "id": "phuong_hoang_non",
+      "name": "Phượng Hoàng Con",
+      "emoji": "🔥",
+      "sell_price": 550,
+      "rarity": "legendary",
+      "weight": 1,
+      "kind_label": "Chim",
+      "collectible": true
+    },
+    {
+      "id": "soc_bong",
+      "name": "Sóc Bông Đuôi Xù",
+      "emoji": "🐿️",
+      "sell_price": 42,
+      "rarity": "common",
+      "weight": 17,
+      "kind_label": "Thú",
+      "collectible": true
+    },
+    {
+      "id": "nhim_gai_nho",
+      "name": "Nhím Gai Nhỏ",
+      "emoji": "🦔",
+      "sell_price": 55,
+      "rarity": "common",
+      "weight": 15,
+      "kind_label": "Thú",
+      "collectible": true
+    },
+    {
+      "id": "cao_do_nho",
+      "name": "Cáo Đỏ Tinh Nghịch",
+      "emoji": "🦊",
+      "sell_price": 120,
+      "rarity": "rare",
+      "weight": 9,
+      "kind_label": "Thú",
+      "collectible": true
+    },
+    {
+      "id": "huou_sao_vang",
+      "name": "Hươu Sao Vàng",
+      "emoji": "🦌",
+      "sell_price": 265,
+      "rarity": "epic",
+      "weight": 4,
+      "kind_label": "Thú",
+      "collectible": true
+    },
+    {
+      "id": "to_ong_rung",
+      "name": "Tổ Ong Mật Rừng",
+      "emoji": "🍯",
+      "sell_price": 58,
+      "rarity": "common",
+      "weight": 16,
+      "kind_label": "Ong",
+      "collectible": true
+    },
+    {
+      "id": "ong_chua",
+      "name": "Ong Chúa Hoàng Kim",
+      "emoji": "🐝",
+      "sell_price": 135,
+      "rarity": "rare",
+      "weight": 8,
+      "kind_label": "Ong",
+      "collectible": true
+    },
+    {
+      "id": "buom_linh",
+      "name": "Bướm Lam Linh Khí",
+      "emoji": "🦋",
+      "sell_price": 110,
+      "rarity": "rare",
+      "weight": 9,
+      "kind_label": "Côn trùng",
+      "collectible": true
+    },
+    {
+      "id": "lan_rung",
+      "name": "Lan Rừng Mùa Xuân",
+      "emoji": "🌸",
+      "sell_price": 62,
+      "rarity": "common",
+      "weight": 16,
+      "kind_label": "Lan",
+      "collectible": true
+    },
+    {
+      "id": "hoa_bi_ngan",
+      "name": "Hoa Bỉ Ngạn Đỏ",
+      "emoji": "🌺",
+      "sell_price": 140,
+      "rarity": "rare",
+      "weight": 8,
+      "kind_label": "Lan",
+      "collectible": true
+    },
+    {
+      "id": "ngoc_lan_bang",
+      "name": "Ngọc Lan Băng Tâm",
+      "emoji": "🪷",
+      "sell_price": 280,
+      "rarity": "epic",
+      "weight": 3,
+      "kind_label": "Lan",
+      "collectible": true
+    },
+    {
+      "id": "nam_linh_chi",
+      "name": "Nấm Linh Chi Ngàn Năm",
+      "emoji": "🍄",
+      "sell_price": 490,
+      "rarity": "legendary",
+      "weight": 1,
+      "kind_label": "Thảo dược",
+      "collectible": true
+    }
+  ]
+}

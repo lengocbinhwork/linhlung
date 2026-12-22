@@ -1,0 +1,21 @@
+{
+  "map": "Thương Châu",
+  "aliases": [
+    "thương châu",
+    "thuong chau"
+  ],
+  "quests": [
+    {
+      "name": "Vân Trung Mịch Lôi",
+      "area": "Thương Châu (917, 1128) Tiên Cư, Nguyên Nhạn Môn Quan",
+      "coords": "(714, 348), (546, 628)",
+      "condition": "Tiền đề: Hoàn thành Lưu Phái Long Ngâm. Gặp Ân Vấn Viễn & Ngư Phu (917, 1128), tới Tiên Cư Nguyên (714, 348) rồi Nhạn Môn Quan (546, 628) (2 kết cục)."
+    },
+    {
+      "name": "Uyên Ương Trọn Đời-Thương Châu tham khảo: Cẩm Nang Nghịch",
+      "area": "Thương Châu (753, 937) Thủy Hàn — Nhân",
+      "coords": "(952, 1182), (813, 1111)",
+      "condition": "Thực hiện trong Hoa Chương Đạp Tuyết Tầm Mai (Hồi Mộng Lần 1). Gồm 3 nhánh tại Thương Châu (753, 937), (952, 1182) và ngày thứ 3 gặp Đàn Thấm tại (813, 1111). Gian Thương Châu."
+    }
+  ]
+}

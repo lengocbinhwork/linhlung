@@ -1,0 +1,112 @@
+{
+  "map": "Nhạn Môn Quan",
+  "aliases": [
+    "nhạn môn quan",
+    "nhan mon quan",
+    "nmq"
+  ],
+  "quests": [
+    {
+      "name": "Uyên Ương Trọn Đời-Nhạn Môn Quan",
+      "area": "Nhạn Môn Quan (theo Hoa Chương)",
+      "coords": "",
+      "condition": "Kích hoạt trong quá trình thực hiện Hoa Chương Uyên Ương Trọn Đời, đi theo nhánh để đạt kết cục Happy Ending."
+    },
+    {
+      "name": "Minh Nhạn Hành",
+      "area": "Nhạn Môn Quan, (416, 747)",
+      "coords": "(358, 725), (263, 770), (413, 801)",
+      "condition": "Đứng cạnh Hồ Phi Tương (358, 725) kích hoạt, qua (416, 747) lấy Thuốc giải rượu từ Hà Mộ An, đổi 2 Bánh Bao chỗ Lưu Thị (263, 770) rồi giao Hy Hy (413, 801)."
+    },
+    {
+      "name": "Tấm Lòng Phụ Mẫu",
+      "area": "Biên Cảnh Tống Liêu, Nhạn Môn Quan",
+      "coords": "(307, 769), (542, 816), (254, 795)",
+      "condition": "Đưa Bánh Nướng-Ngon cho Tạ Vũ Qua (307, 769), qua (542, 816) giao Lưu Ký Nô Thảo nhận Túi Tiền, cuối cùng giao cho Phương Tiêu tại (254, 795)."
+    },
+    {
+      "name": "Động Như Tham Thương",
+      "area": "Nhạn Môn Quan, Hàng, Châu Biện Kinh",
+      "coords": "(534, 761), (1133, 1077)",
+      "condition": "Nhặt Mảnh Giấy (534, 761), qua Hàng Châu gặp Tiêu Minh Hạc (1096, 924; 1348, 872; 1181, 1456) & Tử Kinh (1123, 938), cuối cùng tới Biện Kinh (1133, 1077)."
+    },
+    {
+      "name": "Huynh Đệ Đồng Lòng",
+      "area": "Nhạn Môn Quan, Hàng, Châu",
+      "coords": "(600, 465), (1186, 764), (600, 465)",
+      "condition": "Gặp Ngô Càn (600, 465), sang Hàng Châu (1186, 764) giao Tây Vực Bảo Đao cho Ngô Chấn, quay lại giao 2 Canh Cá Trắm Tứ Hợp cho Ngô Càn."
+    },
+    {
+      "name": "Đục Vách Trộm Sáng",
+      "area": "Biên Cảnh Tống Liêu, Nhạn Môn Quan",
+      "coords": "(387, 811), (385, 893)",
+      "condition": "Gặp Quan Phổ Tây (387, 811) nhận Một hộp nến hoa, mang sang Nhạn Môn Quan (385, 893) giao cho Sở Hoài."
+    },
+    {
+      "name": "Hồng Nhan Lẫm Liệt",
+      "area": "Nhạn Môn Quan",
+      "coords": "(363, 765), (397, 795)",
+      "condition": "Tiền đề: Xong Đại Hiệp Chân Chính nhận [Hàn The]; chuẩn bị Tây Vực Bảo Đao / Binh Khí Phổ. Gặp Thanh Nha Nhi (363, 765), chờ 1 phút rồi gặp lại tại (397, 795)."
+    },
+    {
+      "name": "Khăn Gấm Thêu Mộng",
+      "area": "Nhạn Môn Quan",
+      "coords": "(281, 754), (321, 733)",
+      "condition": "Nhặt Khăn Tay tại (281, 754), sau đó đến (321, 733) đối thoại Trì Hương La và giao Khăn Tay."
+    },
+    {
+      "name": "Lạc Lối Biết Quay Về",
+      "area": "Nhạn Môn Quan",
+      "coords": "(423, 606)",
+      "condition": "Đến (423, 606) đối thoại NPC Triệu Miễn, đánh bại hắn rồi tiếp tục đối thoại để hoàn thành."
+    },
+    {
+      "name": "Nguyện Đeo Ngô Câu",
+      "area": "Nhạn Môn Quan",
+      "coords": "(647, 534)",
+      "condition": "Đến (647, 534) đối thoại NPC Lý Thiên Nhiên (2 lựa chọn kết cục)."
+    },
+    {
+      "name": "Trăng Sương Nghe Sầu Thảm",
+      "area": "Nhạn Môn Quan",
+      "coords": "(364, 639)",
+      "condition": "Buổi tối: đến (364, 639) đối thoại NPC Dương Lan và chọn 1 trong 3 phương án hội thoại."
+    },
+    {
+      "name": "Tiếng Kèn Biên Ải",
+      "area": "Nhạn Môn Quan",
+      "coords": "(667, 456)",
+      "condition": "Đến (667, 456) đối thoại NPC Lục Cùng (2 lựa chọn kết cục)."
+    },
+    {
+      "name": "Ai Hiểu Được Lòng Thợ?",
+      "area": "Nhạn Môn Quan",
+      "coords": "(638, 726)",
+      "condition": "Đến (638, 726) đối thoại NPC Kim Thiện Sơn (2 lựa chọn kết cục)."
+    },
+    {
+      "name": "Tâm Hồn Làm Công",
+      "area": "Nhạn Môn Quan",
+      "coords": "(771, 750)",
+      "condition": "Đến (771, 750) đối thoại NPC Tôn Mạnh Phẩm và chọn 1 trong 3 phương án."
+    },
+    {
+      "name": "Mộng Xuân Khuê Phòng",
+      "area": "Nhạn Môn Quan, Tĩnh Biên Từ",
+      "coords": "(358, 889)",
+      "condition": "Đến (358, 889) đối thoại NPC La Uy (3 phương án), sau đó đến Tĩnh Biên Từ theo tin đồn để hoàn thành."
+    },
+    {
+      "name": "Chàng Hỏi Ngày Về",
+      "area": "Nhạn Môn Quan, Biên Cảnh Tống Liêu",
+      "coords": "(417, 860), (267, 820)",
+      "condition": "Đối thoại Bạch Tuyết Hương (417, 860), sau đó qua Biên Cảnh Tống Liêu (267, 820) đối thoại Bùi Giang (2 lựa chọn)."
+    },
+    {
+      "name": "Khô Hà Thính Vũ tham khảo: Cẩm Nang Nghịch",
+      "area": "Nhạn Môn Quan Thủy Hàn — Nhân",
+      "coords": "(316, 861)",
+      "condition": "Đối thoại Thiệu Trăn tại (316, 861): chọn 'Ta không cho là như vậy' (mở Sen Thanh Thoảng Hương) hoặc 'Nói cũng phải' (mở Ký Ức Sen Gió). Gian Nhạn Môn Quan."
+    }
+  ]
+}

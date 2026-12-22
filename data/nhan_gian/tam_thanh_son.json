@@ -1,0 +1,16 @@
+{
+  "map": "Tam Thanh Sơn",
+  "aliases": [
+    "tam thanh sơn",
+    "tam thanh son",
+    "tts"
+  ],
+  "quests": [
+    {
+      "name": "Cầu Vòng Trong Gió tham khảo: Cẩm Nang Nghịch",
+      "area": "Tam Thanh Sơn, Thủy Hàn — Nhân",
+      "coords": "(1142, 776), (1172, 891)",
+      "condition": "Đối thoại Chi Bách tại (1142, 776) nhận tin đồn; đến (1172, 891) gặp Lão Tăng Thiên Trúc nhận Cẩm Tú Cầu Viền Xanh; quay lại (1142, 776) dùng trong Túi ghép thành Giỏ Hoa rồi giao cho Chi Bách. Gian Tam Thanh Sơn."
+    }
+  ]
+}

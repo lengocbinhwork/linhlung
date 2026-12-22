@@ -1,0 +1,23 @@
+{
+  "map": "Thương Châu",
+  "aliases": [
+    "thương châu",
+    "thuong chau"
+  ],
+  "quests": [
+    {
+      "name": "Càn Khôn Nhất Trịch",
+      "tier": "Đại Cát",
+      "area": "Thương Châu / Biện Kinh",
+      "coords": "(933, 914)",
+      "condition": "→ Mở giao diện Hô Hấp Võ Hiệp Kỳ Ngộ (số 7) để kích hoạt và làm theo chỉ dẫn. Sau khi xong, đến Biện Kinh (933, 914) giải thế cờ lấy quyển Hạ."
+    },
+    {
+      "name": "Du Hiệp",
+      "tier": "Tiểu Cát",
+      "area": "Thương Châu",
+      "coords": "(868, 1160)",
+      "condition": "Đến gặp và đối thoại với NPC Thẩm Triều tại (868, 1160) để kích hoạt, sau đó đánh bại kẻ địch và đối thoại lại để hoàn thành."
+    }
+  ]
+}

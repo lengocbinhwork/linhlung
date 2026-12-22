@@ -1,0 +1,40 @@
+{
+  "map": "Kính Thiên Các",
+  "aliases": [
+    "kính thiên các",
+    "kinh thien cac",
+    "ktc"
+  ],
+  "quests": [
+    {
+      "name": "Đan Thanh Sát Cơ",
+      "area": "Kính Thiên Các (1076, 1223) Ngõ Điềm Thủy, Biện Kinh",
+      "coords": "(1140, 845)",
+      "condition": "Đối thoại Cơ Ngọc Hà (1076, 1223) nhận Mỹ Nhân Xuân Thụy Đồ, mang đến Biện Kinh (1140, 845) giao cho Lý Sư Sư."
+    },
+    {
+      "name": "Ai Biết Cao Phong",
+      "area": "Kính Thiên Các (1414, 1109.787)",
+      "coords": "",
+      "condition": "Sau giờ Hợi buổi tối (khoảng 22h trong game): đến (1414, 1109.787) đối thoại Hạng Nghênh Thu (2 lựa chọn)."
+    },
+    {
+      "name": "Cành Nào Dựa Được",
+      "area": "Kính Thiên Các",
+      "coords": "(1007, 884)",
+      "condition": "Đến (1007, 884) đối thoại Quán Thiên Hồng (2 kết cục; chọn tên người & ưng thì chờ 1–3 phút cập nhật tin đồn)."
+    },
+    {
+      "name": "Sinh Cùng Một Gốc",
+      "area": "Kính Thiên Các",
+      "coords": "(1780, 1148)",
+      "condition": "Đến (1780, 1148) đối thoại NPC Vương Đốc Sinh (2 lựa chọn kết cục)."
+    },
+    {
+      "name": "Di Thiên Hoán Ảnh tham khảo: Cẩm Nang Nghịch",
+      "area": "Kính Thiên Các Thủy Hàn — Nhân",
+      "coords": "(1007, 668)",
+      "condition": "Đối thoại Ngụy Hưng Phàm (1007, 668) và NPC đi tới; nếu chọn không xen vào thì chờ 1 phút rồi đối thoại lại (đứng ở 1006, 676 nếu lỗi). Gian Kính Thiên Các."
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "map": "Kính Thiên Các",
+  "aliases": [
+    "kính thiên các",
+    "kinh thien cac",
+    "ktc"
+  ],
+  "quests": [
+    {
+      "name": "Kính Hải Tàng Ảo",
+      "tier": "Trung Cát",
+      "area": "Kính Thiên Các",
+      "coords": "(1232, 708)",
+      "condition": "Điều kiện: hoàn thành chính tuyến Long Ẩn Sóng Cuồng (Hồi 33). Đến (1232, 708) đi lại quanh khu vực để kích hoạt và đối thoại."
+    },
+    {
+      "name": "Đạo Lý Ngang Giá",
+      "tier": "Tiểu Cát",
+      "area": "Kính Thiên Các",
+      "coords": "(1096, 1209)",
+      "condition": "Đến tọa độ (1096, 1209) đi lại quanh khu vực để kích hoạt (lưu ý độ cao), đối thoại với NPC Lư Hiểu Dao để hoàn thành."
+    },
+    {
+      "name": "Chiêm Tinh Tầm Đạo",
+      "tier": "Tiểu Cát",
+      "area": "Kính Thiên Các (cao 684)",
+      "coords": "(1287, 955)",
+      "condition": "Đến (1287, 955) ở độ cao 684 đi lại kích hoạt, đối thoại Trâu Thừa Minh rồi nhặt Ghi Chú Bỏ Quên tại (1246, 943) giao lại."
+    }
+  ]
+}

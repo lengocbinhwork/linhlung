@@ -1,0 +1,59 @@
+{
+  "map": "Nhạn Môn Quan",
+  "aliases": [
+    "nhạn môn quan",
+    "nhan mon quan",
+    "nmq"
+  ],
+  "quests": [
+    {
+      "name": "Trường Ca Hiến Quân",
+      "tier": "Đại Cát",
+      "area": "Quan Thành",
+      "coords": "(641, 473), (382, 559)",
+      "condition": "Hoàn thành Võ Hiệp Kỳ Ngộ 4 (Ma Nhai Tuyệt Cảnh), → sau đó mở Hô Hấp Võ Hiệp Kỳ Ngộ (số 5) để kích hoạt và theo dõi nhiệm vụ."
+    },
+    {
+      "name": "Đao Kiếm Tri Tâm",
+      "tier": "Tiểu Cát",
+      "area": "Quan Nội Nguyên",
+      "coords": "(571, 729)",
+      "condition": "Chuẩn bị Văn Phòng Tứ Bảo (mua tại 390, 765), chọn NPC Giang Hồ Hiệp Khách tại (571, 729) và dùng động tác Quan Sát để kích hoạt."
+    },
+    {
+      "name": "Khâu Kín Trước Khi Đi",
+      "tier": "Tiểu Cát",
+      "area": "Vũ An Thôn",
+      "coords": "(209, 781)",
+      "condition": "Đến tọa độ (209, 781) đối thoại với NPC Thôi Trấn Minh để kích hoạt, sau đó thu thập cao lương/hoa và giao cho Giang Nhu."
+    },
+    {
+      "name": "Háo Hức Muốn Thử",
+      "tier": "Tiểu Cát",
+      "area": "Quan Thành",
+      "coords": "(662, 524)",
+      "condition": "Tiền đề: hoàn thành kỳ ngộ Bánh Bao Nhân Đậu. Đến gặp NPC Từ Thanh tại (662, 524) và dùng đòn đánh thường hoặc kỹ năng tấn công."
+    },
+    {
+      "name": "Bánh Bao Nhân Đậu",
+      "tier": "Tiểu Cát",
+      "area": "Quan Thành",
+      "coords": "(523, 453)",
+      "condition": "Mua bánh bao ở tiệm (375, 856), đứng cạnh NPC Đới Hoài Sơn tại (523, 453) rồi mở túi đồ sử dụng bánh bao để kích hoạt."
+    },
+    {
+      "name": "Chó Sủa Từ Đầu Tới?",
+      "tier": "Tiểu Cát",
+      "area": "Vũ An Thôn",
+      "coords": "(507, 867)",
+      "condition": "Lại gần chú chó vàng nhỏ tại (507, 867) để kích hoạt, sau đó bật Vọng Khí lần theo dấu chân xanh trên mặt đất."
+    },
+    {
+      "name": "Sáo Khương Chẳng Cần Oán",
+      "tier": "Tiểu Cát",
+      "area": "Vũ An Thôn",
+      "coords": "(487, 835)",
+      "condition": "Bật Vọng Khí tại (487, 835) để thấy cây sáo phát sáng trên đất, nhặt lên kích hoạt rồi đối thoại giao lại cho Thu Nam."
+    }
+  ]
+}

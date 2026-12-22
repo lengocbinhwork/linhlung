@@ -1,0 +1,53 @@
+{
+  "map": "Bạch Đế Thành",
+  "aliases": [
+    "bạch đế thành",
+    "bach de thanh",
+    "bđt",
+    "bdt"
+  ],
+  "quests": [
+    {
+      "name": "Lộ Phi Lưu Ngân",
+      "tier": "Đại Cát",
+      "area": "Bạch Đế Thành",
+      "coords": "(668, 1224)",
+      "condition": "Đến Bạch Đế Thành (668, 1224) lại gần NPC Bạch Y Cô Nương để kích hoạt và nhận nhiệm vụ."
+    },
+    {
+      "name": "Ngạc Lục Lưu Hoa",
+      "tier": "Đại Cát",
+      "area": "Bạch Đế Thành",
+      "coords": "(622, 547)",
+      "condition": "Đến Bạch Đế Thành (622, 547) xem xét mảnh giấy trên đất để kích hoạt Kỳ Ngộ."
+    },
+    {
+      "name": "Bách Công Đồng Lưu",
+      "tier": "Trung Cát",
+      "area": "Bạch Đế Thành",
+      "coords": "(1332, 1771)",
+      "condition": "Tiền đề: Hoàn thành cốt truyện lưu phái Huyền Cơ. Đến (1332, 1771) và va chạm với NPC Việt Nhiêu để kích hoạt nhiệm vụ."
+    },
+    {
+      "name": "Tứ Hải Thính Phong",
+      "tier": "Trung Cát",
+      "area": "Bạch Đế Thành (651, 958)",
+      "coords": "(672, 963)",
+      "condition": "Tiền đề: Hoàn thành cốt truyện lưu phái Thần Tương. Nhặt tờ giấy tại (651, 958), sau đó đến (672, 963) trò chuyện với NPC Lâm Kính."
+    },
+    {
+      "name": "Mật Hàm Nghi Sự",
+      "tier": "Tiểu Cát",
+      "area": "Bạch Đế Thành",
+      "coords": "(927, 1149)",
+      "condition": "Đến Bạch Đế Thành (927, 1149) và xem bức thư trên mặt đất để kích hoạt nhiệm vụ."
+    },
+    {
+      "name": "Động Tàng Thiên Cơ",
+      "tier": "Hung",
+      "area": "Bạch Đế Thành",
+      "coords": "(774, 1161)",
+      "condition": "Tiền đề: Hoàn thành cốt truyện lưu phái Huyền Cơ. Đến (774, 1161) và nhảy xuống hồ nước bên dưới (quanh 804, 1200) để kích hoạt."
+    }
+  ]
+}

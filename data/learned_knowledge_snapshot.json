@@ -1,0 +1,1052 @@
+[
+  {
+    "id": 5,
+    "category": "meo_game",
+    "subject": "Côn Lôn Băng Quỳnh",
+    "fact": "Côn Lôn Băng Quỳnh gồm 60 điểm thu thập trải đều trên 7 khu vực tại bản đồ Côn Lôn Hư (Nghịch Thủy Hàn); khi thành viên hỏi chi tiết tọa độ Băng Quỳnh, ưu tiên đối chiếu kho tri thức đã ghim.",
+    "source": "seed_spec",
+    "pinned": 1,
+    "score": 10,
+    "updated_at": "2026-12-10 21:56"
+  },
+  {
+    "id": 4,
+    "category": "quy_uoc_bang",
+    "subject": "Sổ Năng Động Bang",
+    "fact": "Sổ Năng Động Bang tổng hợp các hoạt động hằng ngày và hằng tuần của bang Linh Lung: Vận Chuyển Bang (1/1 mỗi ngày, làm mới 05:00), Phiêu Bạt Giang Hồ (0/2 mỗi tuần, làm mới 05:00 Thứ Hai), Bang Hội Khiêu Chiến (Nhiệm Vụ Ngày, mở 05:00 mỗi ngày, cá nhân - khuyến khích cùng bang tổ đội tham gia), Giải Đấu Bang Hội (mở 20:00 Thứ Bảy).",
+    "source": "seed_spec",
+    "pinned": 1,
+    "score": 10,
+    "updated_at": "2026-12-10 21:56"
+  },
+  {
+    "id": 88,
+    "category": "quy_uoc_bang",
+    "subject": "Bang Chiến 12/12/2026 - Trận 2",
+    "fact": "Liên Đấu Mùa 8 (Nhóm 6, 12/12/2026) Trận 2 (Nhánh Thua): Linh Lung (7 người) thắng Dạ Hoa Nguyệt (94.6% vs 0.0%, vật tư 1908 vs 1008). Hudu Quần Long Chi Thủ (1541 vạn công trình), Ngân Đông Bất Khả Chiến Bại (2 hạ gục/479 vạn CT), AYin Dũng Mãnh Vô Song (843 vạn CT), Dương Hạo Y (1222 vạn CT), Trác Phàm (798 vạn CT/75 vạn trị liệu), LinhNguyệt (677 vạn CT), Jessie (594 vạn CT).",
+    "source": "user_bangchien_12_12",
+    "pinned": 1,
+    "score": 8,
+    "updated_at": "2026-12-12 20:58"
+  },
+  {
+    "id": 87,
+    "category": "quy_uoc_bang",
+    "subject": "Bang Chiến 12/12/2026 - Trận 1",
+    "fact": "Liên Đấu Mùa 8 (Nhóm 6, 12/12/2026) Trận 1: Linh Lung (6 người) thua Cáo Ngủ Đông (16 người). Dương Hạo Y 31 hạ gục/1026 vạn ST, Trác Phàm 16 hạ gục/49 hỗ trợ/668 vạn ST, Kẻ Phụ Tình 459 vạn ST & 319 vạn công trình, Ngân Đông 6 hạ gục/347 vạn ST, Jessie 34 hỗ trợ/184 vạn ST, Caradoc 640 vạn trị liệu/58 hỗ trợ.",
+    "source": "user_bangchien_12_12",
+    "pinned": 1,
+    "score": 8,
+    "updated_at": "2026-12-12 20:58"
+  },
+  {
+    "id": 85,
+    "category": "meo_game",
+    "subject": "Bắt thú - Chó (Trắng kem, Trắng, Becgie & Husky, Màu gốc, Đen, Đen trắng - Cấp 1)",
+    "fact": "Bắt thú - Chó (Cấp 1): [Trắng kem / Trắng / Becgie & Husky] Đào Khê Thôn (637,1102); (1398,1303) | Biện Kinh (1489,1150) | Tiên Cư Nguyên (193,754). [Màu gốc] Đào Khê Thôn (637,1102); (1398,1303) | Tiên Cư Nguyên (193,754). [Đen / Đen trắng] Tam Thanh Sơn (1250,854) | Biện Kinh (1108,1145) | Hàng Châu (1332,1185); (1302,793) | Từ Châu (930,1118).",
+    "source": "manual_seed:bat_thu",
+    "pinned": 1,
+    "score": 8,
+    "updated_at": "2026-12-11 07:27"
+  },
+  {
+    "id": 84,
+    "category": "meo_game",
+    "subject": "Bắt thú - Slime Cute (Lam tím, Xanh vàng, Chanh hồng, Ngũ sắc - Cấp 7)",
+    "fact": "Bắt thú - Slime Cute (Cấp 7): [Lam tím] Tiên Cư Nguyên (585,248) | Vĩnh Dạ Tinh Đô (1844,250). [Xanh vàng] Kính Hồ (415,315); (610,554). [Chanh hồng] Sông Băng Vĩnh Cửu (673,681); (751,570); (820,612). [Ngũ sắc] Côn Luân Hư (905,593).",
+    "source": "manual_seed:bat_thu",
+    "pinned": 1,
+    "score": 8,
+    "updated_at": "2026-12-11 07:27"
+  },
+  {
+    "id": 83,
+    "category": "meo_game",
+    "subject": "Bắt thú - Slime Cute (Vàng, Cam/Hồng, Trắng, Xanh dương - Cấp 6)",
+    "fact": "Bắt thú - Slime Cute (Cấp 6): [Vàng] Biên cảnh Tống Liêu (641,360); (608,363) | Cửu Quang Hàn Lâm (1099,1316); (933,1266) | Bích Huyết Doanh (298,334). [Cam/Hồng] Cửu Quang Hàn Lâm (1099,1316); (933,1266). [Trắng] Kính Hồ (415,315); (610,554) | Vĩnh Dạ Tinh Đô (1844,250). [Xanh dương] Thương Châu (803,1117) | Côn Luân Hư (905,593) | Cửu Quang Hàn Lâm (1099,1316); (933,1266).",
+    "source": "manual_seed:bat_thu",
+    "pinned": 1,
+    "score": 8,
+    "updated_at": "2026-12-11 07:27"
+  },
+  {
+    "id": 82,
+    "category": "meo_game",
+    "subject": "Bắt thú - Bạch Tuộc (Xanh dương - Cấp 5)",
+    "fact": "Bắt thú - Bạch Tuộc (Cấp 5): [Xanh dương] Tiên Cư Nguyên (772,146); (730,573) | Bạch Đế Thành (1650,1200); (1475,1721); (703,224) | Đào Khê Thôn (905,788); (837,1044) | Từ Châu (372,778); (348,730) | Tống Liêu (605,494) | Kính Hồ (736,456); (733,508); (699,585) | Vĩnh Dạ Tinh Đô (1844,250).",
+    "source": "manual_seed:bat_thu",
+    "pinned": 1,
+    "score": 8,
+    "updated_at": "2026-12-11 07:27"
+  },
+  {
+    "id": 81,
+    "category": "meo_game",
+    "subject": "Bắt thú - Bạch Tuộc (Đỏ/Cam/Trắng - Cấp 4 & Mực tím - Cấp 5)",
+    "fact": "Bắt thú - Bạch Tuộc: [Đỏ/Cam/Trắng - Cấp 4] Từ Châu (372,778); (348,730) | Tống Liêu (605,494) | Vĩnh Dạ Tinh Đô (1867,232); (1800,1228); (452,370). [Mực tím - Cấp 5] Bạch Đế Thành (1357,937) | Tiên Cư Nguyên (771,639) | Vĩnh Dạ Tinh Đô (1800,1228) | Sông Băng (830,985) | Côn Luân Hư (1650,1200); (1475,1721); (703,224).",
+    "source": "manual_seed:bat_thu",
+    "pinned": 1,
+    "score": 8,
+    "updated_at": "2026-12-11 07:27"
+  },
+  {
+    "id": 80,
+    "category": "meo_game",
+    "subject": "Bắt thú - Bạch Tuộc (Lam nhạt - Cấp 4)",
+    "fact": "Bắt thú - Bạch Tuộc (Cấp 4): [Lam nhạt] Tiên Cư Nguyên (772,146); (730,573); (771,639) | Bạch Đế Thành (1357,937) | Côn Luân Hư (1650,1200); (1475,1721); (703,224) | Sông Băng (830,985) | Đào Khê Thôn (905,788); (837,1044) | Từ Châu (372,778); (348,730) | Tống Liêu (605,494) | Kính Hồ (736,456); (733,508); (699,585).",
+    "source": "manual_seed:bat_thu",
+    "pinned": 1,
+    "score": 8,
+    "updated_at": "2026-12-11 07:27"
+  },
+  {
+    "id": 79,
+    "category": "meo_game",
+    "subject": "Bắt thú - Chim Ưng (Trắng xám, Trắng/Nguyên bản - Cấp 6)",
+    "fact": "Bắt thú - Chim Ưng (Cấp 6): [Trắng xám & Trắng/Nguyên bản] Nhạn Môn Quan (508,878); (486,839); (500,791) | Từ Châu (733,763) | Tiên Cư Nguyên (221,614) | Sông Băng Vĩnh Cửu (673,681); (751,570); (820,612).",
+    "source": "manual_seed:bat_thu",
+    "pinned": 1,
+    "score": 8,
+    "updated_at": "2026-12-11 07:27"
+  },
+  {
+    "id": 78,
+    "category": "meo_game",
+    "subject": "Bắt thú - Chim Ưng (Trắng xanh, Đen đỏ, Vàng - Cấp 6)",
+    "fact": "Bắt thú - Chim Ưng (Cấp 6): [Trắng xanh] Từ Châu (1411,866); (992,1037); (937,1180); (882,1204); (963,989); (966,950) | Tiên Cư Nguyên (221,614). [Đen đỏ] Từ Châu (1439,926); (1442,965) | Nhạn Môn Quan (508,878); (486,839); (500,733). [Vàng] Đào Khê Thôn (1196,1559) | Từ Châu (930,1118).",
+    "source": "manual_seed:bat_thu",
+    "pinned": 1,
+    "score": 8,
+    "updated_at": "2026-12-11 07:27"
+  },
+  {
+    "id": 77,
+    "category": "meo_game",
+    "subject": "Bắt thú - Chim Ưng (Rêu Đen - Cấp 6)",
+    "fact": "Bắt thú - Chim Ưng (Cấp 6): [Rêu Đen] Đào Khê Thôn (1196,1559) | Tiên Cư Nguyên (621,823) | Từ Châu (1411,866); (1439,926); (1442,965); (992,1037); (930,1118); (937,1180); (882,1204); (963,989); (966,950); (698,693).",
+    "source": "manual_seed:bat_thu",
+    "pinned": 1,
+    "score": 8,
+    "updated_at": "2026-12-11 07:27"
+  },
+  {
+    "id": 76,
+    "category": "meo_game",
+    "subject": "Bắt thú - Mèo (Đen, Đen trắng, Tam thể, Xanh dương, Trắng xanh/hồng - Cấp 1)",
+    "fact": "Bắt thú - Mèo (Cấp 1): [Đen / Đen trắng / Tam thể] Tam Thanh Sơn (1297,852) | Biện Kinh (1125,1324) | Hàng Châu (1302,793) | Từ Châu (937,1180). [Xanh dương] Biện Kinh (1489,1150) | Tiên Cư Nguyên (301,915). [Trắng xanh] Tiên Cư Nguyên (301,915). [Trắng hồng] Tam Thanh Sơn (1297,852).",
+    "source": "manual_seed:bat_thu",
+    "pinned": 1,
+    "score": 8,
+    "updated_at": "2026-12-11 07:27"
+  },
+  {
+    "id": 75,
+    "category": "meo_game",
+    "subject": "Bắt thú - Nghịch Nhi (Xanh dương, Tím, Cam, Đen - Cấp 5)",
+    "fact": "Bắt thú - Nghịch Nhi (Cấp 5): [Xanh dương] Thương Châu (1078,920); (1045,961) | Bạch Đế Thành (1485,1189); (1389,1231). [Tím] Tiên Cư Nguyên (585,248) | Vĩnh Dạ Tinh Đô (1836,1238); (1836,1321). [Cam] Biên cảnh Tống Liêu (641,360); (608,363) | Vĩnh Dạ Tinh Đô (1836,1238); (1836,1321). [Đen] Vĩnh Dạ Tinh Đô (1836,1238); (1836,1321); (1844,250).",
+    "source": "manual_seed:bat_thu",
+    "pinned": 1,
+    "score": 8,
+    "updated_at": "2026-12-11 07:27"
+  },
+  {
+    "id": 74,
+    "category": "meo_game",
+    "subject": "Bắt thú - Thỏ (Hoa trắng, Lông nhung, Tiểu A Hạnh, Hạnh A Hạnh - Cấp 3)",
+    "fact": "Bắt thú - Thỏ (Cấp 3): [Hoa trắng] Từ Châu (733,763) | Kính Hồ (382,761). [Lông nhung] Nhạn Môn Quan (696,753); (698,836) | Thương Châu (1078,920); (1045,961); (860,1070). [Tiểu A Hạnh] Kính Hồ (382,761); (200,455). [Hạnh A Hạnh] Đào Khê Thôn (1145,1501) | Tiên Cư Nguyên (494,766); (402,881); (683,453).",
+    "source": "manual_seed:bat_thu",
+    "pinned": 1,
+    "score": 8,
+    "updated_at": "2026-12-11 07:27"
+  },
+  {
+    "id": 73,
+    "category": "meo_game",
+    "subject": "Bắt thú - Thỏ (Vàng sáng, Hoa cúc/xám/trắng đen/đen - Cấp 3)",
+    "fact": "Bắt thú - Thỏ (Cấp 3): [Vàng sáng] Tam Thanh Sơn (1297,852) | Đào Khê Thôn (724,1157) | Kính Hồ (382,761); (200,455). [Hoa cúc] Hàng Châu (1145,1501). [Hoa xám] Hàng Châu (717,1129). [Hoa trắng đen] Đào Khê Thôn (1286,1228). [Hoa đen] Từ Châu (698,693).",
+    "source": "manual_seed:bat_thu",
+    "pinned": 1,
+    "score": 8,
+    "updated_at": "2026-12-11 07:27"
+  },
+  {
+    "id": 72,
+    "category": "meo_game",
+    "subject": "Bắt thú - Thỏ (Đen/Đen trắng, Mật ong - Cấp 2)",
+    "fact": "Bắt thú - Thỏ (Cấp 2): [Đen/Đen trắng] Đào Khê Thôn (785,1219) | Hàng Châu (717,1129); (1145,1501) | Nhạn Môn Quan (696,753); (698,836) | Tiên Cư Nguyên (585,248) | Dược Vương Cốc (560,412). [Mật ong] Đào Khê Thôn (785,1219) | Hàng Châu (717,1129); (1145,1501) | Nhạn Môn Quan (696,753); (698,836) | Dược Vương Cốc (560,412).",
+    "source": "manual_seed:bat_thu",
+    "pinned": 1,
+    "score": 8,
+    "updated_at": "2026-12-11 07:27"
+  },
+  {
+    "id": 71,
+    "category": "meo_game",
+    "subject": "Bắt thú - Cáo (Xám bạc, Trăng đêm, Tím huyền ảo - Cấp 4)",
+    "fact": "Bắt thú - Cáo (Cấp 4): [Xám bạc] Nhạn Môn Quan (547,671) | Vĩnh Dạ Tinh Đô (1836,1238); (1836,1321) | Côn Luân Hư (757,1012). [Trăng đêm] Vĩnh Dạ Tinh Đô (1836,1238); (1836,1321). [Tím huyền ảo] Vĩnh Dạ Tinh Đô (1836,1238); (1836,1321).",
+    "source": "manual_seed:bat_thu",
+    "pinned": 1,
+    "score": 8,
+    "updated_at": "2026-12-11 07:27"
+  },
+  {
+    "id": 70,
+    "category": "meo_game",
+    "subject": "Bắt thú - Cáo (Trứng muối, Đỏ rực - Cấp 4)",
+    "fact": "Bắt thú - Cáo (Cấp 4): [Trứng muối] Đào Khê Thôn (637,1102) | Biên cảnh Tống Liêu (420,546) | Tiên Cư Nguyên (585,248); (621,823) | Bích Huyết Doanh (298,334) | Dược Vương Cốc (473,377). [Đỏ rực] Nhạn Môn Quan (547,671) | Tiên Cư Nguyên (301,915) | Vĩnh Dạ Tinh Đô (1836,1238); (1836,1321) | Côn Luân Hư (757,1012).",
+    "source": "manual_seed:bat_thu",
+    "pinned": 1,
+    "score": 8,
+    "updated_at": "2026-12-11 07:27"
+  },
+  {
+    "id": 69,
+    "category": "meo_game",
+    "subject": "Bắt thú - Chim Cánh Cụt (Hồng gạo, Bông đen trắng - Cấp 5)",
+    "fact": "Bắt thú - Chim Cánh Cụt (Cấp 5): [Hồng gạo] Thương Châu (990,1204) | Sông Băng Vĩnh Cửu (772,909); (628,1114); (1283,1102). [Bông đen trắng] Thương Châu (866,1189) | Côn Luân Hư (1055,732) | Sông Băng Vĩnh Cửu (772,909); (628,1114); (1248,1133); (1399,1323); (1208,1335).",
+    "source": "manual_seed:bat_thu",
+    "pinned": 1,
+    "score": 8,
+    "updated_at": "2026-12-11 07:27"
+  },
+  {
+    "id": 68,
+    "category": "meo_game",
+    "subject": "Bắt thú - Chim Cánh Cụt (Đen trắng, Bạc nâu - Cấp 5)",
+    "fact": "Bắt thú - Chim Cánh Cụt (Cấp 5): [Đen trắng/Xanh đen/Đen than] Thương Châu (toàn bộ điểm bắt thú) | Bạch Đế Thành (1485,1189); (1389,1231); (1226,888); (1168,956) | Côn Luân Hư (691,933) | Sông Băng Vĩnh Cửu (772,909); (628,1114); (1283,1102); (1248,1133). [Bạc nâu] Thương Châu (toàn bộ) | Sông Băng Vĩnh Cửu như trên.",
+    "source": "manual_seed:bat_thu",
+    "pinned": 1,
+    "score": 8,
+    "updated_at": "2026-12-11 07:27"
+  },
+  {
+    "id": 67,
+    "category": "meo_game",
+    "subject": "Bắt thú - Hươu (Hồng đất, Trắng hồng, Xanh đen - Cấp 4)",
+    "fact": "Bắt thú - Hươu (Cấp 4): [Hồng đất] Đào Khê Thôn (1290,1275); (1286,1228) | Từ Châu (733,763); (698,693) | Nhạn Môn Quan (547,671) | Tiên Cư Nguyên (221,614); (825,569) | Côn Luân Hư (757,1012). [Trắng hồng] Bạch Đế Thành (1226,888); (1168,956) | Vĩnh Dạ Tinh Đô (1458,505). [Xanh đen] Tiên Cư Nguyên (825,569) | Vĩnh Dạ Tinh Đô (481,96); (530,733).",
+    "source": "manual_seed:bat_thu",
+    "pinned": 1,
+    "score": 8,
+    "updated_at": "2026-12-11 07:27"
+  },
+  {
+    "id": 66,
+    "category": "meo_game",
+    "subject": "Bắt thú - Hươu (Nâu hạt dẻ, Đỏ rực - Cấp 4)",
+    "fact": "Bắt thú - Hươu (Cấp 4): [Nâu hạt dẻ] Đào Khê Thôn (724,1157); (1398,1303); (1290,1275); (1268,1223) | Biện Kinh (1544,1137) | Tiên Cư Nguyên (825,569) | Côn Luân Hư (691,933). [Đỏ rực] Tương tự Nâu hạt dẻ + Dược Vương Cốc (473,377).",
+    "source": "manual_seed:bat_thu",
+    "pinned": 1,
+    "score": 8,
+    "updated_at": "2026-12-11 07:27"
+  },
+  {
+    "id": 65,
+    "category": "meo_game",
+    "subject": "Bắt thú - Phúc Bảo Bảo (Xanh lá, Xanh dương - Cấp 8)",
+    "fact": "Bắt thú - Phúc Bảo Bảo (Cấp 8): [Xanh lá] Cửu Quang Hàn Lâm (1099,1316); (933,1266). [Xanh dương] Sông Băng Vĩnh Cửu (673,681); (751,570); (820,612); (1399,1323); (1208,1335) | Cửu Quang Hàn Lâm (1099,1316); (933,1266) | Côn Luân Hư (757,1012).",
+    "source": "manual_seed:bat_thu",
+    "pinned": 1,
+    "score": 8,
+    "updated_at": "2026-12-11 07:27"
+  },
+  {
+    "id": 64,
+    "category": "meo_game",
+    "subject": "Bắt thú - Phúc Bảo Bảo (Xám, Hồng - Cấp 8)",
+    "fact": "Bắt thú - Phúc Bảo Bảo (Cấp 8): [Xám] Tiên Cư Nguyên (621,823); (193,754); (221,614); (820,612); (1399,1323); (1208,1335) | Sông Băng Vĩnh Cửu (673,681); (751,570) | Vĩnh Dạ Tinh Đô (530,733) | Côn Luân Hư (757,1012). [Hồng] Vĩnh Dạ Tinh Đô (530,733).",
+    "source": "manual_seed:bat_thu",
+    "pinned": 1,
+    "score": 8,
+    "updated_at": "2026-12-11 07:27"
+  },
+  {
+    "id": 6,
+    "category": "meo_game",
+    "subject": "Côn Lôn Hư - Kỳ ngộ & Tọa độ",
+    "fact": "Các mốc tọa độ Côn Lôn Hư từng ghi nhận trong bang: kỳ ngộ Đại Cát đốt lửa (794, 1874), cầu treo (1184, 935), Cát Uyên Phong (1271, 966), kỳ ngộ Trung Cát sau Phượng Minh Cửu Thiên (951, 1147), đút quả cho khỉ (1441, 829), ngâm hồ (1476, 816).",
+    "source": "memory_state_extract",
+    "pinned": 1,
+    "score": 8,
+    "updated_at": "2026-12-10 21:56"
+  },
+  {
+    "id": 89,
+    "category": "thanh_vien",
+    "subject": "Đội hình Bang Chiến Linh Lung 12/12",
+    "fact": "Các thành viên Linh Lung (Lv79) tham chiến Giải Đấu Bang Hội 12/12/2026: Dương Hạo Y (Cửu Linh), Trác Phàm (Huyết Hà), Kẻ Phụ Tình (Huyền Cơ), Ngân Đông (Toái Mộng), Jessie (Huyền Cơ), Caradoc (Tố Vấn), Hudu (Thiết Y), AYin (Cửu Linh), LinhNguyệt (Cửu Linh).",
+    "source": "user_bangchien_12_12",
+    "pinned": 1,
+    "score": 7,
+    "updated_at": "2026-12-12 20:58"
+  },
+  {
+    "id": 38,
+    "category": "quy_uoc_bang",
+    "subject": "Sổ Năng Động Bang - Tước Ẩn Trùng Lâu & Thiên Cơ Mê Thành",
+    "fact": "Sổ Năng Động Bang (Nhóm): Tuần này tổ chức đội ngũ bang hội vượt ải Tước Ẩn Trùng Lâu hoặc Thiên Cơ Mê Thành thưởng 10000.",
+    "source": "so_nang_dong_bang",
+    "pinned": 1,
+    "score": 5,
+    "updated_at": "2026-12-10 21:56"
+  },
+  {
+    "id": 37,
+    "category": "quy_uoc_bang",
+    "subject": "Sổ Năng Động Bang - Vận Chuyển Bang",
+    "fact": "Sổ Năng Động Bang (Cá nhân): Hôm nay hoàn thành 1 lần Vận Chuyển Bang Hội thưởng 60 điểm huy hiệu/cờ và 5 ngọc/ngân phiếu.",
+    "source": "so_nang_dong_bang",
+    "pinned": 1,
+    "score": 5,
+    "updated_at": "2026-12-10 21:56"
+  },
+  {
+    "id": 36,
+    "category": "quy_uoc_bang",
+    "subject": "Sổ Năng Động Bang - Giải Đấu Bang Hội",
+    "fact": "Sổ Năng Động Bang (Cá nhân): Tuần này tham gia 1 trận Giải Đấu Bang Hội thưởng 90 điểm huy hiệu/cờ và 18 ngọc/ngân phiếu.",
+    "source": "so_nang_dong_bang",
+    "pinned": 1,
+    "score": 5,
+    "updated_at": "2026-12-10 21:56"
+  },
+  {
+    "id": 35,
+    "category": "quy_uoc_bang",
+    "subject": "Sổ Năng Động Bang - Bang Hội Khiêu Chiến",
+    "fact": "Bang Hội Khiêu Chiến (Nhiệm Vụ Ngày — Cá nhân): Mỗi ngày tự do tham gia, mở 05:00, khuyến khích cùng bang tổ đội tham gia.",
+    "source": "so_nang_dong_bang",
+    "pinned": 1,
+    "score": 5,
+    "updated_at": "2026-12-10 21:56"
+  },
+  {
+    "id": 34,
+    "category": "quy_uoc_bang",
+    "subject": "Sổ Năng Động Bang - Điểm Hoạt Động Thanh Nhai Thư",
+    "fact": "Sổ Năng Động Bang (Cá nhân): Điểm hoạt động Thanh Nhai Thư hôm nay đạt 20 và đạt 100, mỗi mốc thưởng 40 điểm huy hiệu/cờ và 5 ngọc/ngân phiếu.",
+    "source": "so_nang_dong_bang",
+    "pinned": 1,
+    "score": 5,
+    "updated_at": "2026-12-10 21:56"
+  },
+  {
+    "id": 33,
+    "category": "meo_game",
+    "subject": "Côn Lôn Băng Quỳnh - Hồi Phong Nguyên",
+    "fact": "9 điểm Côn Lôn Băng Quỳnh tại Hồi Phong Nguyên: 01 (351,1032 - Mặt đất), 02 (367,1180 - Mặt nước), 03 (526,1262 - Đống đá), 04 (261,1190 - Cối xay gió), 05 (192,1174 - Nóc lều), 06 (125,1116 - Đống cỏ), 07 (582,1185 - Trên cầu), 08 (656,1127 - Mặt đất), 09 (685,1057 - Trước nhà).",
+    "source": "manual_seed:con_lon_bang_quynh",
+    "pinned": 1,
+    "score": 5,
+    "updated_at": "2026-12-10 21:56"
+  },
+  {
+    "id": 32,
+    "category": "meo_game",
+    "subject": "Côn Lôn Băng Quỳnh - Thiên Sương Lĩnh",
+    "fact": "9 điểm Côn Lôn Băng Quỳnh tại Thiên Sương Lĩnh: 01 (1096,520 - Trên không/bay lên lấy), 02 (1208,379 - Mặt băng), 03 (748,599 - Mái nhà), 04 (871,371 - Trên không/bay lên lấy), 05 (730,153 - Trên cây), 06 (728,221 - Mặt nước), 07 (703,295 - Cột băng), 08 (690,375 - Bờ vực), 09 (457,954 - Mái nhà).",
+    "source": "manual_seed:con_lon_bang_quynh",
+    "pinned": 1,
+    "score": 5,
+    "updated_at": "2026-12-10 21:56"
+  },
+  {
+    "id": 31,
+    "category": "meo_game",
+    "subject": "Côn Lôn Băng Quỳnh - Trầm Thủy Hồ",
+    "fact": "5 điểm Côn Lôn Băng Quỳnh tại Trầm Thủy Hồ: 01 (922,861 - Mái nhà), 02 (923,785 - Mặt nước), 03 (758,727 - Mặt đất), 04 (851,719 - Trên cây), 05 (621,826 - Suối nóng).",
+    "source": "manual_seed:con_lon_bang_quynh",
+    "pinned": 1,
+    "score": 5,
+    "updated_at": "2026-12-10 21:56"
+  },
+  {
+    "id": 30,
+    "category": "meo_game",
+    "subject": "Côn Lôn Băng Quỳnh - Huyền Phố Trấn",
+    "fact": "11 điểm Côn Lôn Băng Quỳnh tại Huyền Phố Trấn: 01 (535,1460 - Cầu thang), 02 (560,1887 - Mặt đất), 03 (661,1694 - Mặt đất), 04 (770,1666 - Mặt đất), 05 (867,1583 - Mái nhà), 06 (907,1509 - Đỉnh núi), 07 (704,1595 - Mặt nước), 08 (505,1589 - Trên không/bay lên lấy), 09 (667,1357 - Đèn đường), 10 (759,1377 - Trước nhà), 11 (715,1265 - Đèn đường).",
+    "source": "manual_seed:con_lon_bang_quynh",
+    "pinned": 1,
+    "score": 5,
+    "updated_at": "2026-12-10 21:56"
+  },
+  {
+    "id": 29,
+    "category": "meo_game",
+    "subject": "Côn Lôn Băng Quỳnh - Vãn Vân Trì",
+    "fact": "9 điểm Côn Lôn Băng Quỳnh tại Vãn Vân Trì: 01 (1177,1366 - Mặt đất), 02 (1383,1273 - Mặt nước), 03 (1564,968 - Cửa hang), 04 (1687,1540 - Trên cây), 05 (1418,1720 - Tháp canh), 06 (1413,1632 - Mặt nước), 07 (1393,1438 - Mặt nước), 08 (1031,1634 - Mặt đất), 09 (793,1850 - Đỉnh núi).",
+    "source": "manual_seed:con_lon_bang_quynh",
+    "pinned": 1,
+    "score": 5,
+    "updated_at": "2026-12-10 21:56"
+  },
+  {
+    "id": 28,
+    "category": "meo_game",
+    "subject": "Côn Lôn Băng Quỳnh - Tuyết Lạc Thôn",
+    "fact": "9 điểm Côn Lôn Băng Quỳnh tại Tuyết Lạc Thôn: 01 (952,1250 - Đầu cầu), 02 (936,1324 - Mặt đất), 03 (900,1255 - Mặt nước), 04 (1028,1420 - Mặt đất), 05 (953,1097 - Tháp canh), 06 (909,970 - Mái nhà), 07 (1048,1097 - Trước nhà), 08 (1193,1209 - Mặt đất), 09 (803,1267 - Bờ vực).",
+    "source": "manual_seed:con_lon_bang_quynh",
+    "pinned": 1,
+    "score": 5,
+    "updated_at": "2026-12-10 21:56"
+  },
+  {
+    "id": 27,
+    "category": "meo_game",
+    "subject": "Côn Lôn Băng Quỳnh - Phượng Thành",
+    "fact": "8 điểm Côn Lôn Băng Quỳnh tại Phượng Thành: 01 (1324,798 - Quảng trường trung tâm), 02 (1226,913 - Trên mái nhà), 03 (1098,969 - Mặt đất), 04 (1501,844 - Trên không/bay lên lấy), 05 (1426,708 - Trên mái nhà), 06 (1185,733 - Cạnh thùng nhuộm), 07 (1541,604 - Cây Phượng Ngô), 08 (1105,871 - Thác nước).",
+    "source": "manual_seed:con_lon_bang_quynh",
+    "pinned": 1,
+    "score": 5,
+    "updated_at": "2026-12-10 21:56"
+  },
+  {
+    "id": 26,
+    "category": "meo_game",
+    "subject": "Côn Lôn Băng Quỳnh - Tổng hợp 7 khu (60 điểm)",
+    "fact": "Đủ 60/60 điểm Côn Lôn Băng Quỳnh (Côn Lôn Hư) chia 7 khu: Phượng Thành (8 điểm), Tuyết Lạc Thôn (9 điểm), Vãn Vân Trì (9 điểm), Huyền Phố Trấn (11 điểm), Trầm Thủy Hồ (5 điểm), Thiên Sương Lĩnh (9 điểm), Hồi Phong Nguyên (9 điểm).",
+    "source": "manual_seed:con_lon_bang_quynh",
+    "pinned": 1,
+    "score": 5,
+    "updated_at": "2026-12-10 21:56"
+  },
+  {
+    "id": 23,
+    "category": "meo_game",
+    "subject": "Côn Lôn Hư - Băng Quỳnh Côn Lôn",
+    "fact": "Phong vật Côn Lôn Hư: nhặt trực tiếp trên bản đồ khi thám hiểm và đổi tại mục Phong Vật của khu vực.",
+    "source": "manual_seed:con_lon_hu",
+    "pinned": 1,
+    "score": 5,
+    "updated_at": "2026-12-10 21:56"
+  },
+  {
+    "id": 126,
+    "category": "thanh_vien",
+    "subject": "Ohoh",
+    "fact": "Ohoh có tên ingame là Minh Vương.",
+    "source": "nhap-mon-bao-danh",
+    "pinned": 0,
+    "score": 2,
+    "updated_at": "2026-12-19 23:19"
+  },
+  {
+    "id": 122,
+    "category": "thanh_vien",
+    "subject": "luanvu0695",
+    "fact": "luanvu0695 có tên ingame là Anhchaidim.",
+    "source": "nhap-mon-bao-danh",
+    "pinned": 0,
+    "score": 2,
+    "updated_at": "2026-12-20 00:16"
+  },
+  {
+    "id": 104,
+    "category": "thanh_vien",
+    "subject": "Trác Phàm",
+    "fact": "Trác Phàm có tên ingame là Trác Phàm.",
+    "source": "nhap-mon-bao-danh",
+    "pinned": 0,
+    "score": 2,
+    "updated_at": "2026-12-20 00:16"
+  },
+  {
+    "id": 103,
+    "category": "thanh_vien",
+    "subject": "Luanvu",
+    "fact": "Luanvu có tên ingame là Anhchaidim.",
+    "source": "nhap-mon-bao-danh",
+    "pinned": 0,
+    "score": 2,
+    "updated_at": "2026-12-14 20:47"
+  },
+  {
+    "id": 102,
+    "category": "thanh_vien",
+    "subject": "Hudu",
+    "fact": "Hudu có tên ingame là Hudu.",
+    "source": "nhap-mon-bao-danh",
+    "pinned": 0,
+    "score": 2,
+    "updated_at": "2026-12-20 00:16"
+  },
+  {
+    "id": 101,
+    "category": "thanh_vien",
+    "subject": "Risa",
+    "fact": "Risa có tên ingame là Lục Di Mạn.",
+    "source": "nhap-mon-bao-danh",
+    "pinned": 0,
+    "score": 2,
+    "updated_at": "2026-12-20 00:16"
+  },
+  {
+    "id": 100,
+    "category": "thanh_vien",
+    "subject": "Huy",
+    "fact": "Huy có tên ingame là Huyyuh.",
+    "source": "nhap-mon-bao-danh",
+    "pinned": 0,
+    "score": 2,
+    "updated_at": "2026-12-20 00:16"
+  },
+  {
+    "id": 99,
+    "category": "thanh_vien",
+    "subject": "Dương Hạo Y",
+    "fact": "Dương Hạo Y có tên ingame là Dương Hạo Y.",
+    "source": "nhap-mon-bao-danh",
+    "pinned": 0,
+    "score": 2,
+    "updated_at": "2026-12-20 00:16"
+  },
+  {
+    "id": 98,
+    "category": "thanh_vien",
+    "subject": "Himmie",
+    "fact": "Himmie có tên ingame là L E A.",
+    "source": "nhap-mon-bao-danh",
+    "pinned": 0,
+    "score": 2,
+    "updated_at": "2026-12-20 00:16"
+  },
+  {
+    "id": 97,
+    "category": "thanh_vien",
+    "subject": "Linh Nguyệt",
+    "fact": "Linh Nguyệt có tên ingame là LinhNguyệt.",
+    "source": "nhap-mon-bao-danh",
+    "pinned": 0,
+    "score": 2,
+    "updated_at": "2026-12-20 00:16"
+  },
+  {
+    "id": 96,
+    "category": "thanh_vien",
+    "subject": "Dương Miên Caa",
+    "fact": "Dương Miên Caa có tên ingame là Dương Miên Ca.",
+    "source": "nhap-mon-bao-danh",
+    "pinned": 0,
+    "score": 2,
+    "updated_at": "2026-12-20 00:16"
+  },
+  {
+    "id": 95,
+    "category": "thanh_vien",
+    "subject": "Ngân Đông",
+    "fact": "Ngân Đông có tên ingame là Ngân Đông.",
+    "source": "nhap-mon-bao-danh",
+    "pinned": 0,
+    "score": 2,
+    "updated_at": "2026-12-20 00:16"
+  },
+  {
+    "id": 94,
+    "category": "thanh_vien",
+    "subject": "Jessie",
+    "fact": "Jessie có tên ingame là Jessie.",
+    "source": "nhap-mon-bao-danh",
+    "pinned": 0,
+    "score": 2,
+    "updated_at": "2026-12-20 00:16"
+  },
+  {
+    "id": 45,
+    "category": "thanh_vien",
+    "subject": "Dương Miên Caa",
+    "fact": "Phó Các Chủ bang Linh Lung, môn phái Cửu Linh. Hiện đang ôm triki. [Role: ⚜️ Phó Các Chủ, 🗡️ Đệ Tử Linh Lung, Cửu Linh]",
+    "source": "Dương Miên Caa",
+    "pinned": 0,
+    "score": 2,
+    "updated_at": "2026-12-10 21:56"
+  },
+  {
+    "id": 44,
+    "category": "thanh_vien",
+    "subject": "Dương Miên Caa",
+    "fact": "Phó Các Chủ, đệ tử Linh Lung môn phái Cửu Linh, có sở thích/thể hiện tình cảm với Jessica. [Role: ⚜️ Phó Các Chủ, 🗡️ Đệ Tử Linh Lung, Cửu Linh]",
+    "source": "Dương Miên Caa",
+    "pinned": 0,
+    "score": 2,
+    "updated_at": "2026-12-10 21:56"
+  },
+  {
+    "id": 43,
+    "category": "meo_game",
+    "subject": "Côn Lôn Hư - Chuông Nhỏ, Leng Keng Leng Keng & Giúp Khỉ",
+    "fact": "Côn Lôn Hư: câu cá tại 1476, 816 lấy Chuông Nhỏ, ngâm hồ 1-2 phút kích hoạt hiệu ứng choáng; tới 1486, 811 đưa Chuông Nhỏ nhận tin đồn & thành tựu Leng Keng Leng Keng; tới 1441, 829 giúp khỉ và đưa Quả Dại nhận tin đồn + 2 điểm cốt truyện.",
+    "source": "con_lon_huong_dan",
+    "pinned": 0,
+    "score": 2,
+    "updated_at": "2026-12-10 21:56"
+  },
+  {
+    "id": 42,
+    "category": "meo_game",
+    "subject": "Côn Lôn Hư - Thành tựu Siêu Nhân Kháng Lạnh",
+    "fact": "Thành tựu Siêu Nhân Kháng Lạnh tại Côn Lôn Hư: cởi hết trang bị đang mặc và đứng chờ một lúc để mở khóa.",
+    "source": "con_lon_huong_dan",
+    "pinned": 0,
+    "score": 2,
+    "updated_at": "2026-12-10 21:56"
+  },
+  {
+    "id": 41,
+    "category": "meo_game",
+    "subject": "Côn Lôn Hư - Thành tựu Dễ Thương Bất Chấp",
+    "fact": "Thành tựu Dễ Thương Bất Chấp tại Côn Lôn Hư (tọa độ 1291, 753, gặp Tạ Trạch Yên): đổi ngoại trang Quạc Quạc Nhí (hình vịt) rồi đối thoại.",
+    "source": "con_lon_huong_dan",
+    "pinned": 0,
+    "score": 2,
+    "updated_at": "2026-12-10 21:56"
+  },
+  {
+    "id": 40,
+    "category": "meo_game",
+    "subject": "Côn Lôn Hư - Thành tựu Sành Điệu Không Tốn Sức",
+    "fact": "Thành tựu Sành Điệu Không Tốn Sức tại Côn Lôn Hư (tọa độ 1181, 703, gặp Phùng Đào Yêu): mặc trang phục đã nhuộm màu, chọn Bình Y Quán Thường rồi nói chuyện.",
+    "source": "con_lon_huong_dan",
+    "pinned": 0,
+    "score": 2,
+    "updated_at": "2026-12-10 21:56"
+  },
+  {
+    "id": 39,
+    "category": "meo_game",
+    "subject": "Côn Lôn Hư - Thành tựu Người Cùng Tin Thần Cơ Quan",
+    "fact": "Thành tựu Người Cùng Tin Thần Cơ Quan tại Côn Lôn Hư (tọa độ 592, 1210): mở Nhàn Rỗi và dùng động tác Bái Lạy.",
+    "source": "con_lon_huong_dan",
+    "pinned": 0,
+    "score": 2,
+    "updated_at": "2026-12-10 21:56"
+  },
+  {
+    "id": 25,
+    "category": "meo_game",
+    "subject": "Côn Lôn Hư - 7 Boss Map & Mục chưa có chi tiết",
+    "fact": "7 Boss map Côn Lôn Hư (Rối Cơ Quan Sí Hỏa, Thực Giáp Cơ Quan Trư, Rối Cơ Quan Thiên Hành, Phượng Thiên Cẩm, Bạch Mạnh Cực, Tuyết Huỳnh Hồ, Kỳ Thiên Minh) chưa có bộ tọa độ/cơ chế riêng công khai, xem biểu tượng Boss trên map (cơ hội ra Điệp Vũ Thanh Mộng - Hạ). An Biện Gâu Gâu, Lan Bay Trong Gió, Trạch Trạch Mạn Du Ký và chi tiết từng rương/câu đố Vật Gì Trong Tuyết hiện chưa có hướng dẫn cụ thể công khai.",
+    "source": "manual_seed:con_lon_hu",
+    "pinned": 0,
+    "score": 2,
+    "updated_at": "2026-12-10 21:56"
+  },
+  {
+    "id": 24,
+    "category": "meo_game",
+    "subject": "Côn Lôn Hư - Thiên Cơ Huyền Giáp & Rương",
+    "fact": "Thiên Cơ Huyền Giáp dùng bay lượn vượt vách tuyết/cơ quan khó tới. Rà hang băng, sơn động, Linh Hồ, tuyết phủ & dò tìm để lấy Hộp Huyền Xu, Sưu Tập Mùa Giải, tấn giai nội tại (Kim Cổ Bác Đồ, Bối Thủy Ẩm Đao, Cô Thân Phá Trận), Độc Trân (Cực Mục Thiên Lý Kính, Tứ Phương Triển Dực Giới, Phủ Cẩm Ngũ Sắc Thủ, Phượng Vân La, Mạc Khán...) và Tuyết Hồ.",
+    "source": "manual_seed:con_lon_hu",
+    "pinned": 0,
+    "score": 2,
+    "updated_at": "2026-12-10 21:56"
+  },
+  {
+    "id": 22,
+    "category": "meo_game",
+    "subject": "Côn Lôn Hư - Động vật & Khoáng sản",
+    "fact": "Động vật map Côn Lôn Hư gồm bò yak, chồn ermine, linh dương, tuần lộc. Lưu ý: Quặng Phù Quang Ngọc Mạch ở Bạch Đế Thành - Phù Quang Động Thiên, không có ở Côn Lôn Hư.",
+    "source": "manual_seed:con_lon_hu",
+    "pinned": 0,
+    "score": 2,
+    "updated_at": "2026-12-10 21:56"
+  },
+  {
+    "id": 21,
+    "category": "meo_game",
+    "subject": "Côn Lôn Hư - Trà Sữa Bơ",
+    "fact": "Nấu ăn Côn Lôn Hư: thu thập Sữa Bò khi thám hiểm Côn Lôn Hư -> mở sổ nấu ăn làm Trà Sữa Bơ; dùng tạo hiệu ứng nở hoa tại chỗ trong 30 giây.",
+    "source": "manual_seed:con_lon_hu",
+    "pinned": 0,
+    "score": 2,
+    "updated_at": "2026-12-10 21:56"
+  },
+  {
+    "id": 20,
+    "category": "meo_game",
+    "subject": "Côn Lôn Hư - Tâm Tư Như Bụi",
+    "fact": "Nhân gian Côn Lôn Hư: đến 1221, 712 đối thoại với Phượng Như Cẩn để nhận và thực hiện nhiệm vụ.",
+    "source": "manual_seed:con_lon_hu",
+    "pinned": 0,
+    "score": 2,
+    "updated_at": "2026-12-10 21:56"
+  },
+  {
+    "id": 19,
+    "category": "meo_game",
+    "subject": "Côn Lôn Hư - Chí Hướng Tề Vân",
+    "fact": "Nhân gian Côn Lôn Hư: đến 1361, 917 nói chuyện với Tề Đại Tỷ nhận nhiệm vụ, sau đó di chuyển sang 1266, 613 để làm tiếp các bước.",
+    "source": "manual_seed:con_lon_hu",
+    "pinned": 0,
+    "score": 2,
+    "updated_at": "2026-12-10 21:56"
+  },
+  {
+    "id": 18,
+    "category": "meo_game",
+    "subject": "Côn Lôn Hư - Trọng Kiếm Vô Phong",
+    "fact": "Kỳ ngộ (Hung) tại Côn Lôn Hư, tọa độ 1184, 935: tới cầu treo nhảy xuống dưới theo xác suất, nếu chưa nổ thì quay lại thử thêm vài lần.",
+    "source": "manual_seed:con_lon_hu",
+    "pinned": 0,
+    "score": 2,
+    "updated_at": "2026-12-10 21:56"
+  },
+  {
+    "id": 17,
+    "category": "meo_game",
+    "subject": "Côn Lôn Hư - Tuyết Vực Linh Hồ",
+    "fact": "Kỳ ngộ (Tiểu Cát) tại Côn Lôn Hư, tọa độ 1042, 1399: hoàn thành Quyển 1 chính tuyến rồi đi tới khu vực Linh Hồ kích hoạt.",
+    "source": "manual_seed:con_lon_hu",
+    "pinned": 0,
+    "score": 2,
+    "updated_at": "2026-12-10 21:56"
+  },
+  {
+    "id": 16,
+    "category": "meo_game",
+    "subject": "Côn Lôn Hư - Dã Nhân Hàn Thạch",
+    "fact": "Kỳ ngộ (Tiểu Cát) tại Côn Lôn Hư, tọa độ 595, 768: hoàn thành Quyển 1 chính tuyến, tới gặp Dương Định và chú ý dấu hiệu/âm thanh quanh Hàn Thạch Hư.",
+    "source": "manual_seed:con_lon_hu",
+    "pinned": 0,
+    "score": 2,
+    "updated_at": "2026-12-10 21:56"
+  },
+  {
+    "id": 15,
+    "category": "meo_game",
+    "subject": "Côn Lôn Hư - Nghê Thường Đồng Sắc",
+    "fact": "Kỳ ngộ (Trung Cát) tại Côn Lôn Hư: hoàn thành chính truyện Phượng Minh Cửu Thiên (Hồi 53) và chờ khoảng 12 giờ thực tế để tự mở/nhận, không cần canh một tọa độ cố định ban đầu.",
+    "source": "manual_seed:con_lon_hu",
+    "pinned": 0,
+    "score": 2,
+    "updated_at": "2026-12-10 21:56"
+  },
+  {
+    "id": 14,
+    "category": "meo_game",
+    "subject": "Côn Lôn Hư - Than Hồng Giữa Tuyết",
+    "fact": "Kỳ ngộ (Trung Cát) tại Côn Lôn Hư, tọa độ 951, 1147: đứng đúng tọa độ bấm Nhìn Quanh ở góc màn hình, hoặc mở thanh Động Tác thực hiện Thám Hiểm để kích hoạt.",
+    "source": "manual_seed:con_lon_hu",
+    "pinned": 0,
+    "score": 2,
+    "updated_at": "2026-12-10 21:56"
+  },
+  {
+    "id": 13,
+    "category": "meo_game",
+    "subject": "Côn Lôn Hư - Bất Động Phong Tuyết",
+    "fact": "Kỳ ngộ (Trung Cát) tại Côn Lôn Hư, tọa độ 922, 1138: lại gần NPC Du Du kích hoạt sự kiện/hội thoại để nhận và làm theo chuỗi bước nhiệm vụ.",
+    "source": "manual_seed:con_lon_hu",
+    "pinned": 0,
+    "score": 2,
+    "updated_at": "2026-12-10 21:56"
+  },
+  {
+    "id": 12,
+    "category": "meo_game",
+    "subject": "Côn Lôn Hư - Quyết Chiến Đỉnh Côn Lôn",
+    "fact": "Kỳ ngộ (Đại Cát) tại Côn Lôn Hư (mở 04/12/2026), tọa độ 794, 1874: kích hoạt Tin Đồn trước, dùng chiêu/kỹ năng nguyên tố Hỏa đánh vào đống lửa đã tắt rồi làm theo hướng dẫn.",
+    "source": "manual_seed:con_lon_hu",
+    "pinned": 0,
+    "score": 2,
+    "updated_at": "2026-12-10 21:56"
+  },
+  {
+    "id": 11,
+    "category": "meo_game",
+    "subject": "Côn Lôn Hư",
+    "fact": "Côn Lôn Hư là địa điểm liên quan đến cốt truyện, hóng gió và tọa độ bí kíp né skill boss trong Nghịch Thủy Hàn.",
+    "source": "Jessie",
+    "pinned": 0,
+    "score": 2,
+    "updated_at": "2026-12-10 21:56"
+  },
+  {
+    "id": 10,
+    "category": "thanh_vien",
+    "subject": "Jessie",
+    "fact": "Jessie mang vai trò Server Booster, Các Chủ, Đệ Tử Linh Lung, và thuộc môn phái Huyền Cơ trong Nghịch Thủy Hàn. [Role: Server Booster, 🐉 Các Chủ, 🗡️ Đệ Tử Linh Lung, Huyền Cơ]",
+    "source": "Jessie",
+    "pinned": 0,
+    "score": 2,
+    "updated_at": "2026-12-10 21:56"
+  },
+  {
+    "id": 9,
+    "category": "meo_game",
+    "subject": "Kỳ ngộ Côn Lôn Hư",
+    "fact": "Jessie chia sẻ tọa độ kỳ ngộ tại Côn Lôn Hư.",
+    "source": "Jessie",
+    "pinned": 0,
+    "score": 2,
+    "updated_at": "2026-12-10 21:56"
+  },
+  {
+    "id": 8,
+    "category": "thanh_vien",
+    "subject": "Jessie",
+    "fact": "Jessie mang các vai trò: Server Booster, Các Chủ, Đệ Tử Linh Lung, và thuộc môn phái Huyền Cơ. [Role: Server Booster, 🐉 Các Chủ, 🗡️ Đệ Tử Linh Lung, Huyền Cơ]",
+    "source": "Jessie",
+    "pinned": 0,
+    "score": 2,
+    "updated_at": "2026-12-10 21:56"
+  },
+  {
+    "id": 7,
+    "category": "thanh_vien",
+    "subject": "Jessie",
+    "fact": "Jessie là Server Booster, Các Chủ, Đệ Tử Linh Lung (phái Huyền Cơ), chuyên đóng góp thông tin hướng dẫn và mẹo chơi game Nghịch Thủy Hàn cho bang hội. [Role: Server Booster, 🐉 Các Chủ, 🗡️ Đệ Tử Linh Lung, Huyền Cơ]",
+    "source": "Jessie",
+    "pinned": 0,
+    "score": 2,
+    "updated_at": "2026-12-15 21:15"
+  },
+  {
+    "id": 125,
+    "category": "meo_game",
+    "subject": "Câu cá",
+    "fact": "Hoạt động câu cá thường đang được x1.5 số lượng, kết thúc vào 23:59 ngày 31/12/2026.",
+    "source": "MingSengBot",
+    "pinned": 0,
+    "score": 1,
+    "updated_at": "2026-12-19 20:39"
+  },
+  {
+    "id": 124,
+    "category": "meo_game",
+    "subject": "Câu cá",
+    "fact": "Hoạt động câu cá thường đang được x1.5 số lượng, kết thúc vào 31/12/2026.",
+    "source": "MingSengBot",
+    "pinned": 0,
+    "score": 1,
+    "updated_at": "2026-12-19 20:39"
+  },
+  {
+    "id": 123,
+    "category": "meo_game",
+    "subject": "Kỳ ngộ Đào Khê Thôn",
+    "fact": "Jessie quan tâm đến danh sách kỳ ngộ tại Đào Khê Thôn (Nghịch Thủy Hàn).",
+    "source": "Jessie",
+    "pinned": 0,
+    "score": 1,
+    "updated_at": "2026-12-19 19:37"
+  },
+  {
+    "id": 121,
+    "category": "meo_game",
+    "subject": "Tính năng bắt thú",
+    "fact": "Phiên bản hiện tại của game Nghịch Thủy Hàn chưa hỗ trợ tính năng bắt thú.",
+    "source": "Jessie",
+    "pinned": 0,
+    "score": 1,
+    "updated_at": "2026-12-17 22:08"
+  },
+  {
+    "id": 120,
+    "category": "meo_game",
+    "subject": "Kỳ ngộ Côn Lôn Hư",
+    "fact": "Jessie cung cấp danh sách kỳ ngộ Côn Lôn Hư trong Nghịch Thủy Hàn.",
+    "source": "Jessie",
+    "pinned": 0,
+    "score": 1,
+    "updated_at": "2026-12-16 05:27"
+  },
+  {
+    "id": 119,
+    "category": "meo_game",
+    "subject": "Nhân gian Côn Lôn Hư",
+    "fact": "Jessie đã cung cấp danh sách liên quan đến phó bản/nhiệm vụ 'Nhân gian Côn Lôn Hư'.",
+    "source": "Jessie",
+    "pinned": 0,
+    "score": 1,
+    "updated_at": "2026-12-16 05:24"
+  },
+  {
+    "id": 118,
+    "category": "meo_game",
+    "subject": "Kỳ ngộ đại cát",
+    "fact": "Jessie nhắc đến Kỳ ngộ đại cát Biện Kinh trong Nghịch Thủy Hàn.",
+    "source": "Jessie",
+    "pinned": 0,
+    "score": 1,
+    "updated_at": "2026-12-15 23:24"
+  },
+  {
+    "id": 117,
+    "category": "meo_game",
+    "subject": "Danh sách nhân gian hàng châu",
+    "fact": "Jessie đề cập đến danh sách nhân gian hàng châu trong game Nghịch Thủy Hàn.",
+    "source": "Jessie",
+    "pinned": 0,
+    "score": 1,
+    "updated_at": "2026-12-15 23:03"
+  },
+  {
+    "id": 116,
+    "category": "meo_game",
+    "subject": "Kỳ ngộ Đào Khê Thôn",
+    "fact": "Jessie yêu cầu danh sách kỳ ngộ Đào Khê Thôn và cách kích hoạt trong game Nghịch Thủy Hàn.",
+    "source": "Jessie",
+    "pinned": 0,
+    "score": 1,
+    "updated_at": "2026-12-15 21:20"
+  },
+  {
+    "id": 115,
+    "category": "meo_game",
+    "subject": "Kỳ ngộ Nghịch Thủy Hàn",
+    "fact": "Jessie yêu cầu danh sách kỳ ngộ và cách kích hoạt trong game Nghịch Thủy Hàn.",
+    "source": "Jessie",
+    "pinned": 0,
+    "score": 1,
+    "updated_at": "2026-12-15 21:17"
+  },
+  {
+    "id": 114,
+    "category": "meo_game",
+    "subject": "Ayin Kỳ ngộ Hàng Châu",
+    "fact": "Jessie nhắc đến kỳ ngộ tại Hàng Châu trong Nghịch Thủy Hàn.",
+    "source": "Jessie",
+    "pinned": 0,
+    "score": 1,
+    "updated_at": "2026-12-15 21:17"
+  },
+  {
+    "id": 113,
+    "category": "meo_game",
+    "subject": "Kỳ ngộ Đào Khê Thôn",
+    "fact": "Jessie quan tâm đến Kỳ ngộ tại bản đồ Đào Khê Thôn trong Nghịch Thủy Hàn.",
+    "source": "Jessie",
+    "pinned": 0,
+    "score": 1,
+    "updated_at": "2026-12-15 21:14"
+  },
+  {
+    "id": 112,
+    "category": "meo_game",
+    "subject": "Kỳ ngộ Đào Khê Thôn",
+    "fact": "Jessie đang yêu cầu cung cấp danh sách các nhiệm vụ kỳ ngộ tại bản đồ Đào Khê Thôn trong game Nghịch Thủy Hàn.",
+    "source": "Jessie",
+    "pinned": 0,
+    "score": 1,
+    "updated_at": "2026-12-15 21:11"
+  },
+  {
+    "id": 111,
+    "category": "meo_game",
+    "subject": "Kỳ ngộ đào khê thôn",
+    "fact": "- [camnangnth.com] Cẩm Nang Hướng Dẫn Thu Thập Hoa Ảnh Ẩn Của 7 Hiệp Duyên Trong Một Ngày Hướng dẫn Cẩm Nang Hướng Dẫn Thu Thập Hoa Ảnh Ẩn Của 7 Hiệp Duyên Trong Một Ngày trong game Nghịch Thuỷ Hàn VNG. 07/12/2026 - [camnangnth.com] Cẩm Nang Tạo Text Có Màu Khi XIN LIKE Hướng dẫn cách tạo đoạn text chữ màu gạch chân mở trang cá nhân xin like, chéo like trên kênh chat Nghịch Thủy Hàn. 11/11/2026 - [camnangnth.com] Cẩm",
+    "source": "web_search:Jessie",
+    "pinned": 0,
+    "score": 1,
+    "updated_at": "2026-12-15 21:10"
+  },
+  {
+    "id": 110,
+    "category": "meo_game",
+    "subject": "Kỳ ngộ Đào Khê Thôn",
+    "fact": "Jessie quan tâm đến nội dung kỳ ngộ tại bản đồ Đào Khê Thôn trong game Nghịch Thủy Hàn.",
+    "source": "Jessie",
+    "pinned": 0,
+    "score": 1,
+    "updated_at": "2026-12-15 21:10"
+  },
+  {
+    "id": 109,
+    "category": "meo_game",
+    "subject": "Nhân gian đào khê thôn",
+    "fact": "Jessie nhắc đến địa điểm hoặc nhiệm vụ 'Nhân gian đào khê thôn' trong Nghịch Thủy Hàn.",
+    "source": "Jessie",
+    "pinned": 0,
+    "score": 1,
+    "updated_at": "2026-12-15 21:08"
+  },
+  {
+    "id": 108,
+    "category": "meo_game",
+    "subject": "Kỳ ngộ Côn Lôn Hư",
+    "fact": "Jessie đang quan tâm hoặc thực hiện kỳ ngộ Côn Lôn Hư trong Nghịch Thủy Hàn.",
+    "source": "Jessie",
+    "pinned": 0,
+    "score": 1,
+    "updated_at": "2026-12-15 21:01"
+  },
+  {
+    "id": 107,
+    "category": "thanh_vien",
+    "subject": "Ohoh",
+    "fact": "Ohoh là người phụ trách bot AI của nhóm, đã hỗ trợ sửa lỗi chặn tra cứu và cung cấp danh sách kỳ ngộ. [Role: 🗡️ Đệ Tử Linh Lung]",
+    "source": "Ohoh",
+    "pinned": 0,
+    "score": 1,
+    "updated_at": "2026-12-15 20:02"
+  },
+  {
+    "id": 106,
+    "category": "thanh_vien",
+    "subject": "Himmie",
+    "fact": "Himmie là Đệ Tử Linh Lung phái Cửu Linh, đang yêu cầu cung cấp danh sách kỳ ngộ nhân gian ở các map khác trong Nghịch Thủy Hàn. [Role: 🗡️ Đệ Tử Linh Lung, Cửu Linh]",
+    "source": "Himmie",
+    "pinned": 0,
+    "score": 1,
+    "updated_at": "2026-12-16 04:04"
+  },
+  {
+    "id": 105,
+    "category": "thanh_vien",
+    "subject": "Trác Phàm",
+    "fact": "Thành viên phái Huyết Hà, đang tìm tài nguyên nâng cấp vũ khí và trang bị để chuẩn bị cho bang chiến. [Role: 🗡️ Đệ Tử Linh Lung, Huyết Hà]",
+    "source": "Trác  Phàm",
+    "pinned": 0,
+    "score": 1,
+    "updated_at": "2026-12-15 00:51"
+  },
+  {
+    "id": 93,
+    "category": "thanh_vien",
+    "subject": "Dương Miên Caa",
+    "fact": "Phó Các Chủ bang Linh Lung, môn phái Cửu Linh. Yêu thích hình ảnh nhân vật thỏ trắng Snowball ranh mãnh, tinh quái. [Role: ⚜️ Phó Các Chủ, 🗡️ Đệ Tử Linh Lung, Cửu Linh]",
+    "source": "Dương Miên Caa",
+    "pinned": 0,
+    "score": 1,
+    "updated_at": "2026-12-13 21:12"
+  },
+  {
+    "id": 92,
+    "category": "thanh_vien",
+    "subject": "Jessie",
+    "fact": "Jessie mang chức vụ Các Chủ, môn phái Huyền Cơ, sở hữu vai trò Server Booster tại bang hội Linh Lung. [Role: Server Booster, 🐉 Các Chủ, 🗡️ Đệ Tử Linh Lung, Huyền Cơ]",
+    "source": "Jessie",
+    "pinned": 0,
+    "score": 1,
+    "updated_at": "2026-12-13 21:06"
+  },
+  {
+    "id": 91,
+    "category": "quy_uoc_bang",
+    "subject": "Risa",
+    "fact": "Risa (Thiết Y, Linh Lung) thường dời lịch Vận Chuyển Bang sang ngày mai.",
+    "source": "Risa",
+    "pinned": 0,
+    "score": 1,
+    "updated_at": "2026-12-13 09:26"
+  },
+  {
+    "id": 90,
+    "category": "thanh_vien",
+    "subject": "Ngân Đông",
+    "fact": "Ngân Đông giữ chức Phong Chủ, thuộc phái Long Ngâm Linh Lung, có sở thích nói đùa chuyện 'bắt người bán lấy tạng' để kiếm tiền. [Role: 🔮 Phong Chủ, 🗡️ Đệ Tử Linh Lung, Long Ngâm]",
+    "source": "Ngân Đông",
+    "pinned": 0,
+    "score": 1,
+    "updated_at": "2026-12-13 05:36"
+  },
+  {
+    "id": 86,
+    "category": "quy_uoc_bang",
+    "subject": "Bang chiến",
+    "fact": "Dương Hạo Y (Phó Các Chủ, Cửu Linh) thông báo tối nay có bang chiến.",
+    "source": "Dương Hạo Y",
+    "pinned": 0,
+    "score": 1,
+    "updated_at": "2026-12-12 07:51"
+  }
+]

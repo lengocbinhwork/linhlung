@@ -1,0 +1,58 @@
+{
+  "description": "Hệ thống Cấp độ & 5 bậc Đài Vinh Danh (Chat chung → Đài vinh danh). Điền role_id Discord thật để bot tự cấp vai trò.",
+  "cooldown_sec_per_msg": 8,
+  "xp_min_per_msg": 15,
+  "xp_max_per_msg": 25,
+  "tiers": [
+    {
+      "level": 0,
+      "min_level": 0,
+      "emoji": "🌱",
+      "title": "Phàm Nhân",
+      "label": "Mới vào",
+      "role_id": 1583801917169995816,
+      "reward_coins": 0,
+      "perks": "Thành viên mới gia nhập Linh Lung."
+    },
+    {
+      "level": 1,
+      "min_level": 1,
+      "emoji": "🧹",
+      "title": "Đệ Tử Tạp Dịch",
+      "label": "Level 1 - 9",
+      "role_id": 1577677776914350080,
+      "reward_coins": 50,
+      "perks": "Đọc tin nhắn, chat cơ bản và thả cảm xúc (Add Reactions)."
+    },
+    {
+      "level": 2,
+      "min_level": 10,
+      "emoji": "🌿",
+      "title": "Ngoại Môn Đệ Tử",
+      "label": "Level 10 - 29",
+      "role_id": 1577672271252689066,
+      "reward_coins": 200,
+      "perks": "Gửi hình ảnh, đính kèm tệp (Attach Files) và tham gia các kênh giải trí chung."
+    },
+    {
+      "level": 3,
+      "min_level": 30,
+      "emoji": "⚔️",
+      "title": "Nội Môn Đệ Tử",
+      "label": "Level 30 - 49",
+      "role_id": 1577672786636312667,
+      "reward_coins": 500,
+      "perks": "Mở luồng thảo luận (Create Threads), dùng emoji từ server khác (External Emojis), vào kênh chat VIP."
+    },
+    {
+      "level": 4,
+      "min_level": 50,
+      "emoji": "✨",
+      "title": "Thánh Tử / Chân Truyền",
+      "label": "Level 50+",
+      "role_id": 1577674700010692699,
+      "reward_coins": 1200,
+      "perks": "Tạo kênh thoại riêng, gửi ảnh/link ở mọi kênh, đổi biệt danh (Nickname), ưu tiên tham gia sự kiện."
+    }
+  ]
+}

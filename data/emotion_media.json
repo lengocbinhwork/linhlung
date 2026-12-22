@@ -1,0 +1,246 @@
+{
+  "settings": {
+    "enable_reaction": true,
+    "reaction_chance": 0.35,
+    "enable_inline_emoji": true,
+    "inline_emoji_chance": 0.22,
+    "enable_gif": true,
+    "gif_chance": 0.12,
+    "enable_sticker": true,
+    "sticker_chance": 0.12,
+    "media_cooldown_sec": 45
+  },
+  "emotions": {
+    "happy": {
+      "keywords": [
+        "haha",
+        "hihi",
+        "hì hì",
+        "vui",
+        "tuyệt",
+        "thắng",
+        "ngon",
+        "đỉnh",
+        "cười",
+        "may quá",
+        "xong rồi",
+        "tuyệt vời"
+      ],
+      "reactions": [
+        "😂",
+        "😆",
+        "🎉",
+        "✨",
+        "👍",
+        "<:Chohi:1581257366723109025>",
+        "<:Htln:1581256609462493264>",
+        "<:Sc:1581257626174361630>",
+        "🫩",
+        "<:Hngchuyn:1581098836112449646>"
+      ],
+      "inline_emojis": [
+        "😆",
+        "✨",
+        "🎉",
+        "<:Chohi:1581257366723109025>",
+        "<:Htln:1581256609462493264>",
+        "<:Sc:1581257626174361630>",
+        "🫩",
+        "<:Hngchuyn:1581098836112449646>"
+      ],
+      "gifs": [],
+      "stickers": []
+    },
+    "tease": {
+      "keywords": [
+        "trêu",
+        "chọc",
+        "cà khịa",
+        "khéo lo",
+        "lêu",
+        "đố",
+        "chấp",
+        "ngốc",
+        "nha đầu",
+        "tự đắc",
+        "nổ"
+      ],
+      "reactions": [
+        "😏",
+        "😜",
+        "🤭",
+        "👀"
+      ],
+      "inline_emojis": [
+        "😏",
+        "😜",
+        "🤭"
+      ],
+      "gifs": [],
+      "stickers": []
+    },
+    "angry": {
+      "keywords": [
+        "kiếm",
+        "phạt",
+        "roi",
+        "chém",
+        "cút",
+        "bực",
+        "tức",
+        "gan lì",
+        "lột da",
+        "quỳ",
+        "chép tâm pháp",
+        "hăm"
+      ],
+      "reactions": [
+        "💢",
+        "⚔️",
+        "😤",
+        "😠"
+      ],
+      "inline_emojis": [
+        "💢",
+        "😤",
+        "⚔️"
+      ],
+      "gifs": [],
+      "stickers": []
+    },
+    "sad": {
+      "keywords": [
+        "buồn",
+        "khóc",
+        "thua",
+        "toang",
+        "mệt",
+        "chán",
+        "thở dài",
+        "xót",
+        "hụt hẫng",
+        "đau",
+        "tiếc"
+      ],
+      "reactions": [
+        "😭",
+        "🥺",
+        "🫂",
+        "💔"
+      ],
+      "inline_emojis": [
+        "🥺",
+        "😭"
+      ],
+      "gifs": [],
+      "stickers": []
+    },
+    "shock": {
+      "keywords": [
+        "hả",
+        "trời ơi",
+        "thật không",
+        "ảo",
+        "cạn lời",
+        "giật mình",
+        "hoảng",
+        "chết tiệt",
+        "đứng hình"
+      ],
+      "reactions": [
+        "😱",
+        "😳",
+        "💀",
+        "🤯"
+      ],
+      "inline_emojis": [
+        "😳",
+        "😱"
+      ],
+      "gifs": [],
+      "stickers": []
+    },
+    "love": {
+      "keywords": [
+        "cảm ơn",
+        "thương",
+        "yêu",
+        "tốt quá",
+        "đáng yêu",
+        "xoa đầu",
+        "ngoan",
+        "iu",
+        "tim"
+      ],
+      "reactions": [
+        "❤️",
+        "🥰",
+        "🫶",
+        "💖"
+      ],
+      "inline_emojis": [
+        "❤️",
+        "🥰"
+      ],
+      "gifs": [],
+      "stickers": []
+    },
+    "greet": {
+      "keywords": [
+        "chào",
+        "hello",
+        "hi ",
+        "ơi",
+        "dậy",
+        "ngủ",
+        "tối nay",
+        "sáng",
+        "tụ họp",
+        "điểm danh"
+      ],
+      "reactions": [
+        "👋",
+        "🔥",
+        "🍵",
+        "✨"
+      ],
+      "inline_emojis": [
+        "👋",
+        "🍵"
+      ],
+      "gifs": [],
+      "stickers": []
+    },
+    "study": {
+      "keywords": [
+        "chăm chú",
+        "học hỏi",
+        "tìm hiểu",
+        "nghiên cứu",
+        "ghi chép",
+        "hướng dẫn",
+        "bí kíp",
+        "lưu ý",
+        "phân tích",
+        "xem xét",
+        "tập trung",
+        "đọc kỹ",
+        "ôn bài",
+        "tâm pháp"
+      ],
+      "reactions": [
+        "🧐",
+        "📖",
+        "✍️",
+        "💡"
+      ],
+      "inline_emojis": [
+        "🧐",
+        "📖",
+        "💡"
+      ],
+      "gifs": [],
+      "stickers": []
+    }
+  }
+}

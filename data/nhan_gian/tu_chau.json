@@ -1,0 +1,202 @@
+{
+  "map": "Từ Châu",
+  "aliases": [
+    "từ châu",
+    "tu chau",
+    "tc"
+  ],
+  "quests": [
+    {
+      "name": "Giang Nam Đẹp",
+      "area": "Từ Châu, Hàng Châu (813, 1416)",
+      "coords": "(1066, 1015), (1225, 938)",
+      "condition": "Tiền đề: Xong Hoa Chương Lời Hứa Ngàn Vàng (Lãnh Huyết 201). Gặp Từ Vân Khách (1066, 1015), sang Hàng Châu (813, 1416) nhận thơ rồi giao Lãnh Huyết tại (1225, 938)."
+    },
+    {
+      "name": "Danh Hiệu Tế Thế",
+      "area": "Từ Châu",
+      "coords": "(742, 1089)",
+      "condition": "Gặp NPC Lưu Mãng tại (742, 1089) để kích hoạt và đối thoại hoàn thành."
+    },
+    {
+      "name": "Xuân Sơn Tựa Nét Mày",
+      "area": "Từ Châu",
+      "coords": "(789, 1086)",
+      "condition": "Tiền đề: Diệp Tuyết Thanh hảo cảm 3701 & xong Hiệp Du Sáo Xưa Rửa Lòng. Đưa 1 Quặng đồng cho Lạc Phù Phong (789, 1086) nhận Chì Xuân Sơn về đưa Sư tỷ."
+    },
+    {
+      "name": "Dạy Con Khéo Léo",
+      "area": "Từ Châu",
+      "coords": "(599, 784)",
+      "condition": "Gặp NPC Bạch Đại Nương tại (599, 784) (2 lựa chọn kết cục)."
+    },
+    {
+      "name": "Nhớ Mãi Bóng Người",
+      "area": "Từ Châu",
+      "coords": "(1131, 1451)",
+      "condition": "Tiền đề: Xong Tâm Cảnh Tuyết Nê Hồng Trảo. Gặp NPC Quế Tương tại (1131, 1451) để kích hoạt và hoàn thành."
+    },
+    {
+      "name": "Vẽ Gốm Đơn Giản",
+      "area": "Từ Châu",
+      "coords": "(1208, 1068)",
+      "condition": "Tiền đề: Xong Hiệp Du Phượng Hoàng Vu Phi (Vô Tình). Gặp NPC Chu Tử Hoạt tại (1208, 1068) (2 lựa chọn)."
+    },
+    {
+      "name": "Tình Lữ Bên Nhau",
+      "area": "Từ Châu",
+      "coords": "(1080, 1096)",
+      "condition": "Tiền đề: Xong nhiệm vụ Hàng Châu Tú Cầu Kỳ Duyên. Gặp NPC Trình Giang Hồ tại (1080, 1096) (3 lựa chọn)."
+    },
+    {
+      "name": "Thái Bình Hữu Tượng-Tinh Hỏa Bất Diệt",
+      "area": "Từ Châu",
+      "coords": "(724, 1009)",
+      "condition": "Tiền đề: Xong Hồng Trần Thái Bình Hữu Tượng đạt kết cục [Cáo biệt Triệu Hưng]. Gặp NPC Tiểu Thắng tại (724, 1009)."
+    },
+    {
+      "name": "Chuyện Xưa Nộ Triều",
+      "area": "Từ Châu",
+      "coords": "(441, 982)",
+      "condition": "Gặp NPC Phương Tường tại (441, 982) (2 lựa chọn kết cục)."
+    },
+    {
+      "name": "Mèo Khác Mèo",
+      "area": "Từ Châu",
+      "coords": "(792, 968)",
+      "condition": "Tiền đề: Xong Chấp Niệm Khó Buông chọn [Nhìn về phía trước] nhận Còi Hình Mèo. Gặp Thiệu Nghi Nam tại (792, 968)."
+    },
+    {
+      "name": "An Đắc Quảng Hạ",
+      "area": "Từ Châu",
+      "coords": "(824, 886)",
+      "condition": "Tiền đề: Xong Nấu Đậu Đốt Cành nhận Gỗ Thượng Hạng. Gặp Dụ Hữu Tiêu (824, 886), sau cùng đưa hộp trang điểm cho Đồng Chấp Vi."
+    },
+    {
+      "name": "Ăn Thêm Trăm Miếng",
+      "area": "Từ Châu",
+      "coords": "(1161, 1023)",
+      "condition": "Gặp NPC Trì Bàng Chi tại (1161, 1023) (2 lựa chọn; chọn tiết chế nhận thành tựu)."
+    },
+    {
+      "name": "Bách Thái Nhân Duyên",
+      "area": "Từ Châu",
+      "coords": "(1214, 1071), (816, 1003)",
+      "condition": "Mua Tơ Lụa tại Tiệm May Dì Vân (1214, 1071), sau đó gặp Cửu Bích Đường tại (816, 1003) (2 lựa chọn)."
+    },
+    {
+      "name": "Hoa Nở Nên Hái- Duyên Đẹp Trời Ban",
+      "area": "Từ Châu ; các NPC tại Từ Châu / Hàng Châu / Biện Kinh",
+      "coords": "(728, 779)",
+      "condition": "Gặp A Quyên (728, 779), chọn đưa phiếu giảm giá cho Tiểu Nhị (1200, 996), Ăn Mày (1280, 1061), Cừu Tiến (Hàng Châu 1183, 1086) hoặc Ngô Như Sắt (Biện Kinh 897, 1257)."
+    },
+    {
+      "name": "Tình Ẩn Núi Non",
+      "area": "Từ Châu",
+      "coords": "(960, 793), (654, 1463)",
+      "condition": "Mua/nhận sách Nguyên Đạo từ Lưu Nhất Sường (960, 793), rồi gặp Lôi Bách Niệm tại (654, 1463) (chọn Nói hoặc Không nói)."
+    },
+    {
+      "name": "Giấc Mộng Xuân Hoa",
+      "area": "Từ Châu",
+      "coords": "(1041, 796)",
+      "condition": "Chuẩn bị Văn Phòng Tứ Bảo, gặp NPC Nhâm Nhuệ Trạch tại (1041, 796) và giao vật phẩm."
+    },
+    {
+      "name": "Ngựa Tốt Không Ăn Cỏ Cũ",
+      "area": "Từ Châu",
+      "coords": "(864, 1190)",
+      "condition": "Đến chỗ Mã Chưởng Quầy (864, 1190), dùng kỹ năng Phong Khởi Vân Dũng thổi vào đám cỏ để kích hoạt (2 kết cục)."
+    },
+    {
+      "name": "Cỏ Mộc Chiêm Xuân",
+      "area": "Từ Châu",
+      "coords": "(1134, 965)",
+      "condition": "Chuẩn bị Tro thảo mộc, gặp NPC Kỳ Thế Nhân tại (1134, 965) và giao vật phẩm."
+    },
+    {
+      "name": "Một Hai Ba Trốn Tìm",
+      "area": "Từ Châu",
+      "coords": "(827, 946)",
+      "condition": "Gặp NPC A Ninh tại (827, 946) để kích hoạt và hoàn thành đối thoại."
+    },
+    {
+      "name": "Vật Tận Kỳ Dụng",
+      "area": "Từ Châu",
+      "coords": "(689, 863), (697, 841)",
+      "condition": "Đào Đồ gốm cũ tại (689, 863), sau đó gặp NPC Mạnh Bà Bà tại (697, 841) để hoàn thành."
+    },
+    {
+      "name": "Ai Cũng Là Thầy",
+      "area": "Từ Châu",
+      "coords": "(960, 793), (1087, 899)",
+      "condition": "Mua/nhận sách Luận Ngữ từ Lưu Nhất Sường (960, 793), rồi tìm Mã Hạng Vũ (1087, 899) chọn người đưa sách (3 kết cục)."
+    },
+    {
+      "name": "Diều Giấy Trên Xà Nhà",
+      "area": "Từ Châu",
+      "coords": "(1348, 943)",
+      "condition": "Gặp NPC Hoan Hoan tại (1348, 943) để kích hoạt và hoàn thành đối thoại."
+    },
+    {
+      "name": "Hiểu Niềm Vui Trẻ Thơ",
+      "area": "Từ Châu",
+      "coords": "(903, 936)",
+      "condition": "Gặp NPC Tiểu Hồng tại (903, 936) để kích hoạt và hoàn thành đối thoại."
+    },
+    {
+      "name": "Đào Hôn Ký",
+      "area": "Từ Châu & ; Biện Kinh &",
+      "coords": "(1199, 995), (977, 780), (1061, 950), (814, 1242)",
+      "condition": "Gặp Tiểu Nhị (1199, 995) chọn [Y Doãn], gặp Thôi Doanh Doanh (977, 780), chuẩn bị Thuốc Rửa Mặt (Tiệm Phấn Son hoặc Phủ Lỗ Gia 1061, 950) (5 kết cục)."
+    },
+    {
+      "name": "Tình Này Phải Hỏi",
+      "area": "Từ Châu",
+      "coords": "(1488, 925)",
+      "condition": "Gặp NPC Thái Tĩnh tại (1488, 925) (2 lựa chọn kết cục)."
+    },
+    {
+      "name": "Xuân Về Lòng Vương Vấn",
+      "area": "Từ Châu",
+      "coords": "(1289, 1044)",
+      "condition": "Gặp NPC Cố Tri Âm tại (1289, 1044), chọn [Trêu cợt] hoặc [Phụ họa]."
+    },
+    {
+      "name": "Nấu Đậu Đốt Cành",
+      "area": "Từ Châu",
+      "coords": "(1406, 1115)",
+      "condition": "Gặp NPC Bạch Nhị Tam tại (1406, 1115); chọn [Ta có thuốc trị say tàu] nhận Gỗ Thượng Hạng mở An Đắc Quảng Hạ."
+    },
+    {
+      "name": "Một Tay Tương Trợ",
+      "area": "Từ Châu",
+      "coords": "(1378, 1100)",
+      "condition": "Gặp NPC Điếm Tiểu Nhị tại (1378, 1100) (2 lựa chọn)."
+    },
+    {
+      "name": "Khách Nhớ Biên Thành",
+      "area": "Từ Châu",
+      "coords": "(833, 1015)",
+      "condition": "Gặp NPC Vương Lão Thái tại (833, 1015) (2 lựa chọn kết cục)."
+    },
+    {
+      "name": "Chấp Niệm Khó Buông",
+      "area": "Từ Châu",
+      "coords": "(829, 1039)",
+      "condition": "Gặp Điền Văn Lâm tại (829, 1039); chọn [Nhìn về phía trước] nhận Còi Mèo mở Mèo Khác Mèo."
+    },
+    {
+      "name": "Huyết Lệ Đỗ Quyên",
+      "area": "Từ Châu",
+      "coords": "(619, 660)",
+      "condition": "Gặp NPC Cao Kiệt tại (619, 660) (2 lựa chọn kết cục)."
+    },
+    {
+      "name": "Trộm Cũng Có Đạo tham khảo: Cẩm Nang Nghịch",
+      "area": "Từ Châu Thủy Hàn — Nhân",
+      "coords": "(599, 774), (589, 764)",
+      "condition": "Nghe ngóng tin đồn tại (599, 774), sau đó gặp Cừu Phi Long tại (589, 764) (4 nhánh kết cục). Gian Từ Châu."
+    }
+  ]
+}

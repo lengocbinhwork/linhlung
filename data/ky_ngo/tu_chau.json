@@ -1,0 +1,283 @@
+{
+  "map": "Từ Châu",
+  "aliases": [
+    "từ châu",
+    "tu chau",
+    "tc"
+  ],
+  "quests": [
+    {
+      "name": "Dạ Kinh Vũ",
+      "tier": "Đại Cát",
+      "area": "Phỉ Vân Cốc",
+      "coords": "",
+      "condition": "Kỳ ngộ Đại Cát khu vực Từ Châu, thực hiện theo chỉ dẫn nhiệm vụ."
+    },
+    {
+      "name": "Càn Khôn Đảo Chuyển",
+      "tier": "Đại Cát",
+      "area": "Phỉ Vân Cốc",
+      "coords": "(493, 738), (494, 741)",
+      "condition": "Dùng kỹ năng bất kỳ vào Tiêu Đích tại (493, 738) / (494, 741) để kích hoạt."
+    },
+    {
+      "name": "Thiên Lý Điều Dao",
+      "tier": "Trung Cát",
+      "area": "Tư Ân Trấn",
+      "coords": "(1144, 1032)",
+      "condition": "Chọn Lâm Sinh Yên và dùng động tác Hành Lễ / Củng Thủ (thử nhiều lần)."
+    },
+    {
+      "name": "Đồng Tâm Tầm Thú",
+      "tier": "Trung Cát",
+      "area": "Phỉ Vân Cốc",
+      "coords": "(775, 799)",
+      "condition": "Chọn bé gái dùng động tác Quan Sát, sau đó tặng Kẹo Hồ Lô."
+    },
+    {
+      "name": "Lộc Dẫn Đồng Đồ",
+      "tier": "Trung Cát",
+      "area": "Phỉ Vân Cốc",
+      "coords": "(629, 630), (1040, 785), (1283, 1314)",
+      "condition": "Kiểm tra hươu nhỏ bị thương tại (629, 630); tới Khổng Miếu (1040, 785) gảy đàn lấy giấy, rồi đưa Chu Thanh Thu (1283, 1314) mở khóa Bình Thiên Chi Đạo."
+    },
+    {
+      "name": "Cùng Sơn Hải",
+      "tier": "Trung Cát",
+      "area": "Phỉ Vân Cốc",
+      "coords": "(422, 731), (944, 1094)",
+      "condition": "Nhặt 1 trang bị Cùng Sơn Hải bất kỳ để kích hoạt, gặp Đường Chú ở Biện Kinh (944, 1094); nộp 3 món đổi vũ khí tím rồi dùng chém cửa đá hang thác nước (422, 731)."
+    },
+    {
+      "name": "Cựu Đao Mông Trần",
+      "tier": "Trung Cát",
+      "area": "Phỉ Vân Cốc",
+      "coords": "(588, 695)",
+      "condition": "Chọn lão nhân và dùng động tác Quan Sát."
+    },
+    {
+      "name": "Tiếng Ưng Năm Xưa",
+      "tier": "Trung Cát",
+      "area": "Phỉ Vân Cốc",
+      "coords": "(756, 768)",
+      "condition": "Chạm vào chim ưng tại tọa độ trên để kích hoạt."
+    },
+    {
+      "name": "La Sát Gây Ác",
+      "tier": "Trung Cát",
+      "area": "Đào Đào Trấn",
+      "coords": "(851, 1075)",
+      "condition": "Đi ngang qua khu vực (851, 1075) để kích hoạt."
+    },
+    {
+      "name": "Giang Nam Phương Thập Tam",
+      "tier": "Trung Cát",
+      "area": "Phó bản Thanh Minh Thượng Hà Đồ",
+      "coords": "(663, 988)",
+      "condition": "Tiền đề: xong chính tuyến hồi 23 nhận Ma Hạt Lạc; vào phó bản gặp Phương Thập Tam ở đuôi thuyền trình vật phẩm khi đang giao chiến."
+    },
+    {
+      "name": "Khúc Tiểu Khang Đại",
+      "tier": "Trung Cát",
+      "area": "Đào Đào Trấn",
+      "coords": "(915, 1010), (922, 1058)",
+      "condition": "Đứng gần Trương Đại Khang (915, 1010) hoặc đối thoại trực tiếp Vưu Tiểu Ất (922, 1058)."
+    },
+    {
+      "name": "Bình Thiên Chi Đạo",
+      "tier": "Trung Cát",
+      "area": "Bình Thiên Môn",
+      "coords": "(1283, 1314)",
+      "condition": "Tiền đề: xong kỳ ngộ Lộc Dẫn Đồng Đồ; đưa giấy đàn cho Chu Thanh Thu làm khảo hạch nhập môn Bình Thiên Môn."
+    },
+    {
+      "name": "Tâm Dịch Thái Cực",
+      "tier": "Trung Cát",
+      "area": "Bình Thiên Môn",
+      "coords": "(716, 1461), (1284, 1314)",
+      "condition": "Nhặt quân cờ tại (716, 1461), nói chuyện Đinh Tử Tiệp rồi vào cảnh trình quân cờ cho Chu Thanh Thu (1284, 1314)."
+    },
+    {
+      "name": "Đầu Lưỡi Từ Châu (1, 2, 3)",
+      "tier": "Tiểu Cát",
+      "area": "Tư Ân Trấn",
+      "coords": "(1296, 1041)",
+      "condition": "Nếm bánh trên bàn sau lưng Du Sư Phụ để mở phần 1, sau đó đi ngang Du Sư Phụ làm tiếp phần 2 và 3."
+    },
+    {
+      "name": "Sư Môn Trục Đồ",
+      "tier": "Tiểu Cát",
+      "area": "Tư Ân Trấn",
+      "coords": "(1268, 968)",
+      "condition": "Đi qua lại gần Cát Uyên Phong để kích hoạt."
+    },
+    {
+      "name": "Sơ Võng Khôi Khôi",
+      "tier": "Tiểu Cát",
+      "area": "Tư Ân Trấn",
+      "coords": "(1332, 1048)",
+      "condition": "Có mảnh vỡ trên mặt đất, chạy lên vấp ngã để kích hoạt."
+    },
+    {
+      "name": "Lưu Thủy Nan Truy",
+      "tier": "Tiểu Cát",
+      "area": "Tư Ân Trấn",
+      "coords": "(1276, 1091)",
+      "condition": "Chọn Hiệp Khách và dùng động tác Quan Sát."
+    },
+    {
+      "name": "Gia Thư Nan Tả",
+      "tier": "Tiểu Cát",
+      "area": "Tư Ân Trấn",
+      "coords": "(1244, 1106)",
+      "condition": "Chọn bé trai và dùng động tác Quan Sát."
+    },
+    {
+      "name": "Si Nhi Kỳ Sự",
+      "tier": "Tiểu Cát",
+      "area": "Tư Ân Trấn",
+      "coords": "(1286, 1093)",
+      "condition": "Tiền đề: xong Lưu Thủy Nan Truy, đợi sang ngày hôm sau chọn Lao Công dùng động tác Quan Sát."
+    },
+    {
+      "name": "Nhiễm Nhiễm Cô Sinh Trúc",
+      "tier": "Tiểu Cát",
+      "area": "Phỉ Vân Cốc",
+      "coords": "(700, 644), (686, 633)",
+      "condition": "Chọn Phùng Nhiễm Nhiễm tại (700, 644) dùng động tác Tìm Kiếm, tìm trâm hoa ở (686, 633) giao lại."
+    },
+    {
+      "name": "Dịch Trạm Diệt Hỏa",
+      "tier": "Tiểu Cát",
+      "area": "Phỉ Vân Cốc",
+      "coords": "(434, 992)",
+      "condition": "Lại gần sẽ xảy ra cháy; dùng kỹ năng hệ Thủy dập lửa và chọn khuyên bảo bé trai."
+    },
+    {
+      "name": "Tài Đại Khí Thô",
+      "tier": "Tiểu Cát",
+      "area": "Đào Đào Trấn",
+      "coords": "(868, 986)",
+      "condition": "Tiền đề: xong kỳ ngộ Biện Kinh Giúp Người Là Niềm Vui; chọn Vạn Gia Gia dùng động tác Quan Sát."
+    },
+    {
+      "name": "Mạn Mạn Chi Đồ",
+      "tier": "Tiểu Cát",
+      "area": "Đào Đào Trấn",
+      "coords": "(883, 1155)",
+      "condition": "Tiền đề: xong Nhân Gian Nhất Sinh Nhất Thế Nhất Song Nhân · Yên Hồng; đến gần Đàn Thấm."
+    },
+    {
+      "name": "Làm Thầy Chẳng Dễ",
+      "tier": "Tiểu Cát",
+      "area": "Đào Đào Trấn",
+      "coords": "(822, 1247)",
+      "condition": "Tìm và đối thoại với Cát Chiêu để kích hoạt."
+    },
+    {
+      "name": "Bình Thiên Chi Mệnh",
+      "tier": "Tiểu Cát",
+      "area": "Bình Thiên Môn",
+      "coords": "(645, 1439)",
+      "condition": "Chọn Ngũ Hưng Ngôn và dùng động tác Trông."
+    },
+    {
+      "name": "Dư Hà Thành Xuân",
+      "tier": "Tiểu Cát",
+      "area": "Khổng Miếu",
+      "coords": "(1043, 829)",
+      "condition": "Tiền đề: xong Hoa Chương Cức Lộ Sinh Hoa; đi ngang khu vực (1043, 829)."
+    },
+    {
+      "name": "Đao Cũ Phủ Bụi",
+      "tier": "Trung Cát",
+      "area": "Phỉ Vân Cốc",
+      "coords": "(588, 695)",
+      "condition": "Chọn lão nhân tại (588, 695) và dùng động tác Quan Sát để kích hoạt."
+    },
+    {
+      "name": "Ngàn Dặm Xa Xôi",
+      "tier": "Trung Cát",
+      "area": "Tư Ân Trấn",
+      "coords": "(1144, 1032)",
+      "condition": "Chọn Lâm Sinh Yên và dùng động tác Hành Lễ / Củng Thủ (thử nhiều lần)."
+    },
+    {
+      "name": "Trẻ Tìm Niềm Vui",
+      "tier": "Trung Cát",
+      "area": "Phỉ Vân Cốc",
+      "coords": "(775, 799)",
+      "condition": "Chọn bé gái dùng động tác Quan Sát, sau đó tặng Kẹo Hồ Lô."
+    },
+    {
+      "name": "Hương Vị Từ Châu 1/2/3",
+      "tier": "Tiểu Cát",
+      "area": "Tư Ân Trấn",
+      "coords": "(1296, 1041)",
+      "condition": "Nếm bánh trên bàn sau lưng Du Sư Phụ để mở phần 1, sau đó đi ngang Du Sư Phụ làm tiếp phần 2 và 3."
+    },
+    {
+      "name": "Lưới Trời Lồng Lộng",
+      "tier": "Tiểu Cát",
+      "area": "Tư Ân Trấn",
+      "coords": "(1332, 1048)",
+      "condition": "Có mảnh vỡ trên mặt đất tại (1332, 1048), chạy lên vấp ngã để kích hoạt."
+    },
+    {
+      "name": "Nước Chảy Khó Về",
+      "tier": "Tiểu Cát",
+      "area": "Tư Ân Trấn",
+      "coords": "(1276, 1091)",
+      "condition": "Chọn Hiệp Khách tại (1276, 1091) và dùng động tác Quan Sát."
+    },
+    {
+      "name": "Thư Nhà Khó Viết",
+      "tier": "Tiểu Cát",
+      "area": "Tư Ân Trấn",
+      "coords": "(1244, 1106)",
+      "condition": "Chọn bé trai tại (1244, 1106) và dùng động tác Quan Sát."
+    },
+    {
+      "name": "Chuyện Lạ Bé Ngốc",
+      "tier": "Tiểu Cát",
+      "area": "Tư Ân Trấn",
+      "coords": "(1286, 1093)",
+      "condition": "Tiền đề: xong Nước Chảy Khó Về, đợi sang ngày hôm sau chọn Lao Công dùng động tác Quan Sát."
+    },
+    {
+      "name": "Trúc Mọc Cô Quạnh",
+      "tier": "Tiểu Cát",
+      "area": "Phỉ Vân Cốc",
+      "coords": "(700, 644)",
+      "condition": "Chọn Phùng Nhiễm Nhiễm dùng động tác Tìm Kiếm, tìm trâm hoa ở (686, 633) giao lại."
+    },
+    {
+      "name": "Dập Lửa Ở Trạm Dịch",
+      "tier": "Tiểu Cát",
+      "area": "Phỉ Vân Cốc",
+      "coords": "(434, 992)",
+      "condition": "Lại gần sẽ xảy ra cháy; dùng kỹ năng hệ Thủy dập lửa và chọn khuyên bảo bé trai."
+    },
+    {
+      "name": "Có Tiền Có Quyền",
+      "tier": "Tiểu Cát",
+      "area": "Đào Đào Trấn",
+      "coords": "(868, 986)",
+      "condition": "Tiền đề: xong kỳ ngộ Biện Kinh Giúp Người Là Niềm Vui; chọn Vạn Gia Gia dùng động tác Quan Sát."
+    },
+    {
+      "name": "Con Đường Thênh Thang",
+      "tier": "Tiểu Cát",
+      "area": "Đào Đào Trấn",
+      "coords": "(883, 1155)",
+      "condition": "Tiền đề: xong Nhân Gian Nhất Sinh Nhất Thế Nhất Song Nhân · Yên Hồng; đến gần Đàn Thấm."
+    },
+    {
+      "name": "Thiên Mệnh Bình Thiên",
+      "tier": "Tiểu Cát",
+      "area": "Bình Thiên Môn",
+      "coords": "(645, 1439)",
+      "condition": "Chọn Ngũ Hưng Ngôn tại (645, 1439) và dùng động tác Trông."
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "map": "Đào Khê Thôn",
+  "aliases": [
+    "đào khê thôn",
+    "dao khe thon",
+    "đkt",
+    "dkt"
+  ],
+  "quests": [
+    {
+      "name": "Khắc Thuyền Cầu Kiếm",
+      "area": "Đào Khê Thôn (961, 1113) Thần Hầu Phủ",
+      "coords": "(961, 1129), (932, 909)",
+      "condition": "Đối thoại Triệu Ngọc tại (961, 1113), tới điểm sáng (963, 1124) rồi bật Vọng Khí nhặt Bi ve tại (961, 1129) đưa Triệu Ngọc; cuối cùng đến Thần Hầu Phủ - Biện Kinh (932, 909) gặp Vô Tình."
+    },
+    {
+      "name": "Ánh Sáng Nhỏ Nhoi",
+      "area": "Bạch Viên Động, Đào Khê Thôn",
+      "coords": "(1076, 801), (957, 826)",
+      "condition": "Ẩn (tiền đề: xong Nhân Gian Tượng Đất Đào Khê). Đến (1076, 801) gặp La Vĩnh Cung, dùng Cây Đuốc thắp sáng rồi tắt đuốc đưa Chỉ Hạ Huyết Tán nhận túi đất đỏ giao cho Bạch Vân (957, 826)."
+    },
+    {
+      "name": "Ngựa Trắng Giữa Biển Lau",
+      "area": "Đào Khê Thôn",
+      "coords": "(1348, 1504)",
+      "condition": "Nhân gian ẩn. Đến (1348, 1504) gặp Thanh Liễu nhận tin đồn, sau đó dùng kỹ năng Thám Hiểm Liệt Hỏa Liệu Nguyên để tấn công."
+    },
+    {
+      "name": "Đom Đóm Bay",
+      "area": "Đào Khê Thôn",
+      "coords": "(829, 1274)",
+      "condition": "Tiền đề: Hảo cảm Yến Vô Quy đạt 1401 và ấn Tán Gẫu-Đom Đóm 1 lần. Đợi buổi tối đến (829, 1274) tìm Hiền Nhi."
+    },
+    {
+      "name": "Nhật Ký Tìm Ngỗng",
+      "area": "Đào Khê Thôn",
+      "coords": "(933, 1113)",
+      "condition": "Đến (933, 1113) gặp và đối thoại với NPC Phạm Uẩn."
+    },
+    {
+      "name": "Khúc Hữu Ngộ",
+      "area": "Đào Khê Thôn",
+      "coords": "(1068, 1296)",
+      "condition": "Đến (1068, 1296) gặp và đối thoại với NPC Đông Đồng."
+    },
+    {
+      "name": "Bóng Hoa Linh Lung",
+      "area": "Đào Khê Thôn",
+      "coords": "(922, 1281)",
+      "condition": "Đến (922, 1281) gặp và đối thoại với NPC Nhược Đàn."
+    },
+    {
+      "name": "Tượng Đất Đào Khê",
+      "area": "Đào Khê Thôn (957, 826)",
+      "coords": "(916, 1055), (801, 1240), (784, 1192)",
+      "condition": "Tiền đề: Xong Tâm Cảnh Điệp Trần. Gặp Bạch Vân (957, 826) chọn 'Đậu nành và kê', lần lượt gặp Cốc Vũ (916, 1055), Liễu Nhân Nhân (801, 1240), Uông Mộc (784, 1192) rồi quay lại Bạch Vân."
+    },
+    {
+      "name": "Nổi Nghi Hoặc Trẻ Thơ",
+      "area": "Đào Khê Thôn (906, 1277)",
+      "coords": "(895, 1350), (852, 1293)",
+      "condition": "Gặp Tuân Xảo Hương tại (906, 1277), sau đó tìm A Làng ở (895, 1350) và La Ngữ Sơn ở (852, 1293)."
+    },
+    {
+      "name": "Thư Giấu Càn Khôn",
+      "area": "Đào Khê Thôn &",
+      "coords": "(879, 1333), (1122, 1289), (843, 1211)",
+      "condition": "Nhặt [Một bức thư bị ướt] tại (879, 1333) và [Một bức thư bị ướt khác] tại (1122, 1289), rồi đến (843, 1211) gặp Mạn Mạn và Hạ Quan Thủy (2 kết cục)."
+    },
+    {
+      "name": "Dấu Tích Ngọc Bội",
+      "area": "Đào Khê Thôn",
+      "coords": "(864, 1272)",
+      "condition": "Tiền đề: Hoàn thành Nhân Gian Không Về Tay Trắng để nhận [Ngọc Bình An]. Mang [Ngọc Bình An] đến (864, 1272) gặp Hứa Hà."
+    },
+    {
+      "name": "Gặp Gỡ Tình Cờ",
+      "area": "Đào Khê Thôn &",
+      "coords": "(1083, 1058), (1000, 1086)",
+      "condition": "Buổi tối, chuẩn bị Bánh Bao (mua hoặc nhặt tại 1000, 1086) và tìm Tiền Phương tại (1083, 1058) (2 kết cục tùy thái độ trả lời)."
+    },
+    {
+      "name": "Lá Thư Diều",
+      "area": "Đào Khê Thôn (967, 1088)",
+      "coords": "(998, 1129)",
+      "condition": "Tiền đề: Xong Tâm Cảnh Tuyết Nê Hồng Trảo. Mua Diều tại Tiệm Tạp Hóa (967, 1088), rồi đến (998, 1129) gặp Đậu Đậu."
+    },
+    {
+      "name": "Phong Tục Trong Chén Rượu",
+      "area": "Đào Khê Thôn (940, 1065)",
+      "coords": "(840, 1246), (940, 1079)",
+      "condition": "Chuẩn bị Đào Hoa Tuyết (mua tại 940, 1065), đến (840, 1246) gặp Tiền Khất Nhi, rồi đến (940, 1079) gặp Lý Bát Đẩu."
+    },
+    {
+      "name": "Vào Kinh Ứng Thí",
+      "area": "Đào Khê Thôn (968, 1088)",
+      "coords": "(915, 1273), (727, 1214)",
+      "condition": "Tiền đề: Xong Điệp Trần & Tượng Đất Đào Khê (chọn Đậu nành và hạt kê). Mua Văn Phòng Tứ Bảo (968, 1088), gặp Tưởng Văn Minh (915, 1273), đợi tin đồn rồi tới (727, 1214) gặp Tưởng Thiểu Tinh."
+    },
+    {
+      "name": "Rồng Bay Trên Mái Hiên",
+      "area": "Đào Khê Thôn (968, 1082)",
+      "coords": "(1003, 1070)",
+      "condition": "Mua Kẹo Hồ Lô ở Đường Bảo Lục (968, 1082), rồi đến (1003, 1070) gặp Đại Long (2 kết cục tùy chọn nói hay không nói)."
+    },
+    {
+      "name": "Duyên Kỳ Ngộ Tất La",
+      "area": "Đào Khê Thôn (997, 808)",
+      "coords": "(938, 1166)",
+      "condition": "Tiền đề: Gặp Dương Tự tại (997, 808). Sau đó đến (938, 1166) gặp Dương Chi Viễn và xuất trình Bánh Nướng."
+    },
+    {
+      "name": "Không Về Tay Trắng",
+      "area": "Đào Khê Thôn",
+      "coords": "(919, 1169)",
+      "condition": "Ban đêm, gặp Lữ Hào tại (919, 1169) và đưa Lúa gạo + Lúa Mì (đưa 1 món trước rồi đợi vài phút). Nhận Ngọc Bình An."
+    },
+    {
+      "name": "Phồn Hoa Biện Kinh",
+      "area": "Đào Khê Thôn",
+      "coords": "(912, 1155)",
+      "condition": "Đến (912, 1155) gặp và đối thoại với NPC A Thi."
+    },
+    {
+      "name": "Giấc Mộng Đào Nguyên",
+      "area": "Đào Khê Thôn",
+      "coords": "(917, 1187)",
+      "condition": "Đến (917, 1187) gặp Võ Lâm Nhân (2 lựa chọn tương ứng 2 kết cục)."
+    },
+    {
+      "name": "Mèo Bắt Chuột",
+      "area": "Đào Khê Thôn (957, 1035)",
+      "coords": "(999, 1140)",
+      "condition": "Gặp Đoạn Húc tại (957, 1035) đưa Gia Vị đổi Cá Muối, rồi đến (999, 1140) gặp Chu Ngân."
+    },
+    {
+      "name": "Hoa Đào Không Cốc",
+      "area": "Đào Khê Thôn (940, 872)",
+      "coords": "(993, 1265)",
+      "condition": "Nhặt Trâm bạc cũ tại (940, 872), sau đó đến (993, 1265) gặp Nam Quách Tử."
+    },
+    {
+      "name": "Huynh Đệ Câm",
+      "area": "Đào Khê Thôn",
+      "coords": "(922, 1054)",
+      "condition": "Chuẩn bị Cỏ Tiên Hạc (mua ở Chợ), đến (922, 1054) gặp Chu Tài Thuận."
+    },
+    {
+      "name": "Dấu Cờ Nơi Đâu",
+      "area": "Đào Khê Thôn & & ; Tam Thanh Sơn",
+      "coords": "(924, 1064), (954, 1087), (936, 1180), (1123, 741)",
+      "condition": "Gặp Tiểu Đào Nhân (924, 1064); nhặt 2 quân cờ tại (954, 1087) và (936, 1180); sang Tam Thanh Sơn (1123, 741) cho tiên hạc quả dại nhận quân thứ 3 rồi quay lại giao."
+    },
+    {
+      "name": "Hổ Hành Đào Khê",
+      "area": "Đào Khê Thôn (924, 1064)",
+      "coords": "(911, 1012)",
+      "condition": "Gặp Tiểu Đào Nhân (924, 1064) nhận Quả Dại, sau đó đến (911, 1012) gặp Hồ Tử."
+    }
+  ]
+}

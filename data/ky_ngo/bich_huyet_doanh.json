@@ -1,0 +1,31 @@
+{
+  "map": "Bích Huyết Doanh",
+  "aliases": [
+    "bích huyết doanh",
+    "bich huyet doanh",
+    "bhd"
+  ],
+  "quests": [
+    {
+      "name": "Kề Vai Sát Cánh",
+      "tier": "Trung Cát",
+      "area": "Bích Huyết Doanh",
+      "coords": "(83, 505)",
+      "condition": "Đến Bích Huyết Doanh (83, 505) ấn vào Con Ngựa Bị Thương rồi dùng động tác Băng Bó để kích hoạt Kỳ Ngộ."
+    },
+    {
+      "name": "Kẻ Buôn Lậu",
+      "tier": "Tiểu Cát",
+      "area": "Bích Huyết Doanh",
+      "coords": "(376, 35)",
+      "condition": "Điều kiện: Ban đêm. Đến tọa độ (376, 35) tại Bích Huyết Doanh nhặt vật phẩm để kích hoạt Kỳ Ngộ."
+    },
+    {
+      "name": "Phương Danh Từ Đâu",
+      "tier": "Tiểu Cát",
+      "area": "Bích Huyết Doanh",
+      "coords": "(600, 524)",
+      "condition": "Tiền đề: Hoàn thành Hoa Chương Gai Lối Sinh Hoa. Đến Bích Huyết Doanh (600, 524) đối thoại với Trịnh Ngọc Kiều để kích hoạt."
+    }
+  ]
+}

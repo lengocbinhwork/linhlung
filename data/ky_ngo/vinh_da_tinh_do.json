@@ -1,0 +1,53 @@
+{
+  "map": "Vĩnh Dạ Tinh Đô",
+  "aliases": [
+    "vĩnh dạ tinh đô",
+    "vinh da tinh do",
+    "vdtđ",
+    "vdtd"
+  ],
+  "quests": [
+    {
+      "name": "Trăng Soi Muôn Nơi",
+      "tier": "Trung Cát",
+      "area": "Vĩnh Dạ Tinh Đô (1248, 1337, 435)",
+      "coords": "",
+      "condition": "Đi lại quanh tọa độ (1248, 1337, 435) để kích hoạt và đối thoại với NPC Tang Vân nhận nhiệm vụ."
+    },
+    {
+      "name": "Mê Cốc Phùng Thiền",
+      "tier": "Trung Cát",
+      "area": "Mê Cốc Lâm",
+      "coords": "(1663, 249)",
+      "condition": "Đến khu vực Mê Cốc Lâm tọa độ (1663, 249), Kỳ Ngộ sẽ tự động kích hoạt (cần hoàn thành Vạn Tượng Hợp Nhất trước)."
+    },
+    {
+      "name": "Mặt Trời Rực Rỡ",
+      "tier": "Trung Cát",
+      "area": "Vĩnh Dạ Tinh Đô (1253, 1377, 360)",
+      "coords": "",
+      "condition": "Đến tọa độ (1253, 1377, 360) tại Vĩnh Dạ Tinh Đô và xem xét Bút Ký để kích hoạt Kỳ Ngộ."
+    },
+    {
+      "name": "Quy Căn Khắc Gỗ",
+      "tier": "Tiểu Cát",
+      "area": "Vĩnh Dạ Tinh Đô",
+      "coords": "(1525, 236)",
+      "condition": "Tiền đề: Hoàn thành nhiệm vụ thám hiểm Vạn Tượng Hợp Nhất. Đến (1525, 236) đi lại quanh khu vực Chi Chiêm đứng để kích hoạt."
+    },
+    {
+      "name": "Vạn Lý Tầm Tinh",
+      "tier": "Tiểu Cát",
+      "area": "Vĩnh Dạ Tinh Đô",
+      "coords": "(423, 68)",
+      "condition": "Đến tọa độ (423, 68) tại Vĩnh Dạ Tinh Đô, đi lại quanh khu vực Triển Giản để kích hoạt Kỳ Ngộ và tiến hành đối thoại."
+    },
+    {
+      "name": "Độ Mộng Hoán Sinh",
+      "tier": "Tiểu Cát",
+      "area": "Vĩnh Dạ Tinh Đô",
+      "coords": "(1598, 232)",
+      "condition": "Tiền đề: Hoàn thành nhiệm vụ thám hiểm Vạn Tượng Hợp Nhất. Đến tọa độ (1598, 232) đi lại quanh khu vực để kích hoạt Kỳ Ngộ."
+    }
+  ]
+}

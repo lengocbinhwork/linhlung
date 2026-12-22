@@ -1,0 +1,25 @@
+# Secrets & local state
+.env
+token.json
+gdrive_credentials_3.json
+.code_sync_state.json
+reminder_sent.json
+
+# Logs & backups
+chat_logs/
+*.log
+backups/
+
+# SQLite WAL runtime files
+*.db
+*.db-wal
+*.db-shm
+
+# Python caches & virtual environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/

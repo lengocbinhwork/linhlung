@@ -1,0 +1,109 @@
+{
+  "map": "Đào Khê Thôn",
+  "aliases": [
+    "đào khê thôn",
+    "dao khe thon",
+    "đkt",
+    "dkt"
+  ],
+  "quests": [
+    {
+      "name": "Bạch Viên Hiến Đồ",
+      "tier": "Đại Cát",
+      "area": "Đào Khê Thôn",
+      "coords": "(944, 1064)",
+      "condition": "Nhận nhiệm vụ Bạch Viên Hiến Đồ ở mục Hô Hấp – Võ Hiệp Kỳ Ngộ (hoặc điểm danh ngày 3), sau đó đến (944, 1064) nói chuyện với Thúy Tâm."
+    },
+    {
+      "name": "Tìm Hoa Ở Đào Khê",
+      "tier": "Trung Cát",
+      "area": "Đào Khê Thôn",
+      "coords": "(966, 1163)",
+      "condition": "Chọn NPC Bạch Y Công Tử tại (966, 1163) và sử dụng động tác Hành Lễ để kích hoạt."
+    },
+    {
+      "name": "Bí Mật Của Đông Đông",
+      "tier": "Trung Cát",
+      "area": "Đào Khê Thôn",
+      "coords": "(976, 1121)",
+      "condition": "Tìm Đông Đông tại (976, 1121) nhận nhiệm vụ nhặt diều, sau đó dùng kỹ năng Liệt Hỏa Liêu Nguyên mở 2 rương báu."
+    },
+    {
+      "name": "Hồng Chung Di Âm",
+      "tier": "Tiểu Cát",
+      "area": "Đào Khê Thôn",
+      "coords": "(1382, 1294)",
+      "condition": "Đến (1382, 1294) bấm nút tương tác để kích hoạt, sau đó gặp Vương Sơn nộp 1 bình Tuyết Hoa Đào (mua tại 939, 1065)."
+    },
+    {
+      "name": "Ghế Của Tiên Sinh",
+      "tier": "Tiểu Cát",
+      "area": "Đào Khê Thôn",
+      "coords": "(1012, 1030)",
+      "condition": "Vào ban ngày khi có học sinh đang học, đến chỗ tiên sinh Trình Thạc và ngồi lên ghế tre tại (1012, 1030) để kích hoạt."
+    },
+    {
+      "name": "Thoát Ma Trảo",
+      "tier": "Tiểu Cát",
+      "area": "Đào Khê Thôn",
+      "coords": "(1054, 1304)",
+      "condition": "Đứng cạnh NPC Lục Vỹ tại (1054, 1304) đợi một lúc để kích hoạt; kỳ ngộ có giới hạn thời gian nên cần làm ngay."
+    },
+    {
+      "name": "Khỉ Cướp Lưu Manh",
+      "tier": "Tiểu Cát",
+      "area": "Đào Khê Thôn",
+      "coords": "(1408, 1313)",
+      "condition": "Tiền đề: hoàn thành nhiệm vụ Hồng Trần Hoa Vô Ưu. Đi lại quanh NPC Mã Khánh tại (1408, 1313) để kích hoạt (đổi kênh hoặc đợi tối nếu chưa hiện)."
+    },
+    {
+      "name": "Hoán Sa Vấn Tình",
+      "tier": "Tiểu Cát",
+      "area": "Đào Khê Thôn",
+      "coords": "(910, 1074)",
+      "condition": "Đứng cạnh NPC Triều Bạch tại (910, 1074) và dùng kỹ năng Vọng Khí để kích hoạt kỳ ngộ."
+    },
+    {
+      "name": "Bảo Huyết Linh Xà",
+      "tier": "Hung",
+      "area": "Không Cốc / Tam Thanh Sơn",
+      "coords": "(1120, 721)",
+      "condition": "Thuộc chuỗi kỳ ngộ nhảy vực; dịch chuyển qua Không Cốc hoặc nhảy vực từ Tam Thanh Sơn (1120, 721) nhiều lần để kích hoạt."
+    },
+    {
+      "name": "Tiếng Sáo Rừng Đào",
+      "tier": "Hung",
+      "area": "Đào Khê Thôn (Không Cốc)",
+      "coords": "",
+      "condition": "Thuộc chuỗi kỳ ngộ ở Không Cốc; dịch chuyển sang Không Cốc và nhảy xuống vực để kích hoạt."
+    },
+    {
+      "name": "Bồ Đề Chân Vị",
+      "tier": "Hung",
+      "area": "Đào Khê Thôn / Tam Thanh Sơn",
+      "coords": "(1051, 846)",
+      "condition": "Nhảy xuống vực tại (1051, 846), xuống dưới vực đối thoại với lão hòa thượng để mở kỳ ngộ."
+    },
+    {
+      "name": "Thôn Hoang Khói Lẻ",
+      "tier": "Hung",
+      "area": "Đào Khê Thôn (Không Cốc)",
+      "coords": "",
+      "condition": "Thuộc chuỗi kỳ ngộ ở Không Cốc; tìm vực sâu nhảy xuống nhiều lần để kích hoạt."
+    },
+    {
+      "name": "Lạc Hà Phi Ưng",
+      "tier": "Hung",
+      "area": "Đào Khê Thôn (Không Cốc)",
+      "coords": "",
+      "condition": "Thuộc chuỗi kỳ ngộ ở Không Cốc; tìm vực sâu nhảy xuống nhiều lần để kích hoạt."
+    },
+    {
+      "name": "Thiên Ngoại Phi Tài",
+      "tier": "Hung",
+      "area": "Đào Khê Thôn",
+      "coords": "(950, 1049)",
+      "condition": "Đến dưới gốc cây lớn tại (950, 1049) hoặc (946, 1047) đứng đợi một lúc hoặc mở rương bên cạnh để kích hoạt."
+    }
+  ]
+}

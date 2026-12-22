@@ -1,0 +1,71 @@
+{
+  "map": "Bạch Đế Thành",
+  "aliases": [
+    "bạch đế thành",
+    "bach de thanh",
+    "bđt",
+    "bdt"
+  ],
+  "quests": [
+    {
+      "name": "Tàng Cơ Quái Văn Lục",
+      "area": "Bạch Đế Thành ; Tàn Cơ Các",
+      "coords": "(900, 1656), (1334, 1779), (1321, 1788), (1419, 952)",
+      "condition": "Gặp Từ Mộc Dương (900, 1656): chọn vào Tàn Cơ Các (1334, 1779) rồi Băng Hỏa Tuyền (1419, 952), hoặc vào Tàn Cơ Cát (1321, 1788) tìm Sổ Đăng Ký."
+    },
+    {
+      "name": "Nhà Nông Làm Ruộng",
+      "area": "Bạch Đế Thành, Liên Vân Trại",
+      "coords": "(1092, 1270), (1152, 1407), (1511, 1489)",
+      "condition": "Gặp Thạch Vô Hạ (1092, 1270), sang Liên Vân Trại (1152, 1407) gặp Phương Xuân Sơn (chọn 'Chung tay góp sức...'), rồi quay về (1511, 1489)."
+    },
+    {
+      "name": "Chạm Đá Hoá Vàng",
+      "area": "Bạch Đế Thành, Liên Vân Trại",
+      "coords": "(1113, 905), (1250, 1543)",
+      "condition": "Gặp Lý Đại Nương & Vi Nhất Vật tại (1113, 905), sang Liên Vân Trại (1250, 1543) nhặt vật phẩm và gặp Ông Lý."
+    },
+    {
+      "name": "Huyền Cơ Khó Giải",
+      "area": "Bạch Đế Thành",
+      "coords": "(1064, 1623)",
+      "condition": "Tiền đề: Kết cục 3 cần xong kết cục Nhà Nông Làm Ruộng. Gặp Vương Căn (1064, 1623), xem tài liệu trên bàn rồi đối thoại lại (3 kết cục)."
+    },
+    {
+      "name": "Câu Là Có Cá",
+      "area": "Bạch Đế Thành",
+      "coords": "(1509, 1322), (655, 1369)",
+      "condition": "Gặp Cảnh Công (1509, 1322) chọn 'Vui Vẻ Chấp Nhận', đợi tin đồn cập nhật rồi đến (655, 1369) (3 kết cục)."
+    },
+    {
+      "name": "Kỳ Đàm Xạ Phủ",
+      "area": "Bạch Đế Thành (330, 741)",
+      "coords": "(553, 953), (661, 888)",
+      "condition": "Nói chuyện Tạ Khiêm (330, 741) & (553, 953), sau đó đến (661, 888) đưa Đào Hoa Tuyết cho Dương Mân."
+    },
+    {
+      "name": "Mai Quân Trong Tranh",
+      "area": "Bạch Đế Thành (588, 734)",
+      "coords": "(625, 1188), (588, 734)",
+      "condition": "Gặp Liễu Hoài Tuấn (588, 734), qua (625, 1188) gặp Vu Bỉnh Văn rồi quay lại (588, 734)."
+    },
+    {
+      "name": "Thế Tục Tri Âm",
+      "area": "Bạch Đế Thành (616, 656)",
+      "coords": "(742, 1095), (694, 1329)",
+      "condition": "Gặp Triệu Tân Di (616, 656), qua (742, 1095) gặp Lưu Đại Anh, đợi ~3 phút rồi đến (694, 1329) gặp cả hai."
+    },
+    {
+      "name": "Nỗi Nhớ Rau Cá",
+      "area": "Bạch Đế Thành (493, 863)",
+      "coords": "(832, 956)",
+      "condition": "Gặp Thạch Nhất Thần (493, 863) kích hoạt tin đồn, rồi đến (832, 956) đưa Canh Tôm Rau Cải-Ngon cho Chu Uẩn Sơn."
+    },
+    {
+      "name": "Thiết Khẩu Phán Quyết",
+      "area": "Bạch Đế Thành (442, 717)",
+      "coords": "(528, 772)",
+      "condition": "Buổi trưa: gặp Vương Tắc Tu (442, 717), đợi tin đồn cập nhật rồi đến (528, 772) đối thoại tiếp (2 kết cục)."
+    }
+  ]
+}

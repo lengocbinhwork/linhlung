@@ -1,0 +1,394 @@
+{
+  "map": "Biện Kinh",
+  "aliases": [
+    "biện kinh",
+    "bien kinh",
+    "bk"
+  ],
+  "quests": [
+    {
+      "name": "Lan Bay Trong Gió",
+      "area": "Biện Kinh, (937, 1178)",
+      "coords": "(990, 755), (960, 1320), (1003, 1251)",
+      "condition": "Gần Thư Vọng Lan (990, 755) kích hoạt, qua (1024, 769) hỏi chuyện, tới (960, 1320) gặp Thư Vọng Lan chọn 'Nghiêm túc khuyên nhủ' (đánh Lý Triệu tại 937, 1178 giao Đá Lửa tại 1003, 1251) hoặc 'Im Lặng Không Đáp'."
+    },
+    {
+      "name": "Vũ Tễ Tâm Manh",
+      "area": "Biện Kinh, Côn Lôn Hư",
+      "coords": "(1254, 966), (1310, 673)",
+      "condition": "Tiền đề: Xong chính truyện Phượng Minh Côn Lôn Tường Cửu Thiên và cứu A Vũ. Đối thoại A Vũ (1254, 966), sang Côn Lôn Hư (1310, 673) gặp Phượng Triều Ca."
+    },
+    {
+      "name": "Tiểu Nhi Nữ",
+      "area": "Biện Kinh",
+      "coords": "(644, 956)",
+      "condition": "Tiền đề: Xong hoa chương Thiên Hương Bổ Khoái (Truy Mệnh). Gặp Từ Từ (644, 956), đưa Bánh bao rồi nói chuyện với A Luân và Truy Mệnh."
+    },
+    {
+      "name": "Anh Hùng Phấn Mặc",
+      "area": "Biện Kinh , ; Liên Vân Trại",
+      "coords": "(1057, 879), (1053, 872), (1050, 972)",
+      "condition": "Tiền đề: Xong Mây Tàn Biến Động (chờ 12h) & tâm cảnh Xích Linh (ở Liên Vân Hiện Tại). Gặp Vương Ngũ (1057, 879), chọn sang Liên Vân Trại (1050, 972) hoặc gặp Trần Nghĩa (1053, 872)."
+    },
+    {
+      "name": "Mẫu Đơn",
+      "area": "Ngõ Điềm Thủy, Biện Kinh",
+      "coords": "(1074, 1050)",
+      "condition": "Lấy [Khăn Tay Của Mẫu Đơn] từ Mẫu Đơn cô nương ở Ngõ Điềm Thủy, mang đưa cho Thích Sa tại (1074, 1050)."
+    },
+    {
+      "name": "Lá Đỏ Từ Phương Nào",
+      "area": "Ngõ Điềm Thủy, Biện Kinh",
+      "coords": "(1137, 855)",
+      "condition": "Tiền đề: Xong kỳ ngộ Kinh Hồng Nhất Diện. Đến (1137, 855) tặng Hoa Tường Dung 1 [Lá Phong], chọn 'Chiếc Lá Đỏ Này....' rồi 'Hắn?'."
+    },
+    {
+      "name": "Dịch Ngữ Quan",
+      "area": "Câu Lan Ngõa Tứ, Biện Kinh",
+      "coords": "(1059, 876)",
+      "condition": "Tiền đề: Xong Sóng Ngầm Biện Kinh, Giúp Người Là Niềm Vui, Có Tiền Có Quyền ([Cuốn Sổ Nhỏ]), Món Ngon Tây Vực ([Giấy Da Cừu]). Đưa cho Lý Đại Nhân tại (1059, 876)."
+    },
+    {
+      "name": "Nghịch Lộ Hành Chỉ",
+      "area": "Biện Kinh",
+      "coords": "(910, 908), (1017, 1152)",
+      "condition": "Đối thoại Đỗ Bách tại (910, 908) kích hoạt tin đồn, sau đó đến (1017, 1152) làm tiếp nhiệm vụ."
+    },
+    {
+      "name": "Lan Quý",
+      "area": "Biện Kinh (1010, 1346)",
+      "coords": "(1225, 1223), (1237, 1233)",
+      "condition": "Gặp Lan Quý (1010, 1346), nhặt Phiếu Rối Gỗ dưới đình (1225, 1223) rồi đưa cho Kha Thuy tại (1237, 1233)."
+    },
+    {
+      "name": "Hạt Cải Càn Khôn",
+      "area": "Biện Kinh",
+      "coords": "(1115, 1069)",
+      "condition": "Gặp Thái Chưởng Quỹ (1115, 1069) đưa Lệnh Bài Thần Hầu, sau đó quay về giao Kham Lung cho Thiết Thủ."
+    },
+    {
+      "name": "Khát Vọng Chiến Thắng",
+      "area": "Biện Kinh (1628, 1333)",
+      "coords": "(954, 899)",
+      "condition": "Kích hoạt lúc 6h sáng trong game: đi lại quanh Lương Hữu An (1628, 1333), nhặt [Lưỡi Câu] gần đó giao cho Thiết Thủ tại (954, 899)."
+    },
+    {
+      "name": "Một Lòng Son Sắt",
+      "area": "Biện Kinh",
+      "coords": "(1160, 1292)",
+      "condition": "Đến (1160, 1292) đối thoại với NPC Giang Hòa."
+    },
+    {
+      "name": "Lông Vũ Lưu Tranh",
+      "area": "Biện Kinh",
+      "coords": "(1283, 1148)",
+      "condition": "Tiền đề: Xong Hiệp Du Đạo Cân Bằng (Phương Thừa Ý). Chạy lại gần cửa chỗ Tề Tư Xa (1283, 1148) kích hoạt."
+    },
+    {
+      "name": "Mẫu Đơn Nhà Ai",
+      "area": "Biện Kinh",
+      "coords": "(1027, 1163)",
+      "condition": "Tiền đề: Xong Hồng Trần Tiêu Cốt Mẫu Đơn. Gặp Trịnh Huấn Cổ (1027, 1163) chọn [Nói Cho Biết] (mở Âu Bích Mẫu Đơn) hoặc [Không Nói] (mở Thiên Diệp Mẫu Đơn)."
+    },
+    {
+      "name": "Vĩnh Ngộ Nhạc",
+      "area": "Biện Kinh, Thần Hầu Phủ",
+      "coords": "(1024, 834), (919, 911)",
+      "condition": "Ban ngày tìm Lưu Huyền Hàn tại (1024, 834), sau đó đến Thần Hầu Phủ (919, 911) đưa Thẻ Đổi cho Truy Mệnh."
+    },
+    {
+      "name": "Lạc Lối Khó Về",
+      "area": "Biện Kinh",
+      "coords": "(1092, 1124)",
+      "condition": "Tiền đề: Xong kỳ ngộ Cao Gia Đại Thắng và chọn [Đánh Bại Cao Đại Thắng]. Gặp Dương Tế An tại (1092, 1124)."
+    },
+    {
+      "name": "Lạc Lối Biết Quay Đầu",
+      "area": "Biện Kinh",
+      "coords": "(890, 1209)",
+      "condition": "Tiền đề: Xong kỳ ngộ Cao Gia Đại Thắng và chọn [Thuyết Phục Cao Đại Thắng]. Gặp Bạch Thược tại (890, 1209)."
+    },
+    {
+      "name": "Cố Nguyệt Nan Xướng - Dư Âm",
+      "area": "Biện Kinh",
+      "coords": "(1189, 866)",
+      "condition": "Tiền đề: Xong kỳ ngộ Cố Nguyệt Nan Xướng và Túy Thái Bình. Tìm Lăng Nhi (1189, 866) kết hợp [Vòng Ngọc Bích]."
+    },
+    {
+      "name": "Phân Xử Nơi Phố Chợ",
+      "area": "Biện Kinh",
+      "coords": "(1055, 1134)",
+      "condition": "Gặp Bành Thừa Huy (1055, 1134), chọn [Không nói → dối] hoặc [Đang nói dối] [Ba cô nương vội vàng → rời đi] [Phía sau có vải tốt hơn]."
+    },
+    {
+      "name": "Tình Làng Nghĩa Xóm",
+      "area": "Biện Kinh",
+      "coords": "(1517, 1180)",
+      "condition": "Chuẩn bị [Hổ Vải] (Quà Hảo Cảm) và tìm gặp NPC Uông Đồ Hộ tại (1517, 1180)."
+    },
+    {
+      "name": "Đốt Đèn Nối Ngày",
+      "area": "Biện Kinh",
+      "coords": "(1055, 992)",
+      "condition": "Ban đêm tìm NPC Nhạc Sùng tại (1055, 992) để kích hoạt và làm theo chỉ dẫn tin đồn."
+    },
+    {
+      "name": "Mưa Ướt Áo Đường",
+      "area": "Biện Kinh",
+      "coords": "(910, 970), (945, 946), (932, 908)",
+      "condition": "Ngày mưa: gặp Thang Bà Bà (910, 970) nhận [Bánh Đường Phèn], giao Ngân Kiếm (945, 946), rồi gặp Vô Tình tại (932, 908)."
+    },
+    {
+      "name": "Ngọc Ngẫu Ký",
+      "area": "Hàng Châu (1025, 1355) Biện Kinh, (1120, 928) Hàng Châu",
+      "coords": "(1140, 846), (955, 797)",
+      "condition": "Tiền đề: Xong Túy Thái Bình. Đưa [Bánh Trôi Đá Bào] cho Vương Đức Thuận & Lý Sư Sư; đưa [Túi Tiền] cho A Hòa lấy Sổ Nấu Ăn; đưa Hà Du Duyệt, vào phó bản đưa Củ Sen Tươi cho Tiểu Chân."
+    },
+    {
+      "name": "Âm Đàn Trong Trẻo",
+      "area": "Biện Kinh",
+      "coords": "(1177, 946), (1140, 845)",
+      "condition": "Dùng động tác Vỗ Tay với Cầm Dung tại (1177, 946), sau đó giao [Dây Đàn Tơ Tuyết Tằm] cho Lý Sư Sư tại (1140, 845)."
+    },
+    {
+      "name": "Cún Con Sủa",
+      "area": "Biện Kinh",
+      "coords": "(1194, 888), (1192, 866), (1142, 884)",
+      "condition": "Giao 1 [Chỉ Huyết Tán-Hạ] cho Phù Hương (1194, 888), đối thoại A Vinh (1192, 866), giao Bánh Bao cho Cún Con (1142, 884) rồi gặp Lý Sư Sư."
+    },
+    {
+      "name": "Y Nhân Đao",
+      "area": "Biện Kinh",
+      "coords": "(985, 1249)",
+      "condition": "Tiền đề: Hảo cảm Hoa Tương Ly đạt 351 và ấn [Tán Gẫu-Đao Kiếm]. Chuẩn bị [Kim Cương Thạch], đến (985, 1249) gặp Quách Dự Nhân."
+    },
+    {
+      "name": "Lý Quỷ Ngoài Tranh",
+      "area": "Biện Kinh (1336, 1130)",
+      "coords": "(1099, 1111)",
+      "condition": "Ngày mưa gặp Đường Mậu Tài & Cao Thế Phiên tại (1336, 1130); ban đêm đến (1099, 1111) gặp Chu Lão Bản chọn kết cục."
+    },
+    {
+      "name": "Ta Biết Nấu Tam Tiên",
+      "area": "Biện Kinh",
+      "coords": "(1116, 1042)",
+      "condition": "Giao Hoa Bốn Mùa cho Long Bá tại (1116, 1042), dùng kỹ năng Liệt Hỏa Liêu Nguyên nhóm lửa nồi nấu ăn rồi đối thoại lại."
+    },
+    {
+      "name": "Sóng Ngầm Biện Kinh",
+      "area": "Biện Kinh",
+      "coords": "(1007, 878)",
+      "condition": "Tìm gặp NPC Binh Lính Ngự Nhai tại (1007, 878) để hoàn thành."
+    },
+    {
+      "name": "Ân Tình Khắc Cốt",
+      "area": "Phủ Thái Sư, Biện, Kinh",
+      "coords": "(1096, 983), (1032, 752)",
+      "condition": "Giao Bánh Nướng-Ngon cho Mạnh Long Tinh (1096, 983), đối thoại tại (1032, 752), đưa Thần Hầu Lệnh cho Gia Đinh rồi vào phủ gặp Lý Hoàn Trung."
+    },
+    {
+      "name": "Lão Bản Tham Lam",
+      "area": "Biện Kinh",
+      "coords": "(919, 1100), (911, 1099)",
+      "condition": "Nhặt Hàng Hoá Đã Ngâm bên dưới tại (919, 1100), sau đó tìm gặp NPC Lão Lương tại (911, 1099)."
+    },
+    {
+      "name": "Dấu Chim Ở Đâu",
+      "area": "Biện Kinh",
+      "coords": "(1012, 1052), (1042, 1100)",
+      "condition": "Gặp Trình Chưởng Quầy (1012, 1052) đưa [Thịt thối] hoặc gặp Than Cẩu (1042, 1100) đưa [Con vẹt đã chết]."
+    },
+    {
+      "name": "Chuyện Xưa Mai Khô",
+      "area": "Biện Kinh",
+      "coords": "(989, 1050)",
+      "condition": "Gặp NPC Lư Nguyệt Phong tại (989, 1050) và chọn [Thả] hoặc [Không thả] để nhận kết cục."
+    },
+    {
+      "name": "Ẩn Mình Nơi Kín Đáo",
+      "area": "Biện Kinh",
+      "coords": "(959, 822)",
+      "condition": "Trời mưa: mua sẵn [Bánh Bao], gặp Mục Trầm tại (959, 822) và chọn Tiếp Tục Nghe Ngóng hoặc Cứ Như Vậy Đi."
+    },
+    {
+      "name": "Một Khúc Dương Quan",
+      "area": "Biện Kinh (1239, 1158)",
+      "coords": "(1125, 1144), (1073, 939)",
+      "condition": "Trời mưa (mua Cẩm Phổ Tạp Điệu ban ngày tại 1024, 950). Chuẩn bị Văn Phòng Tứ Bảo, gặp Tống Nhạc Từ (1239, 1158) chọn nhánh."
+    },
+    {
+      "name": "Hương Hoa Như Cũ",
+      "area": "Biện Kinh (1026, 1224)",
+      "coords": "(875, 1326)",
+      "condition": "Mua Hạt Giống Hoa, đối thoại Lương Bà Bà tại (1026, 1224) rồi tìm bà tại (875, 1326) (dùng [Hoa Kim Ngân] cho kết cục Tặng Hoa Lưu Hương)."
+    },
+    {
+      "name": "Góp Vui Đôi Chút",
+      "area": "Biện Kinh (1141, 1230)",
+      "coords": "(1184, 1219)",
+      "condition": "Đưa Dưỡng Tâm Tán cho Đoạn Công Tử (1141, 1230), sau đó đến (1184, 1219) đưa Bàn Tính Quỷ Cốc cho Phó Hoạ Huyền."
+    },
+    {
+      "name": "Yêu Cầu Của Minh Không",
+      "area": "Biện Kinh",
+      "coords": "(936, 1128), (816, 1266)",
+      "condition": "Giao Mì Chay Linh Ẩn-Ngon cho Minh Không (936, 1128) nhận Kim Cương Thạch, rồi giao cho Diệp Tam Nương tại (816, 1266)."
+    },
+    {
+      "name": "Giã Phượng Tiên",
+      "area": "Biện Kinh (1024, 1226)",
+      "coords": "(1081, 1065)",
+      "condition": "Gặp Tô Tình (1024, 1226) chọn [Ngu Mỹ Nhân] nhận [Hoa Phượng Tiên], mang đến gặp Uyển Nhi tại (1081, 1065)."
+    },
+    {
+      "name": "Đèn Sáng Như Ban Ngày",
+      "area": "Biện Kinh",
+      "coords": "(1107, 1095)",
+      "condition": "Gặp Tần Tinh Hán tại (1107, 1095) và chọn [Tác Giả Là Người Khác] hoặc [Quả Thực Đáng Ngờ]."
+    },
+    {
+      "name": "Cách Ăn Đúng",
+      "area": "Biện Kinh",
+      "coords": "(743, 1269), (1087, 956)",
+      "condition": "Đưa Kẹo hồ lô cho Tiểu Diệp (743, 1269), rồi đến (1087, 956) đưa Chỉ Hạ Huyết Tán cho Lục Tử Sinh và đối thoại Ông Chủ Phong."
+    },
+    {
+      "name": "Nhàn Vân Dã Hạc",
+      "area": "Biện Kinh, Từ Châu (1044, 1075) Biện Kinh",
+      "coords": "(831, 1082), (831, 1082)",
+      "condition": "Giờ Mão (5h–7h sáng): gặp Lâm Vân (831, 1082) nhận Trâm Bạc, sang Từ Châu (1044, 1075) gặp A Hạc đổi Túi Gấm rồi quay về giao."
+    },
+    {
+      "name": "Lưỡi Kiếm Lạnh",
+      "area": "Biện Kinh",
+      "coords": "(1009, 1206)",
+      "condition": "Chuẩn bị Cao Dược Ôn Thị và Ô Che Mưa, đến gặp Thương Nhân Đại Lý tại (1009, 1206)."
+    },
+    {
+      "name": "Lấy Trà Thay Rượu",
+      "area": "Biện Kinh",
+      "coords": "(963, 1092)",
+      "condition": "Mua Thuốc Giải Rượu tại Tiệm tạp hóa và đến gặp Hách Hạo Hợp tại (963, 1092)."
+    },
+    {
+      "name": "Ngựa Bướng Khó Đi",
+      "area": "Biện Kinh",
+      "coords": "(1022, 990)",
+      "condition": "Trời mưa: chuẩn bị quà hảo cảm Sáo Liễu, đến gặp Hứa Loan tại (1022, 990)."
+    },
+    {
+      "name": "Mưa Và Cá",
+      "area": "Biện Kinh",
+      "coords": "(1181, 983)",
+      "condition": "Trời mưa: đợi trời mưa rồi đến gặp NPC Phúc Thái tại (1181, 983)."
+    },
+    {
+      "name": "Yên Ngựa Phong Vân",
+      "area": "Biện Kinh",
+      "coords": "(870, 932)",
+      "condition": "Gặp Mạnh Du tại (870, 932), chọn xuất trình hoặc không xuất trình yên ngựa để mở 4 kết cục."
+    },
+    {
+      "name": "Kiếp Này Có Nhau",
+      "area": "Biện Kinh (1444, 1334)",
+      "coords": "(1438, 1316)",
+      "condition": "Đối thoại Mộ Tịch Song tại (1444, 1334), đi theo đến (1438, 1316) và đối thoại tiếp để hoàn thành."
+    },
+    {
+      "name": "Nhà Là Phương Xa",
+      "area": "Biện Kinh",
+      "coords": "(872, 1057)",
+      "condition": "Gặp NPC Lộ Hà Bình tại (872, 1057) và chọn phương án khuyên nhủ để mở thành tựu Quê Cũ Đón Khách Về."
+    },
+    {
+      "name": "Duyên Trần Vui Vẻ",
+      "area": "Biện Kinh (1255, 1231)",
+      "coords": "(931, 1269)",
+      "condition": "Tiền đề: Xong Tâm Cảnh Tuyết Nê Hồng Trào. Ban đêm tìm Tôn Hạm (1255, 1231), sau đó tìm Kỳ Hằng tại (931, 1269)."
+    },
+    {
+      "name": "Đứa Trẻ Thèm Bánh Bao",
+      "area": "Biện Kinh",
+      "coords": "(934, 1131)",
+      "condition": "Buổi tối: đến (934, 1131) đối thoại với NPC Tiểu Dương để hoàn thành."
+    },
+    {
+      "name": "Bánh Bao Thơm Ngát",
+      "area": "Biện Kinh",
+      "coords": "(962, 1046)",
+      "condition": "Buổi tối đến (962, 1046) đối thoại Tiểu Nguyệt, sau đó 7–9h sáng trong game quay lại đối thoại lần nữa."
+    },
+    {
+      "name": "Tai Hoạ Bất Ngờ",
+      "area": "Biện Kinh",
+      "coords": "(1030, 1311)",
+      "condition": "Di chuyển xung quanh khu vực gần người bán dưa (NPC Tề Giang Lưu) tại (1030, 1311) để kích hoạt."
+    },
+    {
+      "name": "Sự Đời Khó Lường",
+      "area": "Biện Kinh",
+      "coords": "(1058, 1131)",
+      "condition": "Ngày mưa: đến (1058, 1131) đối thoại với NPC Giá Nương để hoàn thành."
+    },
+    {
+      "name": "Ta Cũng Muốn Học Võ",
+      "area": "Biện Kinh",
+      "coords": "(1070, 1200)",
+      "condition": "Buổi tối: đến (1070, 1200) đối thoại Đại Phú, chọn 'Đừng lo chuyện củi nữa' rồi chọn 'Đã nửa đêm rồi'."
+    },
+    {
+      "name": "Đề Phòng Cẩn Thận",
+      "area": "Biện Kinh",
+      "coords": "(690, 1263)",
+      "condition": "Chuẩn bị Nến Thơm (mua tại tiệm) và đến gặp NPC Lương Phu Nhân tại (690, 1263)."
+    },
+    {
+      "name": "Ấm Áp Nhân Gian",
+      "area": "Biện Kinh (1004, 1304)",
+      "coords": "(934, 1316)",
+      "condition": "Đối thoại Trịnh Thạch Đầu & Mã Tiểu Tha tại (1004, 1304), rồi đến (934, 1316) đối thoại Lưu Đại Tẩu."
+    },
+    {
+      "name": "Nương Tựa Lẫn Nhau",
+      "area": "Biện Kinh",
+      "coords": "(779, 1251)",
+      "condition": "Gặp NPC Lão Ăn Mày tại (779, 1251) và chọn bố thí 10 văn, 100 văn hoặc 1000 văn tương ứng 3 kết cục."
+    },
+    {
+      "name": "Người Si Tình Trong Mưa",
+      "area": "Biện Kinh",
+      "coords": "(1069, 1254)",
+      "condition": "Trời mưa: gặp NPC Trần Nguyên Lãng tại (1069, 1254) và chọn [Khuyên hắn buông tay]."
+    },
+    {
+      "name": "Mẫu Thân Đi Đâu Rồi?",
+      "area": "Biện Kinh (1036, 1061)",
+      "coords": "(1020, 1008)",
+      "condition": "Tiền đề: Đối thoại Lý Nương Tử tại (1036, 1061). Sau đó đến (1020, 1008) gặp Tiểu Cửu để kích hoạt."
+    },
+    {
+      "name": "Dư Vị Ngày Mưa",
+      "area": "Biện Kinh",
+      "coords": "(1024, 977), (1043, 1061)",
+      "condition": "Ngày mưa: đối thoại Tiểu Lục (1024, 977) chọn → 'Mưa lớn thế này' 'Anh ấy muốn thu hút sự chú ý của bạn', rồi tới (1043, 1061) gặp Lý Mãn."
+    },
+    {
+      "name": "Lòng Người Dễ Đổi",
+      "area": "Ngõ Điềm Thủy, Biện, Kinh",
+      "coords": "(1168, 963), (1156, 886)",
+      "condition": "Tiền đề: Nhận tin đồn từ Vương Tiểu Lạc (1168, 963). Đến (1156, 886) gặp Bạch Giãn Hành & Thanh Y (chọn 'Thích Nghê Cô Nương')."
+    },
+    {
+      "name": "Từ Nay Khó Gặp",
+      "area": "Biện Kinh",
+      "coords": "(1173, 969)",
+      "condition": "Gặp NPC Từ Công Tử tại (1173, 969) và chọn 1 trong 3 phương án hội thoại để mở 3 kết cục."
+    },
+    {
+      "name": "Giai Nhân Tựa Khói tham khảo: Cẩm Nang Nghịch",
+      "area": "Biện Kinh Thủy Hàn — Nhân",
+      "coords": "(955, 1132)",
+      "condition": "Gặp NPC Lâm Hàn Sơn tại (955, 1132) để hoàn thành (có cơ hội nhận Sáo Liễu). Gian Biện Kinh."
+    }
+  ]
+}

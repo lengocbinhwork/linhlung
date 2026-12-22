@@ -1,0 +1,81 @@
+{
+  "map": "Trích Tiên Đảo",
+  "aliases": [
+    "trích tiên đảo",
+    "trich tien dao",
+    "ttđ",
+    "ttd"
+  ],
+  "quests": [
+    {
+      "name": "Thương Long Nhãn",
+      "tier": "Đại Cát",
+      "area": "Trích Tiên Đảo",
+      "coords": "(175, 894), (180, 895)",
+      "condition": "Kích hoạt qua Hô Hấp (Kỳ Ngộ Đề Cử), sau đó đến tọa độ (175, 894) tại Trích Tiên Đảo nhảy vào xoáy nước."
+    },
+    {
+      "name": "Tiên Cư Liên Tích",
+      "tier": "Trung Cát",
+      "area": "Trấn Hải Loan",
+      "coords": "(1631, 887)",
+      "condition": "Đến gần tọa độ (1631, 887) đi lại xung quanh để kích hoạt (kỳ ngộ nhập môn Liên Hoa Môn)."
+    },
+    {
+      "name": "Nhàn Trước Khổ Sau",
+      "tier": "Trung Cát",
+      "area": "Ngoại Hải",
+      "coords": "(1615, 1503), (1616, 1504)",
+      "condition": "Đến gần tọa độ (1615, 1503) nhặt đạo cụ (sợi dây thừng) trên đất để kích hoạt."
+    },
+    {
+      "name": "Tiêu Dao Du Tâm",
+      "tier": "Trung Cát",
+      "area": "Ngoại Hải",
+      "coords": "(1636, 1572)",
+      "condition": "Điều kiện: chưa gia nhập môn phái. Vào phó bản bật Tự Động Liên Chiêu để nhận Thư Nhập Môn Tiêu Dao Môn, mở thư rồi đến (1636, 1572)."
+    },
+    {
+      "name": "Mộng Lý Hồ Điệp",
+      "tier": "Trung Cát",
+      "area": "Trấn Hải Loan",
+      "coords": "(1772, 781)",
+      "condition": "Hoàn thành chính tuyến Quyển 5 Long Tiềm Cuồng Lan, chọn NPC Tiểu Ảo tại (1772, 781) và dùng động tác Vỗ Tay để kích hoạt."
+    },
+    {
+      "name": "Kiếm Hữu Thiên Quân",
+      "tier": "Trung Cát",
+      "area": "Trích Tiên Đảo",
+      "coords": "(415, 589), (418, 590)",
+      "condition": "Hoàn thành cốt truyện lưu phái Long Ngâm, đến tọa độ (415, 589) dùng đánh thường hoặc kỹ năng đập vỡ hũ để kích hoạt."
+    },
+    {
+      "name": "Sương Nhẫn Thử Đao",
+      "tier": "Trung Cát",
+      "area": "Trích Tiên Đảo",
+      "coords": "(544, 614)",
+      "condition": "Hoàn thành nhiệm vụ lưu phái Toái Mộng, đến (544, 614) dùng Vọng Khí lên NPC Nhạc Thu Sương để kích hoạt."
+    },
+    {
+      "name": "Sài Lệ Tư Phồn Vinh",
+      "tier": "Tiểu Cát",
+      "area": "Trấn Hải Loan",
+      "coords": "(1886, 624)",
+      "condition": "Đi ngang qua tọa độ (1886, 624) để kích hoạt, đối thoại với Sebastian và nộp 1 món Ngân Ty Ngư Cối."
+    },
+    {
+      "name": "Thương Hải Lệ Rơi",
+      "tier": "Tiểu Cát",
+      "area": "Trấn Hải Loan",
+      "coords": "(1654, 979)",
+      "condition": "Đến tọa độ (1654, 979) đứng một lát để kích hoạt, đối thoại với Hải Oa rồi đánh bại Lãng Nhân Đông Doanh."
+    },
+    {
+      "name": "Võ Si Đuổi Nguyện",
+      "tier": "Hung",
+      "area": "Tiêu Dao Môn",
+      "coords": "(1925, 1611), (1858, 1503)",
+      "condition": "Đứng trên vách/cầu cao tại (1925, 1611) nhảy thẳng ra biển rồi dùng Thiên Cân Trụy rơi xuống nước để kích hoạt."
+    }
+  ]
+}

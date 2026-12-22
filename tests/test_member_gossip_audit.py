@@ -1,0 +1,116 @@
+import os
+import pathlib
+import sqlite3
+import sys
+import tempfile
+import unittest
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+import services.db_core as db_core
+import core.memory_engine as memory_engine
+
+
+class TestMemberGossipAndAuditFixes(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self._orig_db = db_core.DB_PATH
+        db_core.DB_PATH = os.path.join(self._tmp.name, "audit_test.db")
+        db_core.init_db()
+
+    def tearDown(self):
+        db_core.DB_PATH = self._orig_db
+        self._tmp.cleanup()
+
+    def test_member_profiles_discord_id_index_exists(self):
+        with sqlite3.connect(db_core.DB_PATH) as conn:
+            rows = conn.execute("PRAGMA index_list('member_profiles')").fetchall()
+            idx_names = {r[1] for r in rows}
+        self.assertIn("idx_member_profiles_discord_id", idx_names)
+
+    def test_on_member_update_arg_order_not_swapped(self):
+        bot_src = (ROOT / "core/bot.py").read_text(encoding="utf-8")
+        self.assertIn(
+            "upsert_member_profile, dname, str(after.id), roles_str",
+            bot_src,
+        )
+        self.assertNotIn(
+            "upsert_member_profile, str(after.id), dname, roles_str",
+            bot_src,
+        )
+        ok = memory_engine.upsert_member_profile("Minh", "1234567890", "Huyết Hà | Thành viên")
+        self.assertTrue(ok)
+        prof = memory_engine.get_member_profile_by_id("1234567890")
+        self.assertIsNotNone(prof)
+        self.assertEqual(prof["display_name"], "Minh")
+        self.assertEqual(prof["discord_id"], "1234567890")
+        self.assertEqual(prof["sect"], "Huyết Hà")
+
+    def test_gossip_chat_chung_includes_ingame_and_sect(self):
+        memory_engine.upsert_member_profile("Lan", "9876543210", "Tố Vấn | Thành viên", sect="Tố Vấn")
+        memory_engine.upsert_member_ingame("9876543210", "Lan", "HoaVuong", "Tố Vấn | Thành viên")
+        memory_engine.record_gossip_message(
+            "Lan",
+            "Tố Vấn | Thành viên",
+            "Ai đi hoạt động tối nay không?",
+            "HoaVuong",
+            "Chat chung",
+            "Tố Vấn",
+        )
+        ctx = memory_engine.get_recent_gossip_context(5)
+        self.assertIn("[Chat chung]", ctx)
+        self.assertIn("Ingame: HoaVuong", ctx)
+        self.assertIn("Phái: Tố Vấn", ctx)
+
+    def test_reaction_and_gossip_channel_locks_in_source(self):
+        bot_src = (ROOT / "core/bot.py").read_text(encoding="utf-8")
+        ch_src = (ROOT / "services/channel_handlers.py").read_text(encoding="utf-8")
+        sch_src = (ROOT / "services/schedulers.py").read_text(encoding="utf-8")
+
+        self.assertIn("allowed_react_ids = {cid for cid in (AI_TEAM_CHANNEL_ID, MEDIA_CONTRIB_CHANNEL_ID, REGISTER_CHANNEL_ID) if cid}", bot_src)
+        self.assertNotIn("add_reaction(\"⚔️\")", ch_src)
+        self.assertNotIn("add_reaction(\"📌\")", ch_src)
+        self.assertNotIn("record_gossip_message(", ch_src)
+        self.assertIn("if (WATCH_CHANNEL_ID and random.random() < 0.70)", sch_src)
+
+    def test_gossip_channel_name_numeric_guard(self):
+        cfg_src = (ROOT / "core/config.py").read_text(encoding="utf-8")
+        self.assertIn("if GOSSIP_CHANNEL_NAME.isdigit():", cfg_src)
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+
+class TestSelectiveSilentLearningAndAudit(unittest.TestCase):
+    def test_chat_chung_selective_learning_before_return(self):
+        with open("core/bot.py", encoding="utf-8") as f:
+            src = f.read()
+        idx_main = src.index("if is_main_chat:")
+        block = src[idx_main:src.index("return", idx_main) + 6]
+        self.assertIn("should_attempt_learning(learn_source_text)", block)
+        self.assertIn("learn_from_message_bg(sender, learn_source_text, roles_str)", block)
+        self.assertNotIn("if media_ctx or should_attempt_learning", block)
+        self.assertLess(
+            block.index("learn_from_message_bg"),
+            block.index("return"),
+        )
+
+    def test_startup_sqlite_has_timeout(self):
+        with open("core/bot.py", encoding="utf-8") as f:
+            src = f.read()
+        self.assertIn("sqlite3.connect(DB_PATH, timeout=15.0)", src)
+
+    def test_loop_safe_lock_across_event_loops(self):
+        import asyncio
+        import services.web_research as web_research
+
+        async def _use_lock():
+            async with web_research.state_lock:
+                await asyncio.sleep(0)
+            return True
+
+        self.assertTrue(asyncio.run(_use_lock()))
+        self.assertTrue(asyncio.run(_use_lock()))

@@ -1,0 +1,73 @@
+{
+  "map": "Liên Vân Trại",
+  "aliases": [
+    "liên vân trại",
+    "lien van trai",
+    "lvt"
+  ],
+  "quests": [
+    {
+      "name": "Thám Hiểm Huyễn Thất",
+      "tier": "Đại Cát",
+      "area": "Liên Vân Trại (1143, 841)",
+      "coords": "(1150, 945)",
+      "condition": "Vào hang Huyễn Cảnh Mật Thất tại (1143, 841), đi đến (1150, 945) thử đẩy cửa để kích hoạt rồi đối thoại Mạc Tiểu Sơn (khuyến nghị tổ đội)."
+    },
+    {
+      "name": "Điền Cát Thi Quyền",
+      "tier": "Trung Cát",
+      "area": "Liên Vân Trại",
+      "coords": "(1115, 1108)",
+      "condition": "Tiền đề: hoàn thành chính tuyến Liên Vân Đổi Chủ. Đến (1115, 1108) đối thoại với Điền Cát để kích hoạt kỳ ngộ."
+    },
+    {
+      "name": "Oan Gia Hoan Hỉ",
+      "tier": "Trung Cát",
+      "area": "Liên Vân Trại",
+      "coords": "(1197, 1472)",
+      "condition": "Tiền đề: xong Chính Truyện Mây Tàn Biến Động, Hợp Tan Vội Vàng và chờ 12 giờ. Đến (1197, 1472) đi lại quanh NPC Lục Bình."
+    },
+    {
+      "name": "Khúc Ca Ba Lần",
+      "tier": "Tiểu Cát",
+      "area": "Liên Vân Trại",
+      "coords": "(1166, 1468)",
+      "condition": "Tiền đề: đối thoại Hồ Mộc ở Nhạn Môn Quan (475, 700), Hồ Lâm ở Từ Châu (636, 813), Hồ Sâm ở Biện Kinh (804, 1039). Sau đó gặp Hồ Mộc (1166, 1468)."
+    },
+    {
+      "name": "Trộm Nồi Sắt",
+      "tier": "Tiểu Cát",
+      "area": "Liên Vân Trại",
+      "coords": "(870, 896)",
+      "condition": "Đi ngang qua NPC Hoàng Mộng Thực tại (870, 896) để kích hoạt, sau đó tới (745, 903) gặp Thiết Ngưu lấy Nồi Sắt mang về."
+    },
+    {
+      "name": "Hoạ Oán",
+      "tier": "Tiểu Cát",
+      "area": "Liên Vân Trại",
+      "coords": "(1284, 1553)",
+      "condition": "Lục tìm nhặt vật phẩm Trâm Vàng tại (1284, 1553), rồi đưa cho Tề Minh Quân đứng cạnh đó tại (1283, 1563)."
+    },
+    {
+      "name": "Người Thợ Lạc Lối",
+      "tier": "Tiểu Cát",
+      "area": "Liên Vân Trại",
+      "coords": "(765, 1705)",
+      "condition": "Chuẩn bị sẵn Chỉ Huyết Tán-Hạ (mua ở chợ nếu chưa có), đến (765, 1705) đối thoại và giao cho NPC Đường Dương Thiên."
+    },
+    {
+      "name": "Kẻ Cướp Hàng",
+      "tier": "Tiểu Cát",
+      "area": "Liên Vân Trại",
+      "coords": "(1086, 1276)",
+      "condition": "Đi lại quanh tọa độ (1086, 1276) để kích hoạt kỳ ngộ, đối thoại rồi đánh bại kẻ địch và nói chuyện tiếp để hoàn thành."
+    },
+    {
+      "name": "Hươu Gặp Cướp",
+      "tier": "Tiểu Cát",
+      "area": "Liên Vân Trại",
+      "coords": "(717, 412)",
+      "condition": "Đi lại quanh khu vực (717, 412) để kích hoạt và đối thoại (thử đổi kênh nếu chưa mở), sau đó đánh bại kẻ địch."
+    }
+  ]
+}

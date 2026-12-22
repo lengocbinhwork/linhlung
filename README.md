@@ -1,0 +1,56 @@
+# Linh Lung Bot (V7 — Patched, Sprint 2–3)
+
+Hệ thống Discord bot đa nhân vật (**Jessica**, **AYin**, **Linh Lung**) tích hợp AI Google Gemini, cơ sở dữ liệu SQLite (chế độ WAL, Schema v12 — 26 bảng), hệ thống kinh tế ảo, chứng khoán, việc làm, minigame tương tác và đồng bộ Google Drive.
+
+## Cập nhật nổi bật ở bản V7 Patch (Sprint 2)
+
+- Đồng bộ thời gian hồi (**CD**) việc làm công ty (`swork`) về **1 phút (`60s`)** cho cả 7 tập đoàn và bổ sung `swork` vào lệnh `scd`.
+- Nâng cấp UX 2 bước (tin nhắn trạng thái chờ `đang ... hăng hái...` rồi tự **chỉnh sửa** thành kết quả gọn với subtext `-#`) cho 4 lệnh: `scauca`, `sdaomo`, `ssanthu`, `schatcay`.
+- Siết chặt CI (`.github/workflows/ci.yml` bỏ `|| true` ở `ruff` và `mypy`), bổ sung `.gitignore` loại `chat_logs/*.log` & bộ đệm.
+- Chuyển phép tính lãi kép ngân hàng (`community_bank.py`) và nhân thưởng (`economy_router.py`) sang `Decimal(..., ROUND_HALF_UP)`.
+
+
+## Cấu trúc thư mục (v8 — Organized Packages)
+
+- `main.py` — điểm khởi chạy đa bot (`python3 main.py`).
+- `core/` — cấu hình (`config.py`), logging, AI (`ai_engine.py`, `memory_engine.py`, `thinking_engine.py`), `bot.py`, `commands.py`.
+- `economy/` — ví đa tiền tệ (`economy_plus.py`), router (`economy_router.py`), chứng khoán (`stock_ui.py`), việc làm (`job_ui.py`), ngân hàng (`community_bank.py`).
+- `community/` — hoạt động, bảng xếp hạng, minigame, thu thập, UI lưu phái, tra cứu Kỳ Ngộ / Nhân Gian.
+- `services/` — SQLite (`db_core.py`), scheduler, xử lý kênh (`channel_handlers.py`), lọc & chống trùng lặp biểu cảm (`media_extractor.py`), đồng bộ Google Drive, sender/webhook, web research, utils.
+- `data/custom_media/` — phân loại tự động biểu cảm vào `gifs/`, `stickers/`, `memes/`, `icons/` và chỉ mục chống trùng lặp `media_index.json`.
+
+## Cài đặt nhanh
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+# Điền token Discord và Gemini API key vào .env
+```
+
+## Chạy bot & kiểm thử
+
+```bash
+# Kiểm thử tự động (unit tests)
+python3 -m unittest discover -s tests -p "test_*.py" -v
+
+# Kiểm tra biên dịch cú pháp
+python3 -m py_compile main.py core/*.py economy/*.py community/*.py services/*.py scripts/*.py tests/*.py
+
+# Kiểm tra lint & kiểu (theo cấu hình CI)
+ruff check . --select E,F,W --ignore E501
+mypy --ignore-missing-imports main.py core/*.py economy/*.py community/*.py services/*.py
+
+# Kiểm tra Gemini API key (tùy chọn)
+python3 scripts/test_gemini_keys.py
+
+# Khởi chạy hệ thống multi-bot
+python3 main.py
+```
+
+## Bảo mật & sao lưu
+
+- Không commit `.env`, `token.json`, `gdrive_credentials_3.json`, `.code_sync_state.json` hoặc `chat_logs/*.log` (đã chặn sẵn trong `.gitignore`).
+- Khuyến nghị sao lưu SQLite bằng `db_core.create_db_backup()` trước khi triển khai bản cập nhật mới lên máy chủ production.
+- `config.py` tự động quét toàn bộ module `*.py` (`CODE_WATCH_FILES`, loại trừ `test_gemini_keys.py`) và toàn bộ `data/**/*.json` (`DATA_SYNC_FILES`) để đồng bộ sao lưu lên Google Drive.

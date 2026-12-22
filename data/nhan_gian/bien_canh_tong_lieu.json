@@ -1,0 +1,83 @@
+{
+  "map": "Biên Cảnh Tống Liêu",
+  "aliases": [
+    "biên cảnh tống liêu",
+    "bien canh tong lieu",
+    "tống liêu",
+    "tong lieu"
+  ],
+  "quests": [
+    {
+      "name": "Đương Lộ Quân",
+      "area": "Biên Cảnh Tống Liêu",
+      "coords": "(687, 766)",
+      "condition": "Chỉ nhân vật Nữ nhận được. Đến (687, 766) tìm góc đứng/đổi kênh để giao Cỏ Tiên Hạc (mua trên chợ) cho NPC Đạo Mân."
+    },
+    {
+      "name": "Nửa Vỏ Pháo Đả Đăng",
+      "area": "Biên Cảnh Tống Liêu",
+      "coords": "(298, 805), (316, 898)",
+      "condition": "Tiền đề: Cứu 3 anh em Long Gia trong Hàn Văn Kinh Nhạn Giác (hồi mộng Thâm Nhập Doanh Địch). Gặp 3 anh em (298, 805), qua (316, 898) đưa Quặng sắt thô cho Thiết Ngật Đáp."
+    },
+    {
+      "name": "Huyền Ngữ Lang Khóc",
+      "area": "Biên Cảnh Tống Liêu & Nhạn Môn Quan (nhiều tọa độ)",
+      "coords": "(395, 786), (455, 821)",
+      "condition": "Nhặt 7 sổ tay (Tống Liêu 821,579; 698,592; 286,459; 668,296 & Nhạn Môn Quan 406,605; 487,799; 746,686), gặp Thúc Trọng Cửu (395, 786), đổi Giáp Vua Sói Trắng, hồi mộng rồi gặp Ô Vân (455, 821)."
+    },
+    {
+      "name": "Năm Tháng Chẳng Gặp Nhau",
+      "area": "Phó bản Nhạn Môn, Lan Yên Biên Cảnh Tống Liêu",
+      "coords": "(704, 589)",
+      "condition": "Tiền đề: Xong Minh Nhạn Hành & Nhạn Xưa Trở Về lấy [Kim Đao]. Vào phó bản lấy thân kim đao ghép hoàn chỉnh, ban đêm (20h) gặp Mục Trầm tại (704, 589)."
+    },
+    {
+      "name": "Cát Bụi Cuốn Bay",
+      "area": "Biên Cảnh Tống Liêu",
+      "coords": "(358, 823), (677, 463)",
+      "condition": "Ban đêm: chuẩn bị Đá Lửa, Minh Tiền Long Tỉnh, Ô Mai Muối gặp Tống Lệ tại (677, 463) (2 kết cục; nhánh Duyên Trần tới Châu Mục 1069, 873)."
+    },
+    {
+      "name": "Quan Hà Mộng Tan",
+      "area": "Biên Cảnh Tống Liêu",
+      "coords": "(366, 585)",
+      "condition": "Đến (366, 585) đối thoại với NPC Văn Thư Ngạn để hoàn thành."
+    },
+    {
+      "name": "Đại Hiệp Chân Chính",
+      "area": "Biên Cảnh Tống Liêu",
+      "coords": "(812, 471)",
+      "condition": "Đến (812, 471) gặp NPC Tuyên Tịnh để hoàn thành và nhận [Hàn The]."
+    },
+    {
+      "name": "Thanh Sơn Trung Cốt",
+      "area": "Biên Cảnh Tống Liêu",
+      "coords": "(682, 746)",
+      "condition": "Tiền đề: Xong Tâm Cảnh Tuyết Nê Hồng Trảo. Mang Văn Phòng Tứ Bảo và Hạt giống hoa đến (682, 746) gặp Lục Đan Chu."
+    },
+    {
+      "name": "Thiên Nhai Phiêu Bồng",
+      "area": "Biên Cảnh Tống Liêu",
+      "coords": "(307, 770), (930, 690)",
+      "condition": "Gặp Tạ Vũ Qua tại (307, 770) nhận [Khói Mê], sau đó đến (930, 690) gặp NPC Chiêm Dực Tường."
+    },
+    {
+      "name": "Đêm Dài Khó Ngủ",
+      "area": "Biên Cảnh Tống Liêu",
+      "coords": "(351, 787)",
+      "condition": "Chỉ xuất hiện vào ban đêm: đến (351, 787) gặp NPC Liêm Hồi (2 lựa chọn kết cục)."
+    },
+    {
+      "name": "Một Tấc Tương Tư",
+      "area": "Biên Cảnh Tống Liêu",
+      "coords": "(658, 615)",
+      "condition": "Gặp Diệp Chiết Liễu tại (658, 615), chọn Bẻ cành liễu và [Đầu Khoá Sắt: - Cốt truyện +1] (2 lựa chọn kết cục)."
+    },
+    {
+      "name": "Binh Đao Loạn Nhân Tâm tham khảo: Cẩm Nang Nghịch",
+      "area": "Nhạn Môn Quan, Biên Cảnh Tống Liêu Thủy Hàn — Nhân",
+      "coords": "(262, 745)",
+      "condition": "Gặp Vương Tư Tiết tại Nhạn Môn Quan (262, 745) kích hoạt tin đồn rồi làm theo hướng dẫn (2 kết cục). Gian Biên Cảnh Tống Liêu."
+    }
+  ]
+}

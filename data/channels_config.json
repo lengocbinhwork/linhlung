@@ -1,0 +1,96 @@
+{
+  "description": "Cấu hình đa kênh Linh Lung AI Bot v3 — 13 kênh chuyên biệt (hot-reload theo mtime)",
+  "channels": {
+    "1576386745514197152": {
+      "name": "Nhật Ký bot",
+      "category": "Hệ thống",
+      "env_key": "BOT_LOG_CHANNEL_ID",
+      "mode": "bot_log",
+      "description": "Log khởi động, cảnh báo supervisor, đồng bộ Drive, audit admin."
+    },
+    "1576471010553626624": {
+      "name": "Cmd",
+      "category": "Hệ thống",
+      "env_key": "ADMIN_CMD_CHANNEL_ID",
+      "mode": "admin_cmd",
+      "description": "Lệnh quản trị (schannels, ssetuptable, sbxhchat, ssynclog, sghim, sforget, ssetrate...)."
+    },
+    "1576369255773904937": {
+      "name": "Chào mừng",
+      "category": "NGHÊNH KHÁCH ĐƯỜNG",
+      "env_key": "WELCOME_CHANNEL_ID",
+      "mode": "welcome",
+      "description": "Chào đón thành viên mới và hướng dẫn sang Nội quy, Lưu phái đường, Nhập môn báo danh."
+    },
+    "1576369357594951730": {
+      "name": "Lưu phái đường",
+      "category": "NGHÊNH KHÁCH ĐƯỜNG",
+      "env_key": "SECT_CHANNEL_ID",
+      "mode": "sect_buttons",
+      "description": "Bảng nút bấm chọn 1 trong 8 lưu phái (Persistent Discord UI Buttons + cấp Role)."
+    },
+    "1576458271898730566": {
+      "name": "Nhập môn báo danh",
+      "category": "NGHÊNH KHÁCH ĐƯỜNG",
+      "env_key": "REGISTER_CHANNEL_ID",
+      "mode": "register",
+      "description": "Thành viên khai báo tên ingame; bot tự nhận thông tin, thả tích ✅ và cập nhật DB."
+    },
+    "1576372825072210000": {
+      "name": "Nội quy",
+      "category": "LINH LUNG TRỌNG ĐỊA",
+      "env_key": "RULES_CHANNEL_ID",
+      "mode": "rules",
+      "description": "Tự ghim nội quy bang hội vào SQLite (pinned=1); giữ yên lặng."
+    },
+    "1576376217110585524": {
+      "name": "Thông báo",
+      "category": "LINH LUNG TRỌNG ĐỊA",
+      "env_key": "ANNOUNCEMENT_CHANNEL_ID",
+      "mode": "announcement",
+      "description": "Đăng nhắc lịch Bang Chiến, nhắc lịch ngày/tuần, chúc lễ và tự ghim thông báo admin."
+    },
+    "1576467921037824150": {
+      "name": "Thư viện",
+      "category": "LINH LUNG TRỌNG ĐỊA",
+      "env_key": "LIBRARY_CHANNEL_ID",
+      "mode": "library_forum",
+      "description": "Diễn đàn Tàng Kinh Các: hỗ trợ cả bài đăng thường & Forum thread, tra cứu chế độ hướng dẫn đầy đủ."
+    },
+    "1581511928252211220": {
+      "name": "Thư viện đóng góp biểu cảm cho bot",
+      "category": "LINH LUNG TRỌNG ĐỊA",
+      "env_key": "MEDIA_CONTRIB_CHANNEL_ID",
+      "mode": "media_contrib",
+      "description": "Đóng góp ảnh/GIF/sticker/URL; chống trùng SHA-256 và phân loại 8 nhóm cảm xúc."
+    },
+    "1578032822860521523": {
+      "name": "Giải trí đường",
+      "category": "LINH LUNG TRỌNG ĐỊA",
+      "env_key": "GOSSIP_CHANNEL_ID",
+      "mode": "economy_game",
+      "description": "Kênh chơi kinh tế ảo (svi, sdiemdanh, stungxu, staixiu, stangxu, sbxhxu) & nạp gossip buffer."
+    },
+    "1576380046506205194": {
+      "name": "Chat chung",
+      "category": "TIÊN PHỦ SINH HOẠT",
+      "env_key": "WATCH_CHANNEL_ID",
+      "mode": "main_chat",
+      "description": "Kênh sinh hoạt cho thành viên; đếm độ sôi nổi để thăng vai trò tại Đài vinh danh."
+    },
+    "1576380378313134340": {
+      "name": "Đài vinh danh",
+      "category": "TIÊN PHỦ SINH HOẠT",
+      "env_key": "HALL_OF_FAME_CHANNEL_ID",
+      "mode": "hall_of_fame",
+      "description": "Vinh danh thành viên chat sôi nổi ở Chat chung khi đạt mốc nhận vai trò mới."
+    },
+    "1582430554186326076": {
+      "name": "Tổ đội AI",
+      "category": "TIÊN PHỦ SINH HOẠT",
+      "env_key": "AI_TEAM_CHANNEL_ID",
+      "mode": "ai_team_chat",
+      "description": "Kênh riêng cho Jessica & AYin tự động trò chuyện (auto_chat_loop)."
+    }
+  }
+}

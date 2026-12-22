@@ -1,0 +1,112 @@
+{
+  "map": "Côn Lôn Hư",
+  "aliases": [
+    "côn lôn hư",
+    "con lon hu",
+    "clh"
+  ],
+  "quests": [
+    {
+      "name": "Ngụm Ngọt Ngào",
+      "area": "Côn Lôn Hư",
+      "coords": "(1387, 822)",
+      "condition": "Tiền đề: Xong Phượng Minh Cửu Thiên & Hương Tuyết Vấn Tung. Đến (1387, 822) gặp Chi Vân (nếu đã cứu) hoặc Phượng Kim Thoa (nếu không cứu)."
+    },
+    {
+      "name": "Hương Tuyết Vấn Tung",
+      "area": "Côn Lôn Hư",
+      "coords": "(1386, 822)",
+      "condition": "Chưa xong Phượng Minh Cửu Thiên hoặc đã cứu Chi Vân: đến (1386, 822) đối thoại Chi Vân (2 lựa chọn kết cục)."
+    },
+    {
+      "name": "Dược Trầm Linh Âm",
+      "area": "Côn Lôn Hư",
+      "coords": "(1292, 693)",
+      "condition": "Chưa xong Phượng Minh Côn Luân Tường Cửu Thiên hoặc đã cứu Ánh Lam: đi lại quanh (1292, 693) kích hoạt và gặp Ánh Lam (2 kết cục)."
+    },
+    {
+      "name": "Lửa Nhỏ Thắp Đèn",
+      "area": "Côn Lôn Hư",
+      "coords": "(1306, 904)",
+      "condition": "Tiền đề: Xong chính truyện Phượng Minh Cửu Thiên. Đến (1306, 904) đối thoại với A Phi (2 lựa chọn kết cục)."
+    },
+    {
+      "name": "Gấm Thư Từ Ai",
+      "area": "Côn Lôn Hư (1256, 714)",
+      "coords": "(1177, 739), (1152, 741)",
+      "condition": "Vào bối cảnh (1256, 714) gặp Tống Bà Bà, ra (1177, 739) hỏi 3 NPC, quay lại chọn (2 kết cục) rồi tới (1152, 741)."
+    },
+    {
+      "name": "Tâm Cảnh Đồng Hoạ",
+      "area": "Côn Lôn Hư",
+      "coords": "(1358, 623)",
+      "condition": "Chưa xong Phượng Minh Cửu Thiên hoặc đã cứu Tiểu Mãn: đưa Cỏ Tiên Hạc cho Phượng Tử Mẫn tại (1358, 623) (4 kết cục)."
+    },
+    {
+      "name": "Lửa Vĩnh Cửu",
+      "area": "Côn Lôn Hư (926, 1160)",
+      "coords": "(912, 1144), (926, 1083)",
+      "condition": "Tiền đề: Xong phần đầu Phượng Minh Cửu Thiên & Than Hồng Giữa Tuyết. Vào (926, 1160): gặp Thường Nhi (912, 1144) hoặc Phương Bá (926, 1083)."
+    },
+    {
+      "name": "Trường Anh Trong Tay",
+      "area": "Côn Lôn Hư (1324, 662) Bích Huyết Doanh",
+      "coords": "(475, 567)",
+      "condition": "Tiền đề: Xong Phượng Minh Cửu Thiên và ĐÃ CỨU Trương Lão Thái. Gặp Trương Lão Thái (1324, 662), rồi sang Bích Huyết Doanh (475, 567) gặp Nhiếp Phi."
+    },
+    {
+      "name": "An Biện Gâu Gâu",
+      "area": "Côn Lôn Hư (1144, 961)",
+      "coords": "(1453, 769), (1283, 828)",
+      "condition": "Tiền đề: Xong Phượng Minh Cửu Thiên & hạ Thiên Diễn Thú. Kích hoạt (1144, 961), gặp Thẩm Đồng (1453, 769), Ninh Thanh (1283, 828) rồi Phượng Hiểu Ngâm."
+    },
+    {
+      "name": "Ngọc Trúc Dẫn",
+      "area": "Côn Lôn Hư (1326, 904)",
+      "coords": "(1350, 902)",
+      "condition": "Nhặt sách 'Vương Hữu Thừa Tập' tại (1326, 904), rồi giao cho Khâu Ngọc Trúc (hoặc Phượng Lạc nếu không cứu) tại (1350, 902)."
+    },
+    {
+      "name": "Quốc Sắc Thiên Hương",
+      "area": "Côn Lôn Hư",
+      "coords": "(1443, 929)",
+      "condition": "Đến (1443, 929) đối thoại với Hương Vân (2 lựa chọn kết cục)."
+    },
+    {
+      "name": "Xu Hướng Thời Đại",
+      "area": "Côn Lôn Hư (1130, 970), Biện Kinh",
+      "coords": "(1141, 964), (1105, 966), (876, 959)",
+      "condition": "Nhặt Tờ Giấy Quen Thuộc (1130, 970), gặp Phượng Thiên (1141, 964) & Trần Ngư Nhi (1105, 966), rồi qua Biện Kinh gặp lại Trần Ngư Nhi."
+    },
+    {
+      "name": "Chí Hướng Tề Vân",
+      "area": "Côn Lôn Hư (1361, 917)",
+      "coords": "(1266, 613), (1361, 917)",
+      "condition": "Gặp Tề Đại Tỷ (1361, 917), qua (1266, 613) gặp 2 người Tiểu Cúc (2 kết cục) rồi quay lại (1361, 917)."
+    },
+    {
+      "name": "Tâm Tư Như Bụi",
+      "area": "Côn Lôn Hư",
+      "coords": "(1221, 712)",
+      "condition": "Đến (1221, 712) đối thoại Phượng Như Cẩn (2 lựa chọn), chờ tin đồn cập nhật tại chỗ rồi đối thoại lại."
+    },
+    {
+      "name": "Thiên Ti Nhiễm Thuỳ Thủ",
+      "area": "Côn Lôn Hư (1179, 731)",
+      "coords": "(1216, 686)",
+      "condition": "Tiền đề: Sau khi xong chính truyện Phượng Minh Cửu Thiên 12 tiếng. Gặp Thi Điềm (1179, 731), qua (1216, 686) gặp Phượng Vân La và dùng thuốc nhuộm."
+    },
+    {
+      "name": "Phu Tử Trốn Học",
+      "area": "Côn Lôn Hư",
+      "coords": "(933, 1018)",
+      "condition": "Đến (933, 1018) đối thoại với cậu nhóc tên Búa, đứng yên tại chỗ và đối thoại tiếp theo diễn biến."
+    },
+    {
+      "name": "Liệt Liệt Trường Anh tham khảo: Cẩm Nang Nghịch",
+      "area": "Côn Lôn Hư (1326, 659) Bích Huyết Doanh Thủy Hàn — Nhân",
+      "coords": "(477, 566)",
+      "condition": "Tiền đề: Xong Phượng Minh Cửu Thiên và KHÔNG cứu Trương Lão Thái. Gặp Phượng Diệu (1326, 659) nhận di vật, giao Nhiếp Phi tại Bích Huyết Doanh (477, 566). Gian Côn Lôn Hư."
+    }
+  ]
+}

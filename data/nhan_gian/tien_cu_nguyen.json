@@ -1,0 +1,28 @@
+{
+  "map": "Tiên Cư Nguyên",
+  "aliases": [
+    "tiên cư nguyên",
+    "tien cu nguyen",
+    "tcn"
+  ],
+  "quests": [
+    {
+      "name": "Khấp Huyết Kính",
+      "area": "Tiên Cư Nguyên",
+      "coords": "(535, 911)",
+      "condition": "Chỉ nhân vật Nữ; xong Hiệp Du Ly Yến & Hảo cảm Yến Vô Quy 3701. Nhặt Gương Cổ Khảm Vỏ Sò tại (535, 911) (2 lựa chọn kết cục)."
+    },
+    {
+      "name": "Quận Mã Xấu Xí",
+      "area": "Tiên Cư Nguyên",
+      "coords": "(834, 130)",
+      "condition": "Đến (834, 130) đối thoại với NPC Triệu Yên và chọn 1 trong 3 phương án kết cục."
+    },
+    {
+      "name": "Ngàn Tay Khó Trộm tham khảo: Cẩm Nang Nghịch",
+      "area": "Tiên Cư Nguyên Thủy Hàn — Nhân",
+      "coords": "(897, 569)",
+      "condition": "Đến (897, 569) đối thoại với NPC Hạ Vạn Thủ (2 lựa chọn kết cục). Gian Tiên Cư Nguyên."
+    }
+  ]
+}

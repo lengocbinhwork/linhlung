@@ -1,0 +1,124 @@
+{
+  "map": "Liên Vân Trại",
+  "aliases": [
+    "liên vân trại",
+    "lien van trai",
+    "lvt"
+  ],
+  "quests": [
+    {
+      "name": "Tác Dụng Của Độc",
+      "area": "Liên Vân Trại",
+      "coords": "(1080, 1119)",
+      "condition": "Đến (1080, 1119) đối thoại Trình Mạt, giao Thuốc Giải Rượu rồi đối thoại tiếp (2 lựa chọn)."
+    },
+    {
+      "name": "Khó Lòng Phòng Bị",
+      "area": "Liên Vân Trại",
+      "coords": "(792, 855)",
+      "condition": "Đến (792, 855) đối thoại Đơn Lão Thái (2 lựa chọn), chờ tin đồn cập nhật rồi đối thoại tiếp."
+    },
+    {
+      "name": "Bí Ẩn Hồng Ban",
+      "area": "Liên Vân Trại (1271, 970)",
+      "coords": "(1216, 1477)",
+      "condition": "Nói chuyện Trương Hữu Trí trong nhà tắm (1271, 970) nhận manh mối, rồi đến (1216, 1477) đối thoại và đánh bại Bạch Độ."
+    },
+    {
+      "name": "Lòng Thu Chẳng Dứt",
+      "area": "Liên Vân Quá Khứ — Nhân Nghĩa Đường",
+      "coords": "(1313, 937)",
+      "condition": "Trong Hoa Chương Thu Dạ Hoài Quân (qua Người Kể Chuyện về Liên Vân Quá Khứ nếu đã xong Chương 7): vào (1313, 937) đưa di vật cho Cố Tích Triều."
+    },
+    {
+      "name": "Trọng Trách Khó Gánh",
+      "area": "Liên Vân Quá Khứ, (1136, 900)",
+      "coords": "(1255, 917), (1125, 895)",
+      "condition": "Ở bản đồ Liên Vân Quá Khứ: đi quanh Triển Bằng (1255, 917), gặp Lão Dược Quán (1136, 900), lấy Cao Dược trên rương (1125, 895) rồi gặp Trương Loạn Pháp."
+    },
+    {
+      "name": "Ưng Khám Trường Không",
+      "area": "Liên Vân Trại (1180, 953)",
+      "coords": "(1275, 955), (1049, 862)",
+      "condition": "Tiền đề: Xong Tình Ấm Liên Vân & Liên Vân Đổi Chủ. Kích hoạt tại (1180, 953), nhặt thư tại (1275, 955), rồi gặp Bạch Đại Nương tại (1049, 862) (2 kết cục)."
+    },
+    {
+      "name": "Sức Mạnh Nâng Đỉnh",
+      "area": "Liên Vân Quá Khứ",
+      "coords": "(1068, 538)",
+      "condition": "Ở bản đồ Liên Vân Quá Khứ: đến (1068, 538) đối thoại Sở Đại Thiên (3 lựa chọn kết cục)."
+    },
+    {
+      "name": "Tình Ấm Liên Vân",
+      "area": "Nhà tắm, Liên Vân, Trại",
+      "coords": "(1280, 945), (1256, 954), (1244, 933)",
+      "condition": "Đi quanh Bạch Đại Nương & Vương Vô Kỵ (1280, 945), lần lượt gặp Bạch Đại Nương, Vương Vô Kỵ, Tôn Dục (1256, 954), Phương Kích Kích (1244, 933) rồi quay lại."
+    },
+    {
+      "name": "Thoát Khỏi Hiểm Nguy",
+      "area": "Tụ Tài Đường, Liên Vân Trại",
+      "coords": "(1279, 1601), (1259, 1623)",
+      "condition": "Vào hang Tụ Tài Đường (1279, 1601) đối thoại Đinh Thiêm trong cũi (3 nhánh kết cục với Túi Tiền / Tang Ba)."
+    },
+    {
+      "name": "Lãng Tử Quay Đầu",
+      "area": "Liên Vân Trại (1225, 1524)",
+      "coords": "(1280, 1599)",
+      "condition": "Đối thoại Tư Nương (1225, 1524); nếu khuyên quay đầu thì vào Tụ Tài Đường (1280, 1599) gặp Đàm A Quế, rồi quay lại gặp Đàm Lão Thái."
+    },
+    {
+      "name": "Phấn Mặc Nhân Gian",
+      "area": "Liên Vân Trại",
+      "coords": "(1016, 1296)",
+      "condition": "Đến (1016, 1296) đối thoại Ngải Thiên (3 lựa chọn), chờ tin đồn cập nhật rồi đối thoại tiếp."
+    },
+    {
+      "name": "Thất Tiểu Hiệp Huyền Vũ Trấn",
+      "area": "Liên Vân Trại",
+      "coords": "(964, 1316)",
+      "condition": "Đến (964, 1316) đối thoại NPC A Vũ (2 lựa chọn kết cục)."
+    },
+    {
+      "name": "Trời Sinh Nhút Nhát",
+      "area": "Liên Vân Trại",
+      "coords": "(1057, 960)",
+      "condition": "Đến (1057, 960) đối thoại NPC Lâm Thanh Hòa và chọn phương án kết cục."
+    },
+    {
+      "name": "Khó Được Một Lần Say",
+      "area": "Liên Vân Trại",
+      "coords": "(623, 916)",
+      "condition": "Đến (623, 916) đối thoại Trịnh Đại Gia; xong nhận Ẩm Tử Ngọt Như Nước (dùng trong túi để mở thành tựu)."
+    },
+    {
+      "name": "Kẻ Vô Dụng",
+      "area": "Liên Vân Trại",
+      "coords": "(1149, 1146)",
+      "condition": "Đến (1149, 1146) đối thoại Lữ Vấn Đạo (4 lựa chọn), chờ tin đồn cập nhật rồi đối thoại tiếp."
+    },
+    {
+      "name": "Ưu Bệnh Tầm Nguyên",
+      "area": "Liên Vân Trại (1133, 900)",
+      "coords": "(1208, 901)",
+      "condition": "Gặp Trần Mãng (1133, 900) nhận Thang Dược, qua (1208, 901) đưa cho Lưu Kỳ xem (3 kết cục)."
+    },
+    {
+      "name": "Sói Tru Canh Ba",
+      "area": "Liên Vân Trại",
+      "coords": "(1255, 1179)",
+      "condition": "Đến (1255, 1179) đối thoại NPC Vương Kha và chọn kết cục."
+    },
+    {
+      "name": "Người Có Tên Cây Có Bóng",
+      "area": "Liên Vân Trại (718, 950)",
+      "coords": "(717, 969), (738, 958)",
+      "condition": "Đối thoại Chu Tráng Thực (718, 950) (4 lựa chọn), chờ tin đồn rồi gặp lại tại (717, 969) hoặc (738, 958)."
+    },
+    {
+      "name": "Nhớ Nhất Hương Vị Năm Xưa tham khảo: Cẩm Nang Nghịch",
+      "area": "Liên Vân Trại (778, 957) Thủy Hàn — Nhân",
+      "coords": "(754, 951), (1192, 1215)",
+      "condition": "Gặp Mai Thành Tường (778, 957), qua (754, 951) gặp Mã Chưởng Quỹ, hái 3 Nấm Bào Ngư tại (1192, 1215) rồi quay lại giao. Gian Liên Vân Trại."
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "map": "Bích Huyết Doanh",
+  "aliases": [
+    "bích huyết doanh",
+    "bich huyet doanh",
+    "bhd"
+  ],
+  "quests": [
+    {
+      "name": "Chuyện Cũ Thần Tuấn tham khảo: Cẩm Nang Nghịch",
+      "area": "Bích Huyết Doanh, Biện Kinh Thủy Hàn — Nhân",
+      "coords": "(105, 492), (763, 908)",
+      "condition": "Tiền đề: Xong Hiệp Du Liệp Liệp Thu Phong (Phương Thừa Ý). Đưa Cao Dược Ôn Thị cho Ngôn Tuấn (105, 492) nhận Thần Tuấn Đồ, giao cho Phương Thừa Ý tại Biện Kinh (763, 908). Gian Bích Huyết Doanh."
+    }
+  ]
+}
