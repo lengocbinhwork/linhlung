@@ -4,6 +4,11 @@ from __future__ import annotations
 import asyncio
 from typing import Any
 
+try:
+    import discord
+except ImportError:
+    discord = None
+
 
 def build_job_view_classes(ju: Any) -> dict[str, Any]:
     discord = ju.discord

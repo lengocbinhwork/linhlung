@@ -3,6 +3,13 @@ from __future__ import annotations
 
 from typing import Any
 
+try:
+    import discord
+    from discord import app_commands
+except ImportError:
+    discord = None
+    app_commands = None
+
 
 def _register_info_and_ai(cmd_mod: Any, tree: Any) -> None:
     discord = getattr(cmd_mod, 'discord')

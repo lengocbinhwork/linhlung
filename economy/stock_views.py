@@ -4,6 +4,11 @@ from __future__ import annotations
 import asyncio
 from typing import Any
 
+try:
+    import discord
+except ImportError:
+    discord = None
+
 
 def build_stock_view_classes(su: Any) -> dict[str, Any]:
     discord = su.discord

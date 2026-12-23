@@ -14,22 +14,25 @@ async def _run_bot_with_backoff(label: str, bot_factory, token: str, max_backoff
     _log = logging.getLogger("linhlung.main")
     delay = 5
     while True:
-        bot = bot_factory()
+        bot = None
         try:
+            bot = bot_factory()
             await bot.start(token)
             return
         except asyncio.CancelledError:
-            try:
-                await bot.close()
-            except Exception:
-                pass
+            if bot is not None:
+                try:
+                    await bot.close()
+                except Exception:
+                    pass
             raise
         except Exception as exc:
             _log.error("[MULTI-BOT] %s lỗi: %s — thử lại sau %ss", label, exc, delay)
-            try:
-                await bot.close()
-            except Exception:
-                pass
+            if bot is not None:
+                try:
+                    await bot.close()
+                except Exception:
+                    pass
             await asyncio.sleep(delay)
             delay = min(max_backoff, delay * 2)
 
