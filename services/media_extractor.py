@@ -656,7 +656,7 @@ def compute_dhash(raw_bytes: bytes, hash_size: int = 8) -> str | None:
         with Image.open(io.BytesIO(raw_bytes)) as im:
             im.seek(0)
             gray = im.convert("L").resize((hash_size + 1, hash_size), Image.Resampling.LANCZOS)
-            pixels = list(gray.getdata())
+            pixels = list(gray.get_flattened_data() if hasattr(gray, 'get_flattened_data') else gray.getdata())
         bits = 0
         row_w = hash_size + 1
         for r in range(hash_size):
@@ -721,7 +721,7 @@ def _looks_like_chat_screenshot(im) -> str | None:
     # Phân tích màu nền chủ đạo (kiểm tra UI Discord dark hoặc nền chat trắng phẳng lớn)
     if max(w, h) >= 500 and min(w, h) >= 320:
         thumb = im.convert("RGB").resize((96, 96))
-        pixels = list(thumb.getdata())
+        pixels = list(thumb.get_flattened_data() if hasattr(thumb, 'get_flattened_data') else thumb.getdata())
         total = len(pixels)
         if total > 0:
             discord_dark_px = 0

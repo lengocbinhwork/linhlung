@@ -564,24 +564,27 @@ def refund_stale_pending_bets(max_age_sec: float = 120.0) -> list[dict[str, Any]
                 rid = str(r["round_id"])
                 gtype = str(r["game_type"])
                 dname = str(r["display_name"] or uid)
-                if amt > 0 and str(r["currency"]) == "xu":
+                curr = str(r["currency"] or "").strip().lower()
+                if amt > 0 and curr in ("xu", "kct"):
+                    col = "balance" if curr == "xu" else "kct"
+                    curr_label = "Xu" if curr == "xu" else "KCT"
                     conn.execute(
-                        "INSERT OR IGNORE INTO economy_wallets (discord_id, display_name, balance, last_daily_date, streak, updated_at) "
-                        "VALUES (?, ?, 0, '', 0, ?)",
+                        "INSERT OR IGNORE INTO economy_wallets (discord_id, display_name, balance, kct, last_daily_date, streak, updated_at) "
+                        "VALUES (?, ?, 0, 0, '', 0, ?)",
                         (uid, dname, now_iso),
                     )
                     conn.execute(
-                        "UPDATE economy_wallets SET balance = balance + ?, updated_at = ? WHERE discord_id = ?",
+                        f"UPDATE economy_wallets SET {col} = {col} + ?, updated_at = ? WHERE discord_id = ?",
                         (amt, now_iso, uid),
                     )
-                    bal_row = conn.execute("SELECT balance FROM economy_wallets WHERE discord_id = ?", (uid,)).fetchone()
-                    bal_after = int(bal_row["balance"]) if bal_row else amt
+                    bal_row = conn.execute(f"SELECT {col} FROM economy_wallets WHERE discord_id = ?", (uid,)).fetchone()
+                    bal_after = int(bal_row[col]) if bal_row else amt
                     conn.execute(
                         "INSERT INTO game_transactions (discord_id, tx_type, amount, balance_after, note, created_at) "
                         "VALUES (?, 'refund', ?, ?, ?, ?)",
-                        (uid, amt, bal_after, f"Hoàn cược tự động phiên gián đoạn {gtype} ({rid})", now_iso),
+                        (uid, amt, bal_after, f"Hoàn cược tự động ({curr_label}) phiên gián đoạn {gtype} ({rid})", now_iso),
                     )
-                    refunded.append({"round_id": rid, "game_type": gtype, "discord_id": uid, "amount": amt})
+                    refunded.append({"round_id": rid, "game_type": gtype, "discord_id": uid, "amount": amt, "currency": curr})
                     conn.execute("DELETE FROM pending_bets WHERE id = ?", (int(r["id"]),))
                 else:
                     _log.warning(

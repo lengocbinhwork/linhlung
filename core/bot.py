@@ -591,7 +591,7 @@ def create_bot(char_key: str = "char_1", is_primary: bool = True, handle_command
         if is_sect_channel:
             await _handle_sect_message(message)
 
-        # Jessica & AYin CHỈ trò chuyện tại Tổ đội AI (1582430554186326076) và hóng chuyện im lặng tại Chat chung (1576380046506205194).
+        # Jessica & AYin CHỈ trò chuyện tại Tổ đội AI (AI_TEAM_CHANNEL_ID) và hóng chuyện im lặng tại Chat chung (WATCH_CHANNEL_ID).
         allowed_chat = (is_main_chat or is_ai_team_channel)
         if not allowed_chat:
             return
@@ -711,7 +711,7 @@ def create_bot(char_key: str = "char_1", is_primary: bool = True, handle_command
             # Âm thầm học kiến thức CÓ CHỌN LỌC trên Chat chung (không kích hoạt bởi emoji/sticker đơn thuần).
             if should_attempt_learning(learn_source_text):
                 _spawn_bot_task(learn_from_message_bg(sender, learn_source_text, roles_str))
-            # Chỉ hóng chuyện & học có chọn lọc ở Chat chung (1576380046506205194), KHÔNG gửi tin trả lời chen vào kênh này.
+            # Chỉ hóng chuyện & học có chọn lọc ở Chat chung (WATCH_CHANNEL_ID), KHÔNG gửi tin trả lời chen vào kênh này.
             return
 
         if media_ctx or should_attempt_learning(learn_source_text):

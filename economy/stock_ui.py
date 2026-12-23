@@ -7,6 +7,7 @@ stock_ui.py — Sàn Giao Dịch Chứng Khoán tương tác (`scp`, `scophieu`)
   • Nút Mua / Bán Cổ Phiếu mở Modal nhập số lượng, trừ/cộng thuế 10% nguyên tử trong SQLite.
 """
 from __future__ import annotations
+from decimal import Decimal, ROUND_HALF_UP
 
 import asyncio
 import datetime as _dt
@@ -675,7 +676,7 @@ def buy_stock_v2(discord_id: str, display_name: str, symbol_raw: str, qty: int) 
                 (uid, sym),
             ).fetchone()
             old_q = int(hrow["qty"]) if hrow else 0
-            old_avg = float(hrow["avg_cost"]) if hrow else 0.0
+            old_avg = Decimal(str(hrow["avg_cost"])) if hrow else Decimal("0")
 
             if old_q + n > max_own:
                 return False, f"⚠️ Giới hạn sở hữu `{sym}` tối đa **{max_own:,} cp** (5% tổng lưu hành). Bạn đang giữ **{old_q:,} cp**."
@@ -685,7 +686,7 @@ def buy_stock_v2(discord_id: str, display_name: str, symbol_raw: str, qty: int) 
 
             price = int(st["price"])
             gross = price * n
-            tax = int(round(gross * TRADE_TAX_RATE))
+            tax = int((Decimal(str(gross)) * Decimal(str(TRADE_TAX_RATE))).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
             total_cost = gross + tax
 
             cur = conn.execute(
@@ -698,7 +699,8 @@ def buy_stock_v2(discord_id: str, display_name: str, symbol_raw: str, qty: int) 
                 return False, f"⚠️ Cần **{total_cost:,} {ep.COIN_ICON} Xu** (gồm thuế 10% = {tax:,}) để mua {n:,} `{sym}` (hiện có {have:,})."
 
             new_q = old_q + n
-            new_avg = ((old_q * old_avg) + gross) / new_q
+            new_avg_dec = ((Decimal(old_q) * old_avg) + Decimal(gross)) / Decimal(new_q)
+            new_avg = float(new_avg_dec.quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP))
             conn.execute(
                 "INSERT INTO stock_holdings (discord_id, symbol, qty, avg_cost) VALUES (?, ?, ?, ?) "
                 "ON CONFLICT(discord_id, symbol) DO UPDATE SET qty = excluded.qty, avg_cost = excluded.avg_cost",
@@ -739,11 +741,11 @@ def sell_stock_v2(discord_id: str, display_name: str, symbol_raw: str, qty: int)
             if have_q < n:
                 return False, f"⚠️ Bạn chỉ đang giữ **{have_q:,} `{sym}`**, không đủ bán **{n:,}**."
 
-            avg_cost = float(hrow["avg_cost"])
+            avg_cost_dec = Decimal(str(hrow["avg_cost"]))
             gross = price * n
-            tax = int(round(gross * TRADE_TAX_RATE))
+            tax = int((Decimal(str(gross)) * Decimal(str(TRADE_TAX_RATE))).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
             net = gross - tax
-            pnl = int(round(net - (avg_cost * n)))
+            pnl = int((Decimal(net) - (avg_cost_dec * Decimal(n))).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
 
             new_q = have_q - n
             if new_q == 0:

@@ -15,12 +15,25 @@ import math
 import random
 import time
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal, ROUND_HALF_UP, ROUND_DOWN, InvalidOperation
 from typing import Any
 
 try:
     import discord
 except ImportError:  # pragma: no cover
     discord = None  # type: ignore[assignment]
+
+
+def _to_dec(val: Any) -> Decimal:
+    try:
+        d = Decimal(str(val if val is not None else "0"))
+        return d if d.is_finite() else Decimal("0")
+    except (InvalidOperation, ValueError, TypeError):
+        return Decimal("0")
+
+
+def _q2(val: Decimal) -> Decimal:
+    return val.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 import economy.economy_plus as ep
 from services.db_core import _DB_LOCK, _connect
@@ -309,8 +322,8 @@ def resign_job(uid: str, uname: str) -> tuple[bool, str]:
             pen = int(row["penalty_orbs"] or 0)
             joined = float(row["joined_ts"] or 0.0)
             early = joined > 0 and (now_t - joined) < c_days * 86400
-            raw_unpaid = float(row["unpaid_salary_orbs"] or 0.0)
-            paid_out = int(raw_unpaid) if (math.isfinite(raw_unpaid) and raw_unpaid >= 1.0) else 0
+            raw_unpaid_dec = _to_dec(row["unpaid_salary_orbs"])
+            paid_out = int(raw_unpaid_dec.to_integral_value(rounding=ROUND_DOWN)) if raw_unpaid_dec >= Decimal("1") else 0
             penalty_applied = pen if (early and pen > 0) else 0
 
             net_delta = paid_out - penalty_applied
@@ -710,21 +723,23 @@ def do_company_job(uid: str, uname: str, requested_cmd: str = "") -> tuple[bool,
             loot_pool = COMPANY_JOB_LOOT[code]
             picked = random.choices(loot_pool, weights=[x["w"] for x in loot_pool], k=1)[0]
             qty = random.randint(int(picked["min_q"]), int(picked["max_q"]))
-            unit_v = random.uniform(float(picked["u_min"]), float(picked["u_max"]))
-            orbs_val = round(qty * unit_v, 2)
+            unit_v = _to_dec(random.uniform(float(picked["u_min"]), float(picked["u_max"])))
+            orbs_val_dec = _q2(Decimal(qty) * unit_v)
+            orbs_val = float(orbs_val_dec)
 
             prev_wk = str(row["week_key"] or "")
-            prev_weekly = float(row["weekly_orbs"] or 0.0) if prev_wk == wk else 0.0
-            new_weekly = round(prev_weekly + orbs_val, 2)
-            new_total = round(float(row["total_orbs"] or 0.0) + orbs_val, 2)
-            new_prob = round(float(row["probation_orbs"] or 0.0) + orbs_val, 2)
+            prev_weekly_dec = _to_dec(row["weekly_orbs"]) if prev_wk == wk else Decimal("0")
+            new_weekly = float(_q2(prev_weekly_dec + orbs_val_dec))
+            new_total = float(_q2(_to_dec(row["total_orbs"]) + orbs_val_dec))
+            new_prob_dec = _q2(_to_dec(row["probation_orbs"]) + orbs_val_dec)
+            new_prob = float(new_prob_dec)
             status = str(row["status"] or "probation")
             sal_pct = int(info.get("salary_pct", 10))
-            sal_earned = 0.0
+            sal_earned_dec = Decimal("0")
             promoted = False
 
             if status == "probation":
-                if new_prob >= float(info["probation_orbs"]):
+                if new_prob_dec >= _to_dec(info["probation_orbs"]):
                     status = "active"
                     promoted = True
                     conn.execute(
@@ -732,10 +747,11 @@ def do_company_job(uid: str, uname: str, requested_cmd: str = "") -> tuple[bool,
                         (uid_s, code, orbs_val, "Hoàn thành thử việc → Chính thức!", now_t),
                     )
             else:
-                sal_earned = round(orbs_val * sal_pct / 100.0, 2)
+                sal_earned_dec = _q2(orbs_val_dec * Decimal(sal_pct) / Decimal("100"))
 
-            new_unpaid = round(float(row["unpaid_salary_orbs"] or 0.0) + sal_earned, 2)
-            new_tot_sal = round(float(row["total_salary_orbs"] or 0.0) + sal_earned, 2)
+            sal_earned = float(sal_earned_dec)
+            new_unpaid = float(_q2(_to_dec(row["unpaid_salary_orbs"]) + sal_earned_dec))
+            new_tot_sal = float(_q2(_to_dec(row["total_salary_orbs"]) + sal_earned_dec))
             new_shifts = int(row["shifts"] or 0) + 1
             conn.execute(
                 """
@@ -781,14 +797,15 @@ def withdraw_job_salary(uid: str, uname: str) -> tuple[bool, str]:
             row = conn.execute("SELECT * FROM user_jobs WHERE discord_id = ?", (uid_s,)).fetchone()
             if not row or not row["company"] or str(row["company"]) not in CORPORATIONS:
                 return False, "💼 Bạn hiện không làm việc tại công ty nào."
-            unpaid = float(row["unpaid_salary_orbs"] or 0.0)
-            if not math.isfinite(unpaid) or unpaid < 0.0:
-                unpaid = 0.0
+            unpaid_dec = _to_dec(row["unpaid_salary_orbs"])
+            if unpaid_dec < Decimal("0"):
+                unpaid_dec = Decimal("0")
                 conn.execute("UPDATE user_jobs SET unpaid_salary_orbs = 0.0, updated_at = ? WHERE discord_id = ?", (ep._now_iso(), uid_s))
-            payout = int(unpaid)
+            unpaid = float(unpaid_dec)
+            payout = int(unpaid_dec.to_integral_value(rounding=ROUND_DOWN))
             if payout <= 0:
                 return False, f"ℹ️ Lương chưa rút hiện tại là **{unpaid:.2f} {ep.ORBS_ICON} Orbs** (cần tối thiểu **1 Orbs** để rút)."
-            rem = round(unpaid - payout, 2)
+            rem = float(_q2(unpaid_dec - Decimal(payout)))
             code = str(row["company"])
             conn.execute("UPDATE user_jobs SET unpaid_salary_orbs = ?, updated_at = ? WHERE discord_id = ?", (rem, ep._now_iso(), uid_s))
             conn.execute("UPDATE economy_wallets SET orbs = orbs + ?, updated_at = ? WHERE discord_id = ?", (payout, ep._now_iso(), uid_s))

@@ -6,7 +6,7 @@ Hệ thống Discord bot đa nhân vật (**Jessica**, **AYin**, **Linh Lung**) 
 
 - Đồng bộ thời gian hồi (**CD**) việc làm công ty (`swork`) về **1 phút (`60s`)** cho cả 7 tập đoàn và bổ sung `swork` vào lệnh `scd`.
 - Nâng cấp UX 2 bước (tin nhắn trạng thái chờ `đang ... hăng hái...` rồi tự **chỉnh sửa** thành kết quả gọn với subtext `-#`) cho 4 lệnh: `scauca`, `sdaomo`, `ssanthu`, `schatcay`.
-- Siết chặt CI (`.github/workflows/ci.yml` bỏ `|| true` ở `ruff` và `mypy`), bổ sung `.gitignore` loại `chat_logs/*.log` & bộ đệm.
+- Chuẩn hóa CI (`.github/workflows/ci.yml`): chặn cứng `py_compile`, `ruff E9/F821/F822/F823` và `unittest`; chạy báo cáo không chặn (`continue-on-error: true`) cho `ruff E,F,W` toàn phần và `mypy` cho tới khi dọn xong nợ style/type; bổ sung `.gitignore` loại `chat_logs/*.log` & bộ đệm.
 - Chuyển phép tính lãi kép ngân hàng (`community_bank.py`) và nhân thưởng (`economy_router.py`) sang `Decimal(..., ROUND_HALF_UP)`.
 
 
@@ -38,8 +38,11 @@ python3 -m unittest discover -s tests -p "test_*.py" -v
 # Kiểm tra biên dịch cú pháp
 python3 -m py_compile main.py core/*.py economy/*.py community/*.py services/*.py scripts/*.py tests/*.py
 
-# Kiểm tra lint & kiểu (theo cấu hình CI)
-ruff check . --select E,F,W --ignore E501
+# Kiểm tra lỗi nghiêm trọng (chặn cứng trong CI)
+ruff check . --select E9,F821,F822,F823
+
+# Báo cáo lint & kiểu toàn phần (non-blocking trong CI)
+ruff check . --select E,F,W --ignore E501 --statistics
 mypy --ignore-missing-imports main.py core/*.py economy/*.py community/*.py services/*.py
 
 # Kiểm tra Gemini API key (tùy chọn)

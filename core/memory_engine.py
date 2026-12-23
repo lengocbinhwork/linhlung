@@ -223,7 +223,41 @@ def has_specific_knowledge_match(query_text: str, stopwords: set[str] | None = N
 
 
 def export_knowledge_snapshot(filepath: str = KNOWLEDGE_SNAPSHOT_FILE) -> str:
-    items = list_knowledge(limit=MAX_KNOWLEDGE_ITEMS)
+    import logging
+    _snap_log = logging.getLogger("linhlung.memory_engine")
+    new_items = list_knowledge(limit=MAX_KNOWLEDGE_ITEMS)
+    existing_items: list[dict[str, Any]] = []
+    if os.path.exists(filepath):
+        try:
+            with open(filepath, "r", encoding="utf-8") as f:
+                loaded = json.load(f)
+            if isinstance(loaded, list):
+                existing_items = [x for x in loaded if isinstance(x, dict)]
+        except Exception as exc:
+            _snap_log.warning("[SNAPSHOT] Không đọc được snapshot cũ %s: %s", filepath, exc)
+
+    def _entry_key(item: dict[str, Any]) -> tuple[str, str]:
+        return (
+            str(item.get("category") or "").strip().lower(),
+            str(item.get("subject") or "").strip().lower(),
+        )
+
+    old_count = len(existing_items)
+    new_count = len(new_items)
+    if old_count > 0 and new_count < old_count * 0.8:
+        _snap_log.warning(
+            "[SNAPSHOT] CẢNH BÁO: số bản ghi DB giảm >20%% (%d -> %d). Đã giữ lại dữ liệu cũ theo cơ chế merge (category, subject).",
+            old_count,
+            new_count,
+        )
+        merged_map: dict[tuple[str, str], dict[str, Any]] = {}
+        for item in existing_items:
+            merged_map[_entry_key(item)] = item
+        for item in new_items:
+            merged_map[_entry_key(item)] = item
+        items = list(merged_map.values())
+    else:
+        items = new_items
     os.makedirs(os.path.dirname(os.path.abspath(filepath)), exist_ok=True)
     tmp_path = f"{filepath}.tmp"
     with open(tmp_path, "w", encoding="utf-8") as f:

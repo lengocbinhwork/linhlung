@@ -66,7 +66,7 @@ class TestV7AuditPatches(unittest.TestCase):
             test_db = os.path.join(tmp, "v7_non_xu.db")
             with patch.object(db_core, "DB_PATH", test_db):
                 db_core.init_db()
-                db_core.record_pending_bet("r_kct", "custom", "u_kct", 5, "Alice", currency="kct")
+                db_core.record_pending_bet("r_kct", "custom", "u_kct", 5, "Alice", currency="gem")
                 conn = sqlite3.connect(test_db)
                 try:
                     conn.execute("UPDATE pending_bets SET created_ts = ?", (time.time() - 300.0,))

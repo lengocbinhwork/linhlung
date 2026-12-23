@@ -389,7 +389,7 @@ async def _handle_gossip_message(message):
         return
     sender = getattr(message.author, "display_name", None) or message.author.name
     roles_str = format_member_roles_str(get_member_roles(message.author))
-    # Chỉ hóng chuyện ở kênh 1576380046506205194 (WATCH_CHANNEL_ID), không ghi từ Giải trí đường.
+    # Chỉ hóng chuyện ở kênh Chat chung (WATCH_CHANNEL_ID), không ghi từ Giải trí đường.
     if should_attempt_learning(content):
         _spawn_ch_task(learn_from_message_bg(sender, content, roles_str))
 
