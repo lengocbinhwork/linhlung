@@ -16,7 +16,7 @@ class TestV61V8AuditFixes(unittest.TestCase):
         repo_root = Path(__file__).resolve().parent.parent
         self.assertEqual(Path(config.BASE_DIR).resolve(), repo_root)
         # config.py must load .env from repo root, not core/.env
-        cfg_src = Path(config.__file__).read_text(encoding="utf-8")
+        cfg_src = (repo_root / "shared" / "config.py").read_text(encoding="utf-8")
         self.assertIn(
             'os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env")',
             cfg_src,
@@ -28,7 +28,7 @@ class TestV61V8AuditFixes(unittest.TestCase):
             bot_src,
         )
         # logger_setup.py must resolve chat_logs/ from repo root, not core/chat_logs
-        log_src = Path(logger_setup.__file__).read_text(encoding="utf-8")
+        log_src = (repo_root / "shared" / "logger_setup.py").read_text(encoding="utf-8")
         self.assertIn(
             'os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "chat_logs")',
             log_src,

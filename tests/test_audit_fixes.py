@@ -84,7 +84,7 @@ class TestAuditFixes(unittest.TestCase):
         self.assertEqual(mock_tlog.call_count, 1)
 
     def test_hof_activity_routed_to_command_bot_only_when_enabled(self):
-        bot_src = (ROOT / "core/bot.py").read_text(encoding="utf-8")
+        bot_src = (ROOT / "core/bot.py").read_text(encoding="utf-8") + "\n" + (ROOT / "core/bot_message_service.py").read_text(encoding="utf-8")
         # Jessica (create_bot) must guard process_hall_of_fame_activity behind handle_commands
         self.assertIn("if handle_commands and is_main_chat:", bot_src)
         # Command bot (Linh Lung) runs process_hall_of_fame_activity unconditionally on is_main_chat

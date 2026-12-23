@@ -1,5 +1,5 @@
 import json
-from core.logger_setup import get_logger
+from shared.logger_setup import get_logger
 _log = get_logger("utils")
 
 import os
@@ -13,7 +13,7 @@ try:
 except ImportError:
     discord = None
 
-from core.config import (
+from shared.config import (
     ADMIN_USER_IDS,
     LOG_DIR,
     SYNC_ADMIN_ROLE_KEYWORDS,
@@ -576,7 +576,7 @@ def normalize_spoken_coordinates(text: str) -> str:
     )
     return s
 def detect_emotion_from_text(text: str, char_key: str = "") -> str:
-    from core.config import get_emotion_media_data
+    from shared.config import get_emotion_media_data
     low = (text or "").strip().lower()
     if not low:
         return "tease" if char_key == "char_1" else ("angry" if char_key == "char_2" else "greet")

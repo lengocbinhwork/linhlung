@@ -26,7 +26,7 @@ import community.game_ui as game_ui
 class TestGameRebuild(unittest.TestCase):
     def test_schema_version_8(self):
         st = db_core.get_pragma_status()
-        self.assertEqual(int(st["user_version"]), 12)
+        self.assertEqual(int(st["user_version"]), 14)
 
     def test_taixiu_payout_multipliers(self):
         self.assertEqual(cf.calc_taixiu_payout("tai", 100, 11), 200)

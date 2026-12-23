@@ -31,7 +31,7 @@ class TestMemberGossipAndAuditFixes(unittest.TestCase):
         self.assertIn("idx_member_profiles_discord_id", idx_names)
 
     def test_on_member_update_arg_order_not_swapped(self):
-        bot_src = (ROOT / "core/bot.py").read_text(encoding="utf-8")
+        bot_src = (ROOT / "core/bot.py").read_text(encoding="utf-8") + "\n" + (ROOT / "core/bot_message_service.py").read_text(encoding="utf-8")
         self.assertIn(
             "upsert_member_profile, dname, str(after.id), roles_str",
             bot_src,
@@ -65,7 +65,7 @@ class TestMemberGossipAndAuditFixes(unittest.TestCase):
         self.assertIn("Phái: Tố Vấn", ctx)
 
     def test_reaction_and_gossip_channel_locks_in_source(self):
-        bot_src = (ROOT / "core/bot.py").read_text(encoding="utf-8")
+        bot_src = (ROOT / "core/bot.py").read_text(encoding="utf-8") + "\n" + (ROOT / "core/bot_message_service.py").read_text(encoding="utf-8")
         ch_src = (ROOT / "services/channel_handlers.py").read_text(encoding="utf-8")
         sch_src = (ROOT / "services/schedulers.py").read_text(encoding="utf-8")
 
@@ -76,7 +76,7 @@ class TestMemberGossipAndAuditFixes(unittest.TestCase):
         self.assertIn("if (WATCH_CHANNEL_ID and random.random() < 0.70)", sch_src)
 
     def test_gossip_channel_name_numeric_guard(self):
-        cfg_src = (ROOT / "core/config.py").read_text(encoding="utf-8")
+        cfg_src = (ROOT / "shared/config.py").read_text(encoding="utf-8")
         self.assertIn("if GOSSIP_CHANNEL_NAME.isdigit():", cfg_src)
 
 
@@ -86,7 +86,7 @@ if __name__ == "__main__":
 
 class TestSelectiveSilentLearningAndAudit(unittest.TestCase):
     def test_chat_chung_selective_learning_before_return(self):
-        with open("core/bot.py", encoding="utf-8") as f:
+        with open("core/bot_message_service.py", encoding="utf-8") as f:
             src = f.read()
         idx_main = src.index("if is_main_chat:")
         block = src[idx_main:src.index("return", idx_main) + 6]

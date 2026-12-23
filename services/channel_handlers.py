@@ -1,4 +1,4 @@
-from core.logger_setup import get_logger
+from shared.logger_setup import get_logger
 _log = get_logger("channel_handlers")
 
 import asyncio
@@ -20,7 +20,7 @@ try:
 except ImportError:
     discord = None
 
-from core.config import (
+from shared.config import (
     ADMIN_LEADER_ROLE_IDS,
     CUSTOM_MEDIA_DIR,
     EMOTION_MEDIA_FILE,
@@ -42,9 +42,7 @@ from services.media_extractor import (
     fetch_gif_bytes_from_url,
     normalize_media_url,
 )
-from core.memory_engine import (
-    upsert_member_ingame,
-)
+from shared.runtime_hooks import upsert_member_ingame
 from services.web_research import (
     learn_from_message_bg,
     should_attempt_learning,
@@ -477,7 +475,7 @@ def detect_sect_in_text(text: str) -> str:
 
 async def _handle_welcome_member(member, bot=None) -> bool:
     """Chào đón thành viên mới tại kênh Chào mừng và hướng dẫn lộ trình nhập môn."""
-    from core.config import (
+    from shared.config import (
         WELCOME_CHANNEL_ID,
         RULES_CHANNEL_ID,
         REGISTER_CHANNEL_ID,
@@ -505,7 +503,7 @@ async def _handle_welcome_member(member, bot=None) -> bool:
 
 async def _handle_sect_message(message) -> str:
     """Ghi nhận môn phái thành viên tại kênh Lưu phái đường vào SQLite."""
-    from core.memory_engine import upsert_member_profile
+    from shared.runtime_hooks import upsert_member_profile
     content = (message.content or "").strip()
     sender = getattr(message.author, "display_name", None) or message.author.name
     roles_str = format_member_roles_str(get_member_roles(message.author))
@@ -526,7 +524,7 @@ async def _handle_sect_message(message) -> str:
 
 async def _handle_rules_or_announcement(message, channel_kind: str = "announcement") -> bool:
     """Tự động ghim nội quy/thông báo chính thức vào SQLite (pinned=1), giữ yên lặng trên kênh."""
-    from core.memory_engine import upsert_knowledge_item
+    from shared.runtime_hooks import upsert_knowledge_item
     from services.utils import has_admin_sync_permission
     content = (message.content or "").strip()
     if len(content) < 12 or not has_admin_sync_permission(message.author):

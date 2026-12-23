@@ -10,7 +10,7 @@ Quy ước lệnh tiền tố: CHỈ dùng `s`/`S`, KHÔNG dùng dấu gạch d�
 """
 from __future__ import annotations
 
-from core.logger_setup import get_logger
+from shared.logger_setup import get_logger
 _log = get_logger("game_panels")
 
 
@@ -43,12 +43,8 @@ GAME_LIMITS: dict[str, dict[str, Any]] = {
     "caothap": {"title": "CAO THẤP", "emoji": "🃏", "min_bet": 1, "max_bet": 1_000, "presets": [50, 100, 250, 500, 1_000]},
 }
 
-TRAFFIC_LIGHTS: dict[str, dict[str, Any]] = {
-    "xanh": {"label": "Xanh", "emoji": "🟢", "mult": 1.9, "weight": 50, "pct": "50%"},
-    "vang": {"label": "Vàng", "emoji": "🟡", "mult": 3.2, "weight": 30, "pct": "30%"},
-    "do": {"label": "Đỏ", "emoji": "🔴", "mult": 6.5, "weight": 15, "pct": "15%"},
-    "no": {"label": "NỔ", "emoji": "⚡", "mult": 15.0, "weight": 5, "pct": "5%"},
-}
+from shared.game_constants import TRAFFIC_LIGHTS, _roll_traffic_light  # noqa: F401
+from shared.runtime_hooks import register_panel_command_handler
 
 CARD_RANKS: list[tuple[int, str]] = [
     (1, "A"), (2, "2"), (3, "3"), (4, "4"), (5, "5"), (6, "6"), (7, "7"),
@@ -81,12 +77,6 @@ def _fmt_short(val: int) -> str:
     if val >= 1_000 and val % 1_000 == 0:
         return f"{val // 1_000}k"
     return str(val)
-
-
-def _roll_traffic_light() -> str:
-    keys = list(TRAFFIC_LIGHTS.keys())
-    weights = [TRAFFIC_LIGHTS[k]["weight"] for k in keys]
-    return random.choices(keys, weights=weights, k=1)[0]
 
 
 def _draw_card(exclude_val: int | None = None) -> tuple[int, str]:
@@ -642,3 +632,6 @@ async def handle_panel_command(message, cmd: str, args: list[str]) -> bool:
         await _launch_panel(message.channel, "caothap")
         return True
     return False
+
+
+register_panel_command_handler(handle_panel_command)

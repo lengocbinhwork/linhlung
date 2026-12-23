@@ -1,4 +1,4 @@
-from core.logger_setup import get_logger
+from shared.logger_setup import get_logger
 _log = get_logger("discord_sender")
 
 import asyncio
@@ -17,7 +17,7 @@ try:
 except ImportError:
     discord = None
 
-from core.config import (
+from shared.config import (
     BOT_LOG_CHANNEL_ID,
     CUSTOM_MEDIA_DIR,
     AI_TEAM_CHANNEL_ID,

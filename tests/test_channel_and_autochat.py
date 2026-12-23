@@ -81,7 +81,7 @@ class TestChannelMapAndHandlers(unittest.TestCase):
 
 
     def test_legacy_watch_channel_guard_source(self):
-        cfg_src = (ROOT / "core/config.py").read_text(encoding="utf-8")
+        cfg_src = (ROOT / "shared/config.py").read_text(encoding="utf-8")
         self.assertIn("1579488564004130977", cfg_src)
         self.assertIn("WATCH_CHANNEL_ID = 1576380046506205194", cfg_src)
 

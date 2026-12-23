@@ -1,5 +1,5 @@
 """community_core.py — Ví xu, kho đồ, bộ sưu tập, câu cá, đào mỏ & cửa hàng (tách từ community_features.py)."""
-from core.logger_setup import get_logger
+from shared.logger_setup import get_logger
 _log = get_logger("community_features")
 
 import asyncio
@@ -16,7 +16,7 @@ try:
 except ImportError:
     discord = None
 
-from core.config import (
+from shared.config import (
     HALL_OF_FAME_CHANNEL_ID,
     SECT_CHANNEL_ID,
     get_activity_roles_config,
@@ -24,7 +24,6 @@ from core.config import (
     get_shop_items_config,
 )
 from services.db_core import _DB_LOCK, _connect
-from core.memory_engine import upsert_member_profile
 from services.utils import format_member_roles_str, get_member_roles
 
 _VN_TZ = timezone(timedelta(hours=7))

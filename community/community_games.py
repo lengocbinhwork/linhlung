@@ -1,5 +1,5 @@
 """community_games.py — Mini-game mở rộng, BXH, nhiệm vụ ngày & hồ sơ (tách từ community_features.py)."""
-from core.logger_setup import get_logger
+from shared.logger_setup import get_logger
 _log = get_logger("community_games")
 
 import json
@@ -9,7 +9,7 @@ import time
 from datetime import datetime
 from typing import Any
 
-from core.config import get_shop_items_config
+from shared.config import get_shop_items_config
 from services.db_core import _DB_LOCK, _connect
 from community.community_activity import _resolve_tier_for_level, get_user_activity
 from economy.community_bank import get_bank_status

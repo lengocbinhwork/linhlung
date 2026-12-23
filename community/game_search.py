@@ -1,7 +1,7 @@
 import re
 import unicodedata
 
-from core.config import get_ky_ngo_data, get_nhan_gian_data
+from shared.config import get_ky_ngo_data, get_nhan_gian_data
 
 _UNINDEXED_MAPS = ("dong cuc hai",)
 _GENERIC_OTHER_CATS = ("hong tran", "noi cong", "tuyet ky", "thanh tuu", "cam nang")

@@ -4,6 +4,7 @@ _log = get_logger("ai_engine")
 import asyncio
 import re
 import threading
+from typing import Any
 import time
 
 try:
@@ -60,6 +61,18 @@ from services.web_research import (
     learn_from_message_bg,
     should_attempt_learning,
     state_lock,
+)
+from services.ai_quota_store import (
+    build_reply_cache_key,
+    check_channel_token_budget,
+    estimate_tokens,
+    get_cached_reply,
+    get_cooling_key_count,
+    get_key_cooldown_until,
+    get_key_fingerprint,
+    record_channel_token_usage,
+    set_cached_reply,
+    set_key_cooldown,
 )
 
 last_reply_time = {"char_1": 0.0, "char_2": 0.0}
@@ -133,15 +146,15 @@ def _inject_coherence_prompt(payload, is_guide: bool = False):
     return payload
 
 
-def generate_reply_sync(
+def _prepare_reply_context(
     char_key: str,
     instruction: str,
-    is_guide: bool = False,
-    archive_context: str = "",
-    knowledge_context: str = "",
-    media_context: str = "",
-    image_attachments: list[dict] | None = None,
-) -> str:
+    is_guide: bool,
+    archive_context: str,
+    knowledge_context: str,
+    media_context: str,
+    image_attachments: list[dict] | None,
+):
     if types is None:
         raise RuntimeError("Thiếu thư viện google-genai.")
     chars = get_characters_config()["characters"]
@@ -181,20 +194,204 @@ def generate_reply_sync(
 
     gen_params = build_generation_params(char, is_guide, archive_context, media_context, instruction)
     budget = int(gen_params.get("thinking_budget", 0) or 0)
+    return char, pool_entries, recent_hist, prompt, contents_payload, gen_params, budget
+
+
+def _select_active_pool_entries(pool_entries: list) -> list[tuple[int, int, Any, str]]:
     global _API_RR_CURSOR
+    now_epoch = time.time()
     now_mono = time.monotonic()
-    # Xoay vòng round-robin và ưu tiên key không đang cooldown (an toàn đa luồng)
     n_pool = len(pool_entries)
     with _API_POOL_LOCK:
         start_idx = _API_RR_CURSOR % n_pool
         _API_RR_CURSOR = (_API_RR_CURSOR + 1) % n_pool
         rotated = pool_entries[start_idx:] + pool_entries[:start_idx]
-        active_entries = [e for e in rotated if _API_KEY_COOLDOWN_UNTIL.get(id(e[2]), 0.0) <= now_mono]
-        if not active_entries:
-            active_entries = sorted(rotated, key=lambda e: _API_KEY_COOLDOWN_UNTIL.get(id(e[2]), 0.0))
+        tagged = [(idx, tot, cli, get_key_fingerprint(cli, idx)) for idx, tot, cli in rotated]
+        active = []
+        cooling_scores = []
+        for item in tagged:
+            _, _, cli, fp = item
+            ram_until = _API_KEY_COOLDOWN_UNTIL.get(id(cli), 0.0)
+            db_until = get_key_cooldown_until(fp)
+            is_cooling = (ram_until > now_mono) or (db_until > now_epoch)
+            if not is_cooling:
+                active.append(item)
+            else:
+                cooling_scores.append((max(db_until - now_epoch, ram_until - now_mono), item))
+        if not active:
+            cooling_scores.sort(key=lambda pair: pair[0])
+            active = [pair[1] for pair in cooling_scores]
+    return active
+
+
+def _postprocess_model_output(
+    char_key: str,
+    raw_out: str,
+    recent_hist: str,
+    knowledge_context: str,
+    archive_context: str,
+    media_context: str,
+    is_guide: bool,
+) -> str:
+    mood, thought, public_reply = parse_thought_and_reply(raw_out)
+    if thought:
+        record_character_thought(char_key, thought, mood)
+    cleaned = clean_reply_text(public_reply)
+    if not cleaned:
+        return ""
+    out_txt = normalize_spoken_coordinates(strip_rp_action_markup(clean_awkward_words(cleaned)))
+    out_txt = sanitize_hallucinated_coordinates(
+        out_txt,
+        knowledge_context=knowledge_context,
+        archive_context=archive_context,
+        media_context=media_context,
+        is_guide=is_guide,
+    )
+    out_txt = strip_repetitive_openers(out_txt, recent_history_text=recent_hist)
+    if char_key == "char_2":
+        out_txt = clean_ayin_style(out_txt, recent_history_text=recent_hist)
+    return out_txt
+
+
+def _handle_gemini_error(err: Exception, char_name: str, gemini_client: Any, key_fp: str, prompt_len: int) -> bool:
+    """Xử lý lỗi gọi Gemini. Trả True nếu nên chuyển ngay sang API key kế tiếp."""
+    err_low = str(err).lower()
+    if "401" in err_low or "403" in err_low or "api_key_invalid" in err_low or "invalid api key" in err_low:
+        with _API_POOL_LOCK:
+            _API_KEY_COOLDOWN_UNTIL[id(gemini_client)] = time.monotonic() + _API_AUTH_COOLDOWN_SEC
+        set_key_cooldown(key_fp, _API_AUTH_COOLDOWN_SEC, reason="401/403")
+        record_api_usage("reply", ok=False, err_auth=True, input_chars=prompt_len)
+        return True
+    if "429" in err_low or "resource_exhausted" in err_low or "quota" in err_low:
+        with _API_POOL_LOCK:
+            _API_KEY_COOLDOWN_UNTIL[id(gemini_client)] = time.monotonic() + _API_COOLDOWN_SEC
+        set_key_cooldown(key_fp, _API_COOLDOWN_SEC, reason="429")
+        record_api_usage("reply", ok=False, err_429=True, input_chars=prompt_len)
+        return True
+    if "invalid_argument" in err_low or "unable to process input image" in err_low or re.search(r"\b400\b", err_low):
+        raise RuntimeError(f"Lỗi 400 INVALID_ARGUMENT từ dữ liệu đầu vào cho {char_name}: {err}") from err
+    return False
+
+
+async def generate_reply_async(
+    char_key: str,
+    instruction: str,
+    is_guide: bool = False,
+    archive_context: str = "",
+    knowledge_context: str = "",
+    media_context: str = "",
+    image_attachments: list[dict] | None = None,
+    target_channel_id: int | str | None = None,
+) -> str:
+    """Tạo phản hồi bất đồng bộ bằng native client.aio (có cache ngắn, cooldown SQLite và giới hạn token/ngày theo kênh)."""
+    allowed, used_tok, lim_tok = check_channel_token_budget(target_channel_id)
+    if not allowed:
+        raise RuntimeError(f"Kênh {target_channel_id} đã đạt giới hạn token/ngày ({used_tok}/{lim_tok}).")
+
+    cache_key = ""
+    if not image_attachments:
+        cache_key = build_reply_cache_key(char_key, instruction, is_guide, knowledge_context, archive_context, media_context)
+        cached = get_cached_reply(cache_key)
+        if cached:
+            return cached
+
+    char, pool_entries, recent_hist, prompt, contents_payload, gen_params, budget = _prepare_reply_context(
+        char_key, instruction, is_guide, archive_context, knowledge_context, media_context, image_attachments
+    )
+    active_entries = _select_active_pool_entries(pool_entries)
 
     last_err = None
-    for _k_idx, _k_tot, gemini_client in active_entries:
+    for _k_idx, _k_tot, gemini_client, key_fp in active_entries:
+        if gemini_client is None:
+            continue
+        aio_models = getattr(getattr(gemini_client, "aio", None), "models", None)
+        for model_name in FALLBACK_MODELS:
+            try:
+                cfg_kwargs = {
+                    "system_instruction": char["prompt"],
+                    "temperature": gen_params["temperature"],
+                    "max_output_tokens": gen_params["max_output_tokens"],
+                }
+                if budget > 0 and hasattr(types, "ThinkingConfig"):
+                    cfg_kwargs["thinking_config"] = types.ThinkingConfig(thinking_budget=budget)
+                try:
+                    if aio_models is not None and hasattr(aio_models, "generate_content"):
+                        resp = await aio_models.generate_content(
+                            model=model_name,
+                            contents=contents_payload,
+                            config=types.GenerateContentConfig(**cfg_kwargs),
+                        )
+                    else:
+                        resp = await asyncio.to_thread(
+                            gemini_client.models.generate_content,
+                            model=model_name,
+                            contents=contents_payload,
+                            config=types.GenerateContentConfig(**cfg_kwargs),
+                        )
+                except Exception as te:
+                    if "thinking_config" in cfg_kwargs:
+                        cfg_kwargs.pop("thinking_config", None)
+                        if aio_models is not None and hasattr(aio_models, "generate_content"):
+                            resp = await aio_models.generate_content(
+                                model=model_name,
+                                contents=contents_payload,
+                                config=types.GenerateContentConfig(**cfg_kwargs),
+                            )
+                        else:
+                            resp = await asyncio.to_thread(
+                                gemini_client.models.generate_content,
+                                model=model_name,
+                                contents=contents_payload,
+                                config=types.GenerateContentConfig(**cfg_kwargs),
+                            )
+                    else:
+                        raise te
+                raw_out = getattr(resp, "text", None) or ""
+                out_txt = _postprocess_model_output(
+                    char_key, raw_out, recent_hist, knowledge_context, archive_context, media_context, is_guide
+                )
+                if out_txt:
+                    record_api_usage("reply", ok=True, input_chars=len(prompt or ""), output_chars=len(out_txt))
+                    record_channel_token_usage(target_channel_id, estimate_tokens(prompt) + estimate_tokens(out_txt))
+                    if cache_key:
+                        set_cached_reply(cache_key, char_key, out_txt)
+                    return out_txt
+            except Exception as e:
+                last_err = e
+                if _handle_gemini_error(e, char["name"], gemini_client, key_fp, len(prompt or "")):
+                    break
+                continue
+    raise RuntimeError(f"Tất cả model thất bại cho {char['name']}: {last_err}")
+
+
+def generate_reply_sync(
+    char_key: str,
+    instruction: str,
+    is_guide: bool = False,
+    archive_context: str = "",
+    knowledge_context: str = "",
+    media_context: str = "",
+    image_attachments: list[dict] | None = None,
+    target_channel_id: int | str | None = None,
+) -> str:
+    allowed, used_tok, lim_tok = check_channel_token_budget(target_channel_id)
+    if not allowed:
+        raise RuntimeError(f"Kênh {target_channel_id} đã đạt giới hạn token/ngày ({used_tok}/{lim_tok}).")
+
+    cache_key = ""
+    if not image_attachments:
+        cache_key = build_reply_cache_key(char_key, instruction, is_guide, knowledge_context, archive_context, media_context)
+        cached = get_cached_reply(cache_key)
+        if cached:
+            return cached
+
+    char, pool_entries, recent_hist, prompt, contents_payload, gen_params, budget = _prepare_reply_context(
+        char_key, instruction, is_guide, archive_context, knowledge_context, media_context, image_attachments
+    )
+    active_entries = _select_active_pool_entries(pool_entries)
+
+    last_err = None
+    for _k_idx, _k_tot, gemini_client, key_fp in active_entries:
         if gemini_client is None:
             continue
         for model_name in FALLBACK_MODELS:
@@ -223,36 +420,21 @@ def generate_reply_sync(
                     else:
                         raise te
                 raw_out = getattr(resp, "text", None) or ""
-                mood, thought, public_reply = parse_thought_and_reply(raw_out)
-                if thought:
-                    record_character_thought(char_key, thought, mood)
-                cleaned = clean_reply_text(public_reply)
-                if cleaned:
-                    out_txt = normalize_spoken_coordinates(strip_rp_action_markup(clean_awkward_words(cleaned)))
-                    out_txt = sanitize_hallucinated_coordinates(out_txt, knowledge_context=knowledge_context, archive_context=archive_context, media_context=media_context, is_guide=is_guide)
-                    out_txt = strip_repetitive_openers(out_txt, recent_history_text=recent_hist)
-                    if char_key == "char_2":
-                        out_txt = clean_ayin_style(out_txt, recent_history_text=recent_hist)
+                out_txt = _postprocess_model_output(
+                    char_key, raw_out, recent_hist, knowledge_context, archive_context, media_context, is_guide
+                )
+                if out_txt:
                     record_api_usage("reply", ok=True, input_chars=len(prompt or ""), output_chars=len(out_txt))
+                    record_channel_token_usage(target_channel_id, estimate_tokens(prompt) + estimate_tokens(out_txt))
+                    if cache_key:
+                        set_cached_reply(cache_key, char_key, out_txt)
                     return out_txt
             except Exception as e:
                 last_err = e
-                err_low = str(e).lower()
-                if "401" in err_low or "403" in err_low or "api_key_invalid" in err_low or "invalid api key" in err_low:
-                    with _API_POOL_LOCK:
-                        _API_KEY_COOLDOWN_UNTIL[id(gemini_client)] = time.monotonic() + _API_AUTH_COOLDOWN_SEC
-                    record_api_usage("reply", ok=False, err_auth=True, input_chars=len(prompt or ""))
+                if _handle_gemini_error(e, char["name"], gemini_client, key_fp, len(prompt or "")):
                     break
-                if "429" in err_low or "resource_exhausted" in err_low or "quota" in err_low:
-                    with _API_POOL_LOCK:
-                        _API_KEY_COOLDOWN_UNTIL[id(gemini_client)] = time.monotonic() + _API_COOLDOWN_SEC
-                    record_api_usage("reply", ok=False, err_429=True, input_chars=len(prompt or ""))
-                    break  # Chuyển ngay sang API key kế tiếp thay vì thử tiếp model trên key bị 429
-                if "invalid_argument" in err_low or "unable to process input image" in err_low or re.search(r"\b400\b", err_low):
-                    raise RuntimeError(f"Lỗi 400 INVALID_ARGUMENT từ dữ liệu đầu vào cho {char['name']}: {e}") from e
                 continue
     raise RuntimeError(f"Tất cả model thất bại cho {char['name']}: {last_err}")
-
 
 
 async def speak_as(
@@ -270,8 +452,7 @@ async def speak_as(
     chars = get_characters_config()["characters"]
     char = chars[char_key]
     try:
-        reply = await asyncio.to_thread(
-            generate_reply_sync,
+        reply = await generate_reply_async(
             char_key,
             instruction,
             is_guide,
@@ -279,6 +460,7 @@ async def speak_as(
             knowledge_context,
             media_context,
             image_attachments,
+            target_channel_id=target_channel_id,
         )
     except Exception as e:
         _log.info("%s", f"[AI] Lỗi tạo câu cho {char['name']}: {e}")
@@ -299,8 +481,20 @@ async def speak_as(
 
 
 def get_api_key_health(total_keys: int = 0) -> dict[str, int]:
-    """Trả về số key đang tạm nghỉ (cooldown) theo trạng thái bộ nhớ."""
+    """Trả về số key đang tạm nghỉ (cooldown) theo trạng thái SQLite (ưu tiên) và RAM."""
     now_mono = time.monotonic()
-    cooling = sum(1 for ts in _API_KEY_COOLDOWN_UNTIL.values() if ts > now_mono)
+    ram_cooling = sum(1 for ts in _API_KEY_COOLDOWN_UNTIL.values() if ts > now_mono)
+    db_cooling = get_cooling_key_count()
+    cooling = max(ram_cooling, db_cooling)
     tot = max(int(total_keys), cooling)
     return {"total": tot, "cooling": cooling, "healthy": max(0, tot - cooling)}
+
+
+from shared.runtime_hooks import register_ai_hooks as _register_ai_hooks  # noqa: E402
+
+_register_ai_hooks(
+    generate_reply_sync=generate_reply_sync,
+    get_last_spoken_char_key=get_last_spoken_char_key,
+    send_webhook=send_webhook,
+    speak_as=speak_as,
+)

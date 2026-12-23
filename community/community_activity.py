@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from core.logger_setup import get_logger
+from shared.logger_setup import get_logger
 _log = get_logger("community_activity")
 
 
@@ -13,13 +13,13 @@ import random
 import time
 from typing import Any
 
-from core.config import (
+from shared.config import (
     HALL_OF_FAME_CHANNEL_ID,
     get_activity_roles_config,
     get_sects_roles_config,
 )
 from services.db_core import _DB_LOCK, _connect
-from core.memory_engine import upsert_member_profile
+from shared.runtime_hooks import upsert_member_profile
 from services.utils import format_member_roles_str, get_member_roles
 
 COIN_ICON = os.getenv("COIN_ICON", "🪙").strip() or "🪙"

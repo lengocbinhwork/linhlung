@@ -1,4 +1,4 @@
-from core.logger_setup import get_logger
+from shared.logger_setup import get_logger
 _log = get_logger("web_research")
 
 import asyncio
@@ -17,13 +17,13 @@ try:
 except ImportError:
     types = None
 
-from core.config import (
+from shared.config import (
     FALLBACK_MODELS,
     get_cached_gemini_clients,
     get_characters_config,
 )
 from services.gdrive_sync import sync_knowledge_to_drive_sync
-from core.memory_engine import (
+from shared.runtime_hooks import (
     format_relevant_knowledge,
     upsert_knowledge_item,
 )

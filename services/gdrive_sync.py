@@ -1,4 +1,4 @@
-from core.logger_setup import get_logger
+from shared.logger_setup import get_logger
 _log = get_logger("gdrive_sync")
 
 import asyncio
@@ -25,7 +25,7 @@ except ImportError:
     MediaFileUpload = None
     MediaIoBaseDownload = None
 
-from core.config import (
+from shared.config import (
     BASE_DIR,
     CODE_SYNC_STATE_FILE,
     CODE_WATCH_FILES,
@@ -43,7 +43,8 @@ from core.config import (
     LOG_DIR,
     RESTORE_LOG_DAYS,
 )
-from core.memory_engine import create_db_backup, export_knowledge_snapshot
+from services.db_core import create_db_backup
+from shared.runtime_hooks import export_knowledge_snapshot
 from services.utils import get_today_log_path, vn_now, write_daily_log
 
 GDRIVE_SCOPES = ["https://www.googleapis.com/auth/drive.file"]

@@ -107,7 +107,7 @@ class TestCollectionsAndTrash(unittest.TestCase):
         self.assertIn("không thu mua", msg)
 
     def test_scuahang_excludes_trash_and_shows_forest_summary(self):
-        src = Path("community/community_features.py").read_text(encoding="utf-8")
+        src = Path("community/community_features.py").read_text(encoding="utf-8") + "\n" + Path("community/economy_cmd_service.py").read_text(encoding="utf-8")
         self.assertIn("không thu mua rác 0 xu", src)
         self.assertIn('str(x.get("rarity", "")).lower() != "trash"', src)
 

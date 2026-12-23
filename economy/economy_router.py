@@ -36,7 +36,8 @@ from economy.economy_plus import (
     set_province,
     transfer_currency,
 )
-from community.game_panels import TRAFFIC_LIGHTS, _roll_traffic_light, handle_panel_command
+from shared.game_constants import TRAFFIC_LIGHTS, _roll_traffic_light
+from shared.runtime_hooks import call_panel_command as handle_panel_command
 from economy.job_ui import handle_job_ui_command
 import economy.stock_ui as stock_ui
 

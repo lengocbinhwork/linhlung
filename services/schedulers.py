@@ -1,4 +1,4 @@
-from core.logger_setup import get_logger
+from shared.logger_setup import get_logger
 _log = get_logger("schedulers")
 
 import asyncio
@@ -8,14 +8,14 @@ import random
 import time
 import traceback
 
-from core.ai_engine import (
+from services.web_research import state_lock
+from shared.runtime_hooks import (
     generate_reply_sync,
     get_last_spoken_char_key,
     send_webhook,
     speak_as,
-    state_lock,
 )
-from core.config import (
+from shared.config import (
     BANG_CHIEN_ROLE_ID,
     ACTIVE_HOUR_END,
     ACTIVE_HOUR_START,
@@ -33,7 +33,7 @@ from core.config import (
     get_characters_config,
     get_events_data,
 )
-from core.memory_engine import (
+from shared.runtime_hooks import (
     append_memory,
     cleanup_stale_unpinned_knowledge,
     format_relevant_knowledge,

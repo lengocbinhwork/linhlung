@@ -1,6 +1,6 @@
 # Linh Lung Bot (V7 — Patched, Sprint 2–3)
 
-Hệ thống Discord bot đa nhân vật (**Jessica**, **AYin**, **Linh Lung**) tích hợp AI Google Gemini, cơ sở dữ liệu SQLite (chế độ WAL, Schema v12 — 26 bảng), hệ thống kinh tế ảo, chứng khoán, việc làm, minigame tương tác và đồng bộ Google Drive.
+Hệ thống Discord bot đa nhân vật (**Jessica**, **AYin**, **Linh Lung**) tích hợp AI Google Gemini, cơ sở dữ liệu SQLite (chế độ WAL, Schema v14 — 29 bảng + FTS5 knowledge_fts từ v13), hệ thống kinh tế ảo, chứng khoán, việc làm, minigame tương tác và đồng bộ Google Drive.
 
 ## Cập nhật nổi bật ở bản V7 Patch (Sprint 2)
 
@@ -13,6 +13,7 @@ Hệ thống Discord bot đa nhân vật (**Jessica**, **AYin**, **Linh Lung**) 
 ## Cấu trúc thư mục (v8 — Organized Packages)
 
 - `main.py` — điểm khởi chạy đa bot (`python3 main.py`).
+- `shared/` — tầng đáy thuần (`config.py`, `logger_setup.py`, `game_constants.py`, `runtime_hooks.py`) đảm bảo DAG 0 cạnh vòng.
 - `core/` — cấu hình (`config.py`), logging, AI (`ai_engine.py`, `memory_engine.py`, `thinking_engine.py`), `bot.py`, `commands.py`.
 - `economy/` — ví đa tiền tệ (`economy_plus.py`), router (`economy_router.py`), chứng khoán (`stock_ui.py`), việc làm (`job_ui.py`), ngân hàng (`community_bank.py`).
 - `community/` — hoạt động, bảng xếp hạng, minigame, thu thập, UI lưu phái, tra cứu Kỳ Ngộ / Nhân Gian.
@@ -22,8 +23,8 @@ Hệ thống Discord bot đa nhân vật (**Jessica**, **AYin**, **Linh Lung**) 
 ## Cài đặt nhanh
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
+python3 -m venv venv
+source venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env
 # Điền token Discord và Gemini API key vào .env

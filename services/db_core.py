@@ -1,39 +1,170 @@
-from core.logger_setup import get_logger
+from shared.logger_setup import get_logger
 _log = get_logger("db_core")
 
-import time
+import atexit
 import contextlib
 import os
 import re
 import sqlite3
 import threading
+import time
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from typing import Any
 
-from core.config import DB_PATH
+from shared.config import DB_PATH
 
 _DB_LOCK = threading.RLock()
-_SCHEMA_VERSION = 12
+_SCHEMA_VERSION = 14
 _VN_TZ = timezone(timedelta(hours=7))
+
+# Thread-local SQLite connection pool: mở kết nối và chạy PRAGMA 1 lần duy nhất cho mỗi (thread, db_path).
+_POOL_LOCK = threading.Lock()
+_THREAD_LOCAL = threading.local()
+_ALL_POOLED_CONNS: list[tuple[sqlite3.Connection, str]] = []
+_POOL_STATS: dict[str, int] = {
+    "connections_opened": 0,
+    "pragma_init_count": 0,
+    "reuse_hits": 0,
+}
+
+
+def _file_identity(abs_path: str) -> tuple[int, int] | None:
+    try:
+        st = os.stat(abs_path)
+        return (st.st_dev, st.st_ino)
+    except OSError:
+        return None
+
+
+def _get_thread_pool() -> tuple[dict[str, tuple[sqlite3.Connection, tuple[int, int] | None]], dict[str, int]]:
+    conns = getattr(_THREAD_LOCAL, "conns", None)
+    depths = getattr(_THREAD_LOCAL, "depths", None)
+    if conns is None:
+        conns = {}
+        _THREAD_LOCAL.conns = conns
+    if depths is None:
+        depths = {}
+        _THREAD_LOCAL.depths = depths
+    return conns, depths
+
+
+def _open_configured_connection(abs_path: str) -> sqlite3.Connection:
+    os.makedirs(os.path.dirname(abs_path), exist_ok=True)
+    conn = sqlite3.connect(abs_path, timeout=15.0, check_same_thread=False)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA journal_mode=WAL;")
+    conn.execute("PRAGMA cache_size=-2000;")
+    conn.execute("PRAGMA synchronous=NORMAL;")
+    conn.execute("PRAGMA temp_store=MEMORY;")
+    conn.execute("PRAGMA busy_timeout=15000;")
+    with _POOL_LOCK:
+        _POOL_STATS["connections_opened"] += 1
+        _POOL_STATS["pragma_init_count"] += 1
+        _ALL_POOLED_CONNS.append((conn, abs_path))
+    return conn
+
+
+def _discard_conn(conn: sqlite3.Connection) -> None:
+    try:
+        conn.close()
+    except sqlite3.Error:
+        pass
+    with _POOL_LOCK:
+        _ALL_POOLED_CONNS[:] = [(c, path) for (c, path) in _ALL_POOLED_CONNS if c is not conn]
+
+
+def _get_pooled_connection(abs_path: str) -> sqlite3.Connection:
+    conns, depths = _get_thread_pool()
+    entry = conns.get(abs_path)
+    if entry is not None:
+        conn, cached_fid = entry
+        current_fid = _file_identity(abs_path)
+        valid = current_fid is not None and current_fid == cached_fid
+        if valid:
+            try:
+                conn.total_changes  # kiểm tra kết nối còn mở
+                with _POOL_LOCK:
+                    _POOL_STATS["reuse_hits"] += 1
+                return conn
+            except sqlite3.ProgrammingError:
+                valid = False
+        if depths.get(abs_path, 0) == 0:
+            conns.pop(abs_path, None)
+            _discard_conn(conn)
+    conn = _open_configured_connection(abs_path)
+    conns[abs_path] = (conn, _file_identity(abs_path))
+    return conn
+
+
+def close_thread_connections() -> int:
+    """Đóng toàn bộ kết nối SQLite đang cache của thread hiện tại."""
+    conns, depths = _get_thread_pool()
+    closed = 0
+    for abs_path in list(conns.keys()):
+        conn, _ = conns.pop(abs_path)
+        depths.pop(abs_path, None)
+        _discard_conn(conn)
+        closed += 1
+    return closed
+
+
+def close_all_connections() -> int:
+    """Đóng toàn bộ kết nối SQLite trong pool trên mọi thread (an toàn khi tắt bot)."""
+    with _POOL_LOCK:
+        items = list(_ALL_POOLED_CONNS)
+        _ALL_POOLED_CONNS.clear()
+    closed = 0
+    for conn, _ in items:
+        try:
+            conn.close()
+            closed += 1
+        except sqlite3.Error:
+            pass
+    conns, depths = _get_thread_pool()
+    conns.clear()
+    depths.clear()
+    return closed
+
+
+def get_pool_stats() -> dict[str, int]:
+    """Trả về thống kê tái sử dụng kết nối SQLite."""
+    with _POOL_LOCK:
+        return {
+            "open_connections": len(_ALL_POOLED_CONNS),
+            "connections_opened": _POOL_STATS["connections_opened"],
+            "pragma_init_count": _POOL_STATS["pragma_init_count"],
+            "reuse_hits": _POOL_STATS["reuse_hits"],
+        }
+
+
+atexit.register(close_all_connections)
 
 
 @contextlib.contextmanager
 def _connect():
-    os.makedirs(os.path.dirname(os.path.abspath(DB_PATH)), exist_ok=True)
-    conn = sqlite3.connect(DB_PATH, timeout=15.0, check_same_thread=False)
+    abs_path = os.path.abspath(DB_PATH)
+    conn = _get_pooled_connection(abs_path)
+    _, depths = _get_thread_pool()
+    depth = depths.get(abs_path, 0)
+    depths[abs_path] = depth + 1
     try:
-        conn.row_factory = sqlite3.Row
-        conn.execute("PRAGMA journal_mode=WAL;")
-        conn.execute("PRAGMA cache_size=-2000;")
-        conn.execute("PRAGMA synchronous=NORMAL;")
-        conn.execute("PRAGMA temp_store=MEMORY;")
         yield conn
-        conn.commit()
+        if depth == 0:
+            conn.commit()
     except Exception:
-        conn.rollback()
+        if depth == 0:
+            try:
+                conn.rollback()
+            except sqlite3.Error:
+                pass
         raise
     finally:
-        conn.close()
+        new_depth = depths.get(abs_path, 1) - 1
+        if new_depth <= 0:
+            depths.pop(abs_path, None)
+        else:
+            depths[abs_path] = new_depth
 
 
 _ALLOWED_SCHEMA_TABLES = frozenset({
@@ -42,7 +173,7 @@ _ALLOWED_SCHEMA_TABLES = frozenset({
     "bank_accounts", "api_usage_daily", "user_game_prefs", "game_stats",
     "game_rounds", "game_transactions", "game_quests_daily", "game_cooldowns",
     "event_claims", "member_collections", "stock_market", "stock_price_history",
-    "stock_holdings", "user_jobs", "job_activity_logs", "user_titles", "red_envelopes", "pending_bets",
+    "stock_holdings", "user_jobs", "job_activity_logs", "user_titles", "red_envelopes", "pending_bets", "api_key_cooldowns", "ai_channel_usage_daily", "ai_reply_cache",
 })
 
 
@@ -55,343 +186,35 @@ def _column_exists(conn: sqlite3.Connection, table_name: str, column_name: str) 
 
 
 def init_db(on_after_init=None) -> None:
+    from services.db_schema import (
+        create_core_tables,
+        create_game_economy_tables,
+        create_market_job_tables,
+        run_core_column_migrations,
+        run_market_and_version_migrations,
+    )
+    os.makedirs(os.path.dirname(os.path.abspath(DB_PATH)), exist_ok=True)
     with _DB_LOCK:
+        # Tự động tạo bản sao lưu trước khi nâng cấp schema từ phiên bản cũ lên v13
+        if os.path.isfile(DB_PATH) and os.path.getsize(DB_PATH) > 0:
+            try:
+                with _connect() as pre_conn:
+                    cur_ver = int(pre_conn.execute("PRAGMA user_version;").fetchone()[0])
+            except sqlite3.Error:
+                cur_ver = 0
+            if 0 < cur_ver < _SCHEMA_VERSION:
+                bdir = os.path.join(os.path.dirname(os.path.abspath(DB_PATH)), "backups")
+                stamp = datetime.now(_VN_TZ).strftime("%Y%m%d_%H%M%S")
+                pre_backup = os.path.join(bdir, f"pre_v{_SCHEMA_VERSION}_{stamp}.db")
+                if create_db_backup(pre_backup):
+                    _log.info("[MIGRATE] Đã sao lưu DB trước khi nâng cấp v%d -> v%d: %s", cur_ver, _SCHEMA_VERSION, pre_backup)
         with _connect() as conn:
-            conn.executescript(
-                """
-                CREATE TABLE IF NOT EXISTS knowledge (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    category TEXT NOT NULL DEFAULT 'chung',
-                    subject TEXT NOT NULL DEFAULT '',
-                    fact TEXT NOT NULL UNIQUE,
-                    source TEXT NOT NULL DEFAULT '',
-                    pinned INTEGER NOT NULL DEFAULT 0,
-                    score INTEGER NOT NULL DEFAULT 1,
-                    updated_at TEXT NOT NULL DEFAULT '',
-                    created_at TEXT NOT NULL DEFAULT ''
-                );
-
-                CREATE TABLE IF NOT EXISTS member_profiles (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    canonical_name TEXT NOT NULL UNIQUE,
-                    display_name TEXT NOT NULL DEFAULT '',
-                    discord_id TEXT NOT NULL DEFAULT '',
-                    roles TEXT NOT NULL DEFAULT '',
-                    sect TEXT NOT NULL DEFAULT '',
-                    notes TEXT NOT NULL DEFAULT '',
-                    ingame_name TEXT NOT NULL DEFAULT '',
-                    updated_at TEXT NOT NULL DEFAULT ''
-                );
-
-                CREATE TABLE IF NOT EXISTS short_memory (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    speaker TEXT NOT NULL,
-                    text TEXT NOT NULL,
-                    time_str TEXT NOT NULL DEFAULT '',
-                    log_tag TEXT NOT NULL DEFAULT 'CHAT',
-                    created_at TEXT NOT NULL DEFAULT ''
-                );
-
-                CREATE TABLE IF NOT EXISTS character_thoughts (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    char_key TEXT NOT NULL,
-                    mood TEXT NOT NULL DEFAULT '',
-                    thought TEXT NOT NULL,
-                    created_at TEXT NOT NULL DEFAULT ''
-                );
-
-                CREATE TABLE IF NOT EXISTS audit_logs (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    actor_id TEXT NOT NULL DEFAULT '',
-                    actor_name TEXT NOT NULL DEFAULT '',
-                    channel_id TEXT NOT NULL DEFAULT '',
-                    action TEXT NOT NULL,
-                    details TEXT NOT NULL DEFAULT '',
-                    created_at TEXT NOT NULL DEFAULT ''
-                );
-
-                CREATE INDEX IF NOT EXISTS idx_knowledge_pinned_score
-                    ON knowledge(pinned DESC, score DESC, id DESC);
-                CREATE INDEX IF NOT EXISTS idx_short_memory_id
-                    ON short_memory(id DESC);
-                CREATE INDEX IF NOT EXISTS idx_character_thoughts_char_id
-                    ON character_thoughts(char_key, id DESC);
-                CREATE TABLE IF NOT EXISTS economy_wallets (
-                    discord_id TEXT PRIMARY KEY,
-                    display_name TEXT NOT NULL DEFAULT '',
-                    balance INTEGER NOT NULL DEFAULT 100,
-                    last_daily_date TEXT NOT NULL DEFAULT '',
-                    streak INTEGER NOT NULL DEFAULT 0,
-                    updated_at TEXT NOT NULL DEFAULT ''
-                );
-
-                CREATE TABLE IF NOT EXISTS member_activity (
-                    discord_id TEXT PRIMARY KEY,
-                    display_name TEXT NOT NULL DEFAULT '',
-                    msg_count INTEGER NOT NULL DEFAULT 0,
-                    xp INTEGER NOT NULL DEFAULT 0,
-                    level INTEGER NOT NULL DEFAULT 0,
-                    current_tier INTEGER NOT NULL DEFAULT 0,
-                    last_counted_ts REAL NOT NULL DEFAULT 0.0,
-                    updated_at TEXT NOT NULL DEFAULT ''
-                );
-
-                CREATE TABLE IF NOT EXISTS user_inventory (
-                    discord_id TEXT NOT NULL,
-                    item_id TEXT NOT NULL,
-                    qty INTEGER NOT NULL DEFAULT 0,
-                    updated_at TEXT NOT NULL DEFAULT '',
-                    PRIMARY KEY (discord_id, item_id)
-                );
-
-                CREATE INDEX IF NOT EXISTS idx_audit_logs_id
-                    ON audit_logs(id DESC);
-                CREATE INDEX IF NOT EXISTS idx_economy_balance
-                    ON economy_wallets(balance DESC);
-                CREATE INDEX IF NOT EXISTS idx_activity_msg_count
-                    ON member_activity(msg_count DESC);
-
-                CREATE TABLE IF NOT EXISTS bank_accounts (
-                    discord_id TEXT PRIMARY KEY,
-                    display_name TEXT NOT NULL DEFAULT '',
-                    deposit_balance INTEGER NOT NULL DEFAULT 0,
-                    loan_balance INTEGER NOT NULL DEFAULT 0,
-                    total_interest_earned INTEGER NOT NULL DEFAULT 0,
-                    last_interest_ts REAL NOT NULL DEFAULT 0.0,
-                    opened_at TEXT NOT NULL DEFAULT '',
-                    updated_at TEXT NOT NULL DEFAULT ''
-                );
-
-                CREATE TABLE IF NOT EXISTS api_usage_daily (
-                    date_str TEXT NOT NULL,
-                    task_type TEXT NOT NULL DEFAULT 'reply',
-                    calls INTEGER NOT NULL DEFAULT 0,
-                    ok_calls INTEGER NOT NULL DEFAULT 0,
-                    err_429 INTEGER NOT NULL DEFAULT 0,
-                    err_auth INTEGER NOT NULL DEFAULT 0,
-                    input_chars INTEGER NOT NULL DEFAULT 0,
-                    output_chars INTEGER NOT NULL DEFAULT 0,
-                    PRIMARY KEY (date_str, task_type)
-                );
-
-                CREATE TABLE IF NOT EXISTS user_game_prefs (
-                    discord_id TEXT PRIMARY KEY,
-                    quick_bet_amount INTEGER NOT NULL DEFAULT 50,
-                    presets_json TEXT NOT NULL DEFAULT '[50, 100, 250, 500, 1000]',
-                    all_games_enabled INTEGER NOT NULL DEFAULT 1,
-                    taixiu_enabled INTEGER NOT NULL DEFAULT 1,
-                    updated_at TEXT NOT NULL DEFAULT ''
-                );
-
-                CREATE TABLE IF NOT EXISTS game_stats (
-                    discord_id TEXT PRIMARY KEY,
-                    display_name TEXT NOT NULL DEFAULT '',
-                    fish_count INTEGER NOT NULL DEFAULT 0,
-                    mine_count INTEGER NOT NULL DEFAULT 0,
-                    hunt_count INTEGER NOT NULL DEFAULT 0,
-                    chop_count INTEGER NOT NULL DEFAULT 0,
-                    smelt_count INTEGER NOT NULL DEFAULT 0,
-                    taixiu_wins INTEGER NOT NULL DEFAULT 0,
-                    taixiu_losses INTEGER NOT NULL DEFAULT 0,
-                    total_won INTEGER NOT NULL DEFAULT 0,
-                    total_lost INTEGER NOT NULL DEFAULT 0,
-                    tickets INTEGER NOT NULL DEFAULT 0,
-                    bio TEXT NOT NULL DEFAULT '',
-                    updated_at TEXT NOT NULL DEFAULT ''
-                );
-
-                CREATE TABLE IF NOT EXISTS game_rounds (
-                    round_id TEXT PRIMARY KEY,
-                    game_type TEXT NOT NULL DEFAULT 'taixiu',
-                    channel_id TEXT NOT NULL DEFAULT '',
-                    result_summary TEXT NOT NULL DEFAULT '',
-                    dice_json TEXT NOT NULL DEFAULT '[]',
-                    total INTEGER NOT NULL DEFAULT 0,
-                    bets_json TEXT NOT NULL DEFAULT '{}',
-                    created_at TEXT NOT NULL DEFAULT ''
-                );
-                CREATE INDEX IF NOT EXISTS idx_game_rounds_created_at
-                    ON game_rounds(created_at DESC);
-
-                CREATE TABLE IF NOT EXISTS pending_bets (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    round_id TEXT NOT NULL,
-                    game_type TEXT NOT NULL,
-                    discord_id TEXT NOT NULL,
-                    display_name TEXT NOT NULL DEFAULT '',
-                    amount INTEGER NOT NULL,
-                    currency TEXT NOT NULL DEFAULT 'xu',
-                    created_ts REAL NOT NULL
-                );
-                CREATE INDEX IF NOT EXISTS idx_pending_bets_round
-                    ON pending_bets(round_id);
-
-                CREATE TABLE IF NOT EXISTS game_transactions (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    discord_id TEXT NOT NULL,
-                    tx_type TEXT NOT NULL,
-                    amount INTEGER NOT NULL,
-                    balance_after INTEGER NOT NULL DEFAULT 0,
-                    note TEXT NOT NULL DEFAULT '',
-                    created_at TEXT NOT NULL DEFAULT ''
-                );
-
-                CREATE INDEX IF NOT EXISTS idx_game_tx_user_id
-                    ON game_transactions(discord_id, id DESC);
-
-                CREATE TABLE IF NOT EXISTS game_quests_daily (
-                    discord_id TEXT NOT NULL,
-                    date_str TEXT NOT NULL,
-                    fish_done INTEGER NOT NULL DEFAULT 0,
-                    mine_done INTEGER NOT NULL DEFAULT 0,
-                    hunt_done INTEGER NOT NULL DEFAULT 0,
-                    chop_done INTEGER NOT NULL DEFAULT 0,
-                    bet_done INTEGER NOT NULL DEFAULT 0,
-                    claimed INTEGER NOT NULL DEFAULT 0,
-                    PRIMARY KEY (discord_id, date_str)
-                );
-
-                CREATE TABLE IF NOT EXISTS game_cooldowns (
-                    discord_id TEXT NOT NULL,
-                    action TEXT NOT NULL,
-                    ready_ts REAL NOT NULL,
-                    PRIMARY KEY (discord_id, action)
-                );
-
-                CREATE TABLE IF NOT EXISTS event_claims (
-                    discord_id TEXT NOT NULL,
-                    event_id TEXT NOT NULL,
-                    reward_coins INTEGER NOT NULL DEFAULT 0,
-                    claimed_at TEXT NOT NULL DEFAULT '',
-                    PRIMARY KEY (discord_id, event_id)
-                );
-
-                CREATE TABLE IF NOT EXISTS member_collections (
-                    discord_id TEXT NOT NULL,
-                    category TEXT NOT NULL,
-                    item_id TEXT NOT NULL,
-                    first_found_at TEXT NOT NULL DEFAULT '',
-                    found_count INTEGER NOT NULL DEFAULT 1,
-                    PRIMARY KEY (discord_id, item_id)
-                );
-                CREATE INDEX IF NOT EXISTS idx_member_collections_user_cat
-                    ON member_collections(discord_id, category);
-                """
-            )
-            if not _column_exists(conn, "member_profiles", "ingame_name"):
-                conn.execute("ALTER TABLE member_profiles ADD COLUMN ingame_name TEXT NOT NULL DEFAULT ''")
-            conn.execute("CREATE INDEX IF NOT EXISTS idx_member_profiles_discord_id ON member_profiles(discord_id);")
-            if not _column_exists(conn, "member_activity", "xp"):
-                conn.execute("ALTER TABLE member_activity ADD COLUMN xp INTEGER NOT NULL DEFAULT 0")
-            if not _column_exists(conn, "member_activity", "level"):
-                conn.execute("ALTER TABLE member_activity ADD COLUMN level INTEGER NOT NULL DEFAULT 0")
-            # --- Economy Plus (v10): Multi-currency, Jobs, Stocks, Titles, Red Envelopes ---
-            for col_sql in (
-                ("economy_wallets", "tickets", "INTEGER NOT NULL DEFAULT 0"),
-                ("economy_wallets", "kct", "INTEGER NOT NULL DEFAULT 0"),
-                ("economy_wallets", "orbs", "INTEGER NOT NULL DEFAULT 0"),
-                ("economy_wallets", "rubies", "INTEGER NOT NULL DEFAULT 0"),
-                ("economy_wallets", "title", "TEXT NOT NULL DEFAULT ''"),
-                ("economy_wallets", "province", "TEXT NOT NULL DEFAULT ''"),
-            ):
-                tbl, col, typedef = col_sql
-                if not _column_exists(conn, tbl, col):
-                    conn.execute(f"ALTER TABLE {tbl} ADD COLUMN {col} {typedef}")
-
-            conn.executescript(
-                """
-                CREATE TABLE IF NOT EXISTS stock_market (
-                    symbol TEXT PRIMARY KEY,
-                    name TEXT NOT NULL DEFAULT '',
-                    sector TEXT NOT NULL DEFAULT '',
-                    price INTEGER NOT NULL DEFAULT 100,
-                    prev_price INTEGER NOT NULL DEFAULT 100,
-                    updated_ts REAL NOT NULL DEFAULT 0.0
-                );
-
-                CREATE TABLE IF NOT EXISTS stock_price_history (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    symbol TEXT NOT NULL,
-                    timeframe TEXT NOT NULL,
-                    ts REAL NOT NULL,
-                    price REAL NOT NULL
-                );
-                CREATE INDEX IF NOT EXISTS idx_stock_hist ON stock_price_history (symbol, timeframe, ts);
-
-                CREATE TABLE IF NOT EXISTS stock_holdings (
-                    discord_id TEXT NOT NULL,
-                    symbol TEXT NOT NULL,
-                    qty INTEGER NOT NULL DEFAULT 0,
-                    avg_cost REAL NOT NULL DEFAULT 0.0,
-                    PRIMARY KEY (discord_id, symbol)
-                );
-
-                CREATE TABLE IF NOT EXISTS user_jobs (
-                    discord_id TEXT PRIMARY KEY,
-                    company TEXT NOT NULL DEFAULT '',
-                    position_idx INTEGER NOT NULL DEFAULT 0,
-                    shifts INTEGER NOT NULL DEFAULT 0,
-                    xp INTEGER NOT NULL DEFAULT 0,
-                    updated_at TEXT NOT NULL DEFAULT ''
-                );
-
-                CREATE TABLE IF NOT EXISTS job_activity_logs (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    discord_id TEXT NOT NULL,
-                    company TEXT NOT NULL DEFAULT '',
-                    action TEXT NOT NULL DEFAULT '',
-                    orbs_delta REAL NOT NULL DEFAULT 0.0,
-                    salary_delta REAL NOT NULL DEFAULT 0.0,
-                    note TEXT NOT NULL DEFAULT '',
-                    created_ts REAL NOT NULL DEFAULT 0.0
-                );
-                CREATE INDEX IF NOT EXISTS idx_job_logs_user_ts
-                    ON job_activity_logs(discord_id, created_ts);
-
-                CREATE TABLE IF NOT EXISTS user_titles (
-                    discord_id TEXT NOT NULL,
-                    title_id TEXT NOT NULL,
-                    unlocked_at TEXT NOT NULL DEFAULT '',
-                    PRIMARY KEY (discord_id, title_id)
-                );
-
-                CREATE TABLE IF NOT EXISTS red_envelopes (
-                    envelope_id TEXT PRIMARY KEY,
-                    creator_id TEXT NOT NULL,
-                    creator_name TEXT NOT NULL DEFAULT '',
-                    total_amount INTEGER NOT NULL,
-                    remaining_amount INTEGER NOT NULL,
-                    remaining_slots INTEGER NOT NULL,
-                    claims_json TEXT NOT NULL DEFAULT '{}',
-                    created_at TEXT NOT NULL DEFAULT ''
-                );
-                """
-            )
-            for col_sql in (
-                ("user_jobs", "contract_days", "INTEGER NOT NULL DEFAULT 10"),
-                ("user_jobs", "penalty_orbs", "INTEGER NOT NULL DEFAULT 300"),
-                ("user_jobs", "joined_ts", "REAL NOT NULL DEFAULT 0.0"),
-                ("user_jobs", "left_ts", "REAL NOT NULL DEFAULT 0.0"),
-                ("user_jobs", "last_company", "TEXT NOT NULL DEFAULT ''"),
-                ("user_jobs", "weekly_orbs", "INTEGER NOT NULL DEFAULT 0"),
-                ("user_jobs", "status", "TEXT NOT NULL DEFAULT 'probation'"),
-                ("user_jobs", "total_orbs", "REAL NOT NULL DEFAULT 0.0"),
-                ("user_jobs", "probation_orbs", "REAL NOT NULL DEFAULT 0.0"),
-                ("user_jobs", "total_salary_orbs", "REAL NOT NULL DEFAULT 0.0"),
-                ("user_jobs", "unpaid_salary_orbs", "REAL NOT NULL DEFAULT 0.0"),
-                ("user_jobs", "week_key", "TEXT NOT NULL DEFAULT ''"),
-                ("stock_market", "total_shares", "INTEGER NOT NULL DEFAULT 4000"),
-                ("stock_market", "sold_shares", "INTEGER NOT NULL DEFAULT 0"),
-                ("stock_market", "bankrupt", "INTEGER NOT NULL DEFAULT 0"),
-                ("stock_market", "short_desc", "TEXT NOT NULL DEFAULT ''"),
-                ("stock_market", "emoji", "TEXT NOT NULL DEFAULT '📈'"),
-            ):
-                tbl, col, typedef = col_sql
-                if not _column_exists(conn, tbl, col):
-                    conn.execute(f"ALTER TABLE {tbl} ADD COLUMN {col} {typedef}")
-            conn.execute(f"PRAGMA user_version = {_SCHEMA_VERSION};")
-            conn.commit()
-    if on_after_init is not None:
+            create_core_tables(conn)
+            create_game_economy_tables(conn)
+            run_core_column_migrations(conn, _column_exists)
+            create_market_job_tables(conn)
+            run_market_and_version_migrations(conn, _SCHEMA_VERSION, _column_exists)
+    if callable(on_after_init):
         on_after_init()
 
 
@@ -435,7 +258,44 @@ def run_wal_checkpoint(mode: str = "PASSIVE") -> tuple[int, int, int]:
             return (int(row[0]), int(row[1]), int(row[2])) if row else (0, 0, 0)
 
 
-def create_db_backup(dest_path: str) -> bool:
+def prune_old_db_backups(
+    backup_dir: str,
+    prefix: str = "linhlung_db_",
+    suffix: str = ".db",
+    keep_last: int = 7,
+    max_age_days: int = 14,
+) -> int:
+    """Xóa các bản sao lưu SQLite cũ vượt quá số lượng keep_last hoặc tuổi max_age_days."""
+    bdir = Path(backup_dir)
+    if not bdir.is_dir():
+        return 0
+    keep_n = max(1, int(keep_last))
+    cutoff_ts = time.time() - max(0, int(max_age_days)) * 86400.0
+    candidates = sorted(
+        (f for f in bdir.iterdir() if f.is_file() and f.name.startswith(prefix) and f.name.endswith(suffix)),
+        key=lambda f: f.stat().st_mtime,
+        reverse=True,
+    )
+    removed = 0
+    for idx, fpath in enumerate(candidates):
+        too_many = idx >= keep_n
+        too_old = max_age_days > 0 and idx > 0 and fpath.stat().st_mtime < cutoff_ts
+        if too_many or too_old:
+            try:
+                fpath.unlink()
+                removed += 1
+            except OSError as e:
+                _log.warning("[SQLITE-BACKUP] Không xóa được backup cũ %s: %s", fpath.name, e)
+    return removed
+
+
+def create_db_backup(
+    dest_path: str,
+    *,
+    keep_last: int | None = None,
+    max_age_days: int | None = None,
+    prefix: str = "linhlung_db_",
+) -> bool:
     tmp_path = f"{dest_path}.tmp"
     with _DB_LOCK:
         try:
@@ -446,7 +306,15 @@ def create_db_backup(dest_path: str) -> bool:
                 with contextlib.closing(sqlite3.connect(tmp_path)) as dst:
                     src.backup(dst)
             os.replace(tmp_path, dest_path)
-            return os.path.exists(dest_path)
+            ok = os.path.exists(dest_path)
+            if ok and (keep_last is not None or max_age_days is not None):
+                prune_old_db_backups(
+                    os.path.dirname(os.path.abspath(dest_path)),
+                    prefix=prefix,
+                    keep_last=7 if keep_last is None else keep_last,
+                    max_age_days=14 if max_age_days is None else max_age_days,
+                )
+            return ok
         except Exception as e:
             if os.path.exists(tmp_path):
                 try:
@@ -455,6 +323,18 @@ def create_db_backup(dest_path: str) -> bool:
                     pass
             _log.warning("[SQLITE-BACKUP] Lỗi backup DB: %s", e)
             return False
+
+
+def create_periodic_db_backup(
+    backup_dir: str,
+    keep_last: int = 7,
+    max_age_days: int = 14,
+) -> str | None:
+    """Tạo bản sao lưu định kỳ theo dấu thời gian và tự dọn bản cũ theo retention."""
+    stamp = datetime.now(_VN_TZ).strftime("%Y%m%d_%H%M%S")
+    dest_path = os.path.join(backup_dir, f"linhlung_db_{stamp}.db")
+    ok = create_db_backup(dest_path, keep_last=keep_last, max_age_days=max_age_days)
+    return dest_path if ok else None
 
 
 def record_api_usage(

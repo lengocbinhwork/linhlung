@@ -1,4 +1,4 @@
-from core.logger_setup import get_logger
+from shared.logger_setup import get_logger
 _log = get_logger("media_extractor")
 
 import asyncio
@@ -19,7 +19,7 @@ try:
 except ImportError:
     types = None
 
-from core.config import (
+from shared.config import (
     FALLBACK_MODELS,
     LINK_FETCH_TIMEOUT_SEC,
     MAX_IMAGE_BYTES,
