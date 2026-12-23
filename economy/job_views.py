@@ -10,6 +10,7 @@ def build_job_view_classes(ju: Any) -> dict[str, Any]:
     if discord is None:
         return {}
     CORPORATIONS = ju.CORPORATIONS
+    CONTRACT_OPTIONS = ju.CONTRACT_OPTIONS
     build_job_hub_embed = ju.build_job_hub_embed
     build_company_detail_embed = ju.build_company_detail_embed
     build_eligibility_embed = ju.build_eligibility_embed

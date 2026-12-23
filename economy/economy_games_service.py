@@ -1,6 +1,7 @@
 """Mini-games, Lì xì, Danh hiệu & BXH mở rộng tách từ economy/economy_plus.py."""
 from __future__ import annotations
 
+import asyncio
 import random
 import time
 from typing import Any

@@ -10,6 +10,8 @@ def build_stock_view_classes(su: Any) -> dict[str, Any]:
     if discord is None:
         return {}
     STOCK_CATALOG = su.STOCK_CATALOG
+    TIMEFRAMES = su.TIMEFRAMES
+    _show_detail_message = su._show_detail_message
     build_stock_detail_embed = su.build_stock_detail_embed
     build_stock_hub_embed = su.build_stock_hub_embed
     buy_stock_v2 = su.buy_stock_v2

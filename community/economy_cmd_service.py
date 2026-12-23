@@ -7,6 +7,16 @@ _HandlerFn = Callable[[Any, Any, str, list[str], int, str, str, str], Awaitable[
 
 
 async def _handle_wallet_and_quests(cf: Any, message: Any, cmd: str, args: list[str], uid: int, uname: str, content: str, low_cmd: str) -> bool:
+    discord = getattr(cf, 'discord')
+    COIN_ICON = getattr(cf, 'COIN_ICON')
+    claim_first_login_event = getattr(cf, 'claim_first_login_event')
+    claim_daily = getattr(cf, 'claim_daily')
+    record_tx = getattr(cf, 'record_tx')
+    get_or_create_wallet = getattr(cf, 'get_or_create_wallet')
+    get_game_stats = getattr(cf, 'get_game_stats')
+    get_tx_history = getattr(cf, 'get_tx_history')
+    claim_daily_quest_reward = getattr(cf, 'claim_daily_quest_reward')
+    get_daily_quests = getattr(cf, 'get_daily_quests')
     _resolve_tier_for_level = getattr(cf, '_resolve_tier_for_level')
     asyncio = getattr(cf, 'asyncio')
     get_user_activity = getattr(cf, 'get_user_activity')
@@ -124,6 +134,18 @@ async def _handle_wallet_and_quests(cf: Any, message: Any, cmd: str, args: list[
 
 
 async def _handle_gathering_and_collection(cf: Any, message: Any, cmd: str, args: list[str], uid: int, uname: str, content: str, low_cmd: str) -> bool:
+    discord = getattr(cf, 'discord')
+    COIN_ICON = getattr(cf, 'COIN_ICON')
+    BegDonateView = getattr(cf, 'BegDonateView')
+    do_fishing = getattr(cf, 'do_fishing')
+    do_mining = getattr(cf, 'do_mining')
+    do_hunting = getattr(cf, 'do_hunting')
+    do_logging = getattr(cf, 'do_logging')
+    build_collection_embed = getattr(cf, 'build_collection_embed')
+    do_smelting = getattr(cf, 'do_smelting')
+    get_cooldowns_status = getattr(cf, 'get_cooldowns_status')
+    get_game_stats = getattr(cf, 'get_game_stats')
+    sell_category = getattr(cf, 'sell_category')
     _log = getattr(cf, '_log')
     asyncio = getattr(cf, 'asyncio')
     if cmd == "sanxin":
@@ -222,6 +244,10 @@ async def _handle_gathering_and_collection(cf: Any, message: Any, cmd: str, args
 
 
 async def _handle_gear_shop_and_inv(cf: Any, message: Any, cmd: str, args: list[str], uid: int, uname: str, content: str, low_cmd: str) -> bool:
+    COIN_ICON = getattr(cf, 'COIN_ICON')
+    get_inventory = getattr(cf, 'get_inventory')
+    buy_item = getattr(cf, 'buy_item')
+    sell_item = getattr(cf, 'sell_item')
     _find_shop_item = getattr(cf, '_find_shop_item')
     asyncio = getattr(cf, 'asyncio')
     get_shop_items_config = getattr(cf, 'get_shop_items_config')
@@ -355,6 +381,13 @@ async def _handle_gear_shop_and_inv(cf: Any, message: Any, cmd: str, args: list[
 
 
 async def _handle_social_and_minigames(cf: Any, message: Any, cmd: str, args: list[str], uid: int, uname: str, content: str, low_cmd: str) -> bool:
+    COIN_ICON = getattr(cf, 'COIN_ICON')
+    transfer_coins = getattr(cf, 'transfer_coins')
+    get_or_create_wallet = getattr(cf, 'get_or_create_wallet')
+    record_tx = getattr(cf, 'record_tx')
+    atomic_spend_coins = getattr(cf, 'atomic_spend_coins')
+    add_coins = getattr(cf, 'add_coins')
+    get_round_info = getattr(cf, 'get_round_info')
     _TAIXIU_ROUNDS = getattr(cf, '_TAIXIU_ROUNDS')
     _build_taixiu_panel_text = getattr(cf, '_build_taixiu_panel_text')
     _make_taixiu_view = getattr(cf, '_make_taixiu_view')
@@ -457,6 +490,10 @@ async def _handle_social_and_minigames(cf: Any, message: Any, cmd: str, args: li
 
 
 async def _handle_bank_and_rankings(cf: Any, message: Any, cmd: str, args: list[str], uid: int, uname: str, content: str, low_cmd: str) -> bool:
+    get_leaderboard_by_type = getattr(cf, 'get_leaderboard_by_type')
+    get_user_rank_place = getattr(cf, 'get_user_rank_place')
+    get_profile_card_text = getattr(cf, 'get_profile_card_text')
+    set_user_bio = getattr(cf, 'set_user_bio')
     _resolve_tier_for_level = getattr(cf, '_resolve_tier_for_level')
     _xp_for_next_level = getattr(cf, '_xp_for_next_level')
     asyncio = getattr(cf, 'asyncio')
@@ -539,6 +576,8 @@ async def _handle_bank_and_rankings(cf: Any, message: Any, cmd: str, args: list[
         return True
 
     if cmd == "sbio":
+        clean = (content or '').strip()
+        parts = clean.split()
         bio_text = clean[len(parts[0]):].strip()
         _, reply = await asyncio.to_thread(set_user_bio, uid, uname, bio_text)
         await message.channel.send(reply)

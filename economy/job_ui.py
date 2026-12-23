@@ -482,6 +482,7 @@ def build_confirm_embed(uname: str, code: str, days: int, penalty: int):
 # ==============================================================================
 # 3. DISCORD UI VIEWS (5 BƯỚC)
 # ==============================================================================
+JobHubView = None
 if discord is not None:
     import sys as _sys
     from economy.job_views import build_job_view_classes as _build_job_views

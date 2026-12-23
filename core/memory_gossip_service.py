@@ -15,6 +15,8 @@ _GOSSIP_BUFFER: _deque[dict] = _deque(maxlen=25)
 from services.db_core import _DB_LOCK, _connect
 from datetime import timezone
 _VN_TZ = timezone(timedelta(hours=7))
+def vn_now() -> datetime:
+    return datetime.now(_VN_TZ)
 def _now_iso() -> str:
     return datetime.now(_VN_TZ).strftime('%Y-%m-%d %H:%M:%S')
 

@@ -5,6 +5,8 @@ from typing import Any
 
 
 def _register_info_and_ai(cmd_mod: Any, tree: Any) -> None:
+    discord = getattr(cmd_mod, 'discord')
+    app_commands = getattr(cmd_mod, 'app_commands')
     KnowledgePaginationView = getattr(cmd_mod, 'KnowledgePaginationView')
     MAX_KNOWLEDGE_ITEMS = getattr(cmd_mod, 'MAX_KNOWLEDGE_ITEMS')
     _paginate_lines = getattr(cmd_mod, '_paginate_lines')
@@ -168,6 +170,8 @@ def _register_info_and_ai(cmd_mod: Any, tree: Any) -> None:
 
 
 def _register_wallet_and_gathering(cmd_mod: Any, tree: Any) -> None:
+    discord = getattr(cmd_mod, 'discord')
+    app_commands = getattr(cmd_mod, 'app_commands')
     asyncio = getattr(cmd_mod, 'asyncio')
     @tree.command(name="diem_danh", description="Điểm danh nhận xu hằng ngày (có thưởng chuỗi liên tiếp)")
     async def slash_diem_danh(interaction):
@@ -227,6 +231,8 @@ def _register_wallet_and_gathering(cmd_mod: Any, tree: Any) -> None:
 
 
 def _register_shop_and_bank(cmd_mod: Any, tree: Any) -> None:
+    discord = getattr(cmd_mod, 'discord')
+    app_commands = getattr(cmd_mod, 'app_commands')
     asyncio = getattr(cmd_mod, 'asyncio')
     @tree.command(name="cua_hang", description="Xem cửa hàng công cụ và bảng giá thu mua cá/quặng")
     async def slash_cua_hang(interaction):
@@ -329,6 +335,8 @@ def _register_shop_and_bank(cmd_mod: Any, tree: Any) -> None:
 
 
 def _register_admin_slash(cmd_mod: Any, tree: Any) -> None:
+    discord = getattr(cmd_mod, 'discord')
+    app_commands = getattr(cmd_mod, 'app_commands')
     REGISTER_CHANNEL_ID = getattr(cmd_mod, 'REGISTER_CHANNEL_ID')
     _parse_ingame_registration = getattr(cmd_mod, '_parse_ingame_registration')
     asyncio = getattr(cmd_mod, 'asyncio')

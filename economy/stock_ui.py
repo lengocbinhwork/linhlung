@@ -708,10 +708,8 @@ def _make_select_options(stocks: dict[str, dict[str, Any]], current_sym: str | N
     return opts[:25]
 
 
-if discord is not None:
-    import sys as _sys
-    from economy.stock_views import build_stock_view_classes as _build_stock_views
-    globals().update(_build_stock_views(_sys.modules[__name__]))
+StockHubView = None
+StockDetailView = None
 
 
 async def _show_detail_message(interaction, owner_id: str, sym: str, timeframe: str) -> None:
@@ -731,3 +729,9 @@ async def send_stock_hub(channel, uid: str) -> None:
         return
     emb, stocks = await asyncio.to_thread(build_stock_hub_embed)
     await channel.send(embed=emb, view=StockHubView(uid, stocks))
+
+
+if discord is not None:
+    import sys as _sys
+    from economy.stock_views import build_stock_view_classes as _build_stock_views
+    globals().update(_build_stock_views(_sys.modules[__name__]))
