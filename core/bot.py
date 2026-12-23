@@ -456,6 +456,12 @@ def create_bot(char_key: str = "char_1", is_primary: bool = True, handle_command
             return
         await asyncio.to_thread(init_db)
         try:
+            from services.fts_search import index_json_knowledge_sources
+            _fts_counts = await asyncio.to_thread(index_json_knowledge_sources)
+            _log.info("[FTS5] Đã lập chỉ mục tự động: %s", _fts_counts)
+        except Exception as _fe:
+            _log.warning("[FTS5] Lỗi lập chỉ mục tự động khi khởi động: %s", _fe)
+        try:
             _refunded = await asyncio.to_thread(refund_stale_pending_bets, 120.0)
             if _refunded:
                 _log.warning("[RECOVERY] Đã tự động hoàn %d cược dở dang sau khi khởi động lại.", len(_refunded))

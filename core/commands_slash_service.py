@@ -437,6 +437,31 @@ def autocomplete_ky_ngo_maps(current: str = "", limit: int = 25) -> list[str]:
     return names
 
 
+def autocomplete_nhan_gian_maps(current: str = "", limit: int = 25) -> list[str]:
+    """Gợi ý tên bản đồ Nhân Gian (khớp cả có dấu và không dấu)."""
+    import json
+    from pathlib import Path
+    from services.fts_search import _strip_vn_accents
+    from shared.config import NHAN_GIAN_DIR
+    needle = _strip_vn_accents(current or "")
+    names: list[str] = []
+    p = Path(NHAN_GIAN_DIR)
+    if p.is_dir():
+        for fp in sorted(p.glob("*.json")):
+            try:
+                data = json.loads(fp.read_text(encoding="utf-8"))
+                mname = str(data.get("map") or fp.stem).strip()
+                aliases = " ".join(str(a) for a in (data.get("aliases") or []))
+            except (OSError, json.JSONDecodeError, ValueError):
+                mname = fp.stem
+                aliases = ""
+            if not needle or needle in _strip_vn_accents(mname) or needle in _strip_vn_accents(aliases):
+                names.append(mname)
+            if len(names) >= limit:
+                break
+    return names
+
+
 def autocomplete_stock_symbols(current: str = "", limit: int = 25) -> list[str]:
     """Gợi ý mã cổ phiếu từ SQLite stock_market hoặc STOCK_CATALOG."""
     import sqlite3
@@ -509,6 +534,21 @@ def _register_phase3_autocomplete_slash(cmd_mod: Any, tree: Any) -> None:
     @kyngo_cmd.autocomplete("ban_do")
     async def _kyngo_ac(interaction, current: str):
         return [app_commands.Choice(name=m, value=m) for m in autocomplete_ky_ngo_maps(current, limit=25)]
+
+    @tree.command(name="nhangian", description="Tra cứu Nhân Gian nhanh theo tên bản đồ (FTS5, chạy song song lệnh s/S)")
+    @app_commands.describe(ban_do="Tên bản đồ hoặc từ khóa (có dấu hoặc không dấu)")
+    async def nhangian_cmd(interaction, ban_do: str):
+        await interaction.response.defer(thinking=True)
+        from services.fts_search import search_fts
+        hits = search_fts(ban_do, source_types=("nhan_gian",), limit=5)
+        if not hits:
+            await interaction.followup.send(f"Chưa tìm thấy Nhân Gian khớp với **{ban_do}**.")
+            return
+        lines = [f"• **{h['title']}** — {h['content'][:160]}" for h in hits]
+        await interaction.followup.send(f"📜 **Nhân Gian — {ban_do}**\n" + "\n".join(lines))
+    @nhangian_cmd.autocomplete("ban_do")
+    async def _nhangian_ac(interaction, current: str):
+        return [app_commands.Choice(name=m, value=m) for m in autocomplete_nhan_gian_maps(current, limit=25)]
 
     @tree.command(name="chungkhoan", description="Xem giá & biểu đồ tuần PNG của một mã cổ phiếu")
     @app_commands.describe(ma_cp="Mã cổ phiếu (vd: HYT, LINH...)")
