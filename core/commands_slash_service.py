@@ -519,17 +519,27 @@ def _register_phase3_autocomplete_slash(cmd_mod: Any, tree: Any) -> None:
     app_commands = cmd_mod.app_commands
     discord = cmd_mod.discord
 
+    async def _send_fts_paginated(interaction, heading: str, hits: list[dict[str, Any]]):
+        lines = [f"• **{h['title']}** — {h['content']}" for h in hits]
+        pages = cmd_mod._paginate_lines(lines)
+        full_title = f"{heading} ({len(hits)} mục)"
+        if len(pages) == 1:
+            emb = discord.Embed(title=full_title, description=pages[0], color=0x5865F2)
+            await interaction.followup.send(embed=emb)
+        else:
+            view = cmd_mod.KnowledgePaginationView(pages, full_title, interaction.user.id)
+            await interaction.followup.send(embed=view.build_embed(), view=view)
+
     @tree.command(name="kyngo", description="Tra cứu Kỳ Ngộ nhanh theo tên bản đồ (FTS5, chạy song song lệnh s/S)")
     @app_commands.describe(ban_do="Tên bản đồ hoặc từ khóa (có dấu hoặc không dấu)")
     async def kyngo_cmd(interaction, ban_do: str):
         await interaction.response.defer(thinking=True)
         from services.fts_search import search_fts
-        hits = search_fts(ban_do, source_types=("ky_ngo",), limit=5)
+        hits = search_fts(ban_do, source_types=("ky_ngo",), limit=100)
         if not hits:
             await interaction.followup.send(f"Chưa tìm thấy Kỳ Ngộ khớp với **{ban_do}**.")
             return
-        lines = [f"• **{h['title']}** — {h['content'][:160]}" for h in hits]
-        await interaction.followup.send(f"🧭 **Kỳ Ngộ — {ban_do}**\n" + "\n".join(lines))
+        await _send_fts_paginated(interaction, f"🧭 Kỳ Ngộ — {ban_do}", hits)
 
     @kyngo_cmd.autocomplete("ban_do")
     async def _kyngo_ac(interaction, current: str):
@@ -540,12 +550,11 @@ def _register_phase3_autocomplete_slash(cmd_mod: Any, tree: Any) -> None:
     async def nhangian_cmd(interaction, ban_do: str):
         await interaction.response.defer(thinking=True)
         from services.fts_search import search_fts
-        hits = search_fts(ban_do, source_types=("nhan_gian",), limit=5)
+        hits = search_fts(ban_do, source_types=("nhan_gian",), limit=100)
         if not hits:
             await interaction.followup.send(f"Chưa tìm thấy Nhân Gian khớp với **{ban_do}**.")
             return
-        lines = [f"• **{h['title']}** — {h['content'][:160]}" for h in hits]
-        await interaction.followup.send(f"📜 **Nhân Gian — {ban_do}**\n" + "\n".join(lines))
+        await _send_fts_paginated(interaction, f"📜 Nhân Gian — {ban_do}", hits)
     @nhangian_cmd.autocomplete("ban_do")
     async def _nhangian_ac(interaction, current: str):
         return [app_commands.Choice(name=m, value=m) for m in autocomplete_nhan_gian_maps(current, limit=25)]

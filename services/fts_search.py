@@ -265,7 +265,7 @@ def search_fts(
     limit: int = 8,
 ) -> list[dict[str, Any]]:
     """Tìm kiếm toàn văn tiếng Việt có dấu/không dấu qua SQLite FTS5 (BM25)."""
-    lim = max(1, min(int(limit), 50))
+    lim = max(1, min(int(limit), 200))
     match_and = build_fts_match_query(query, operator="AND")
     if not match_and:
         return []
