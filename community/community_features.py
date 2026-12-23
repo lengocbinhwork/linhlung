@@ -293,6 +293,7 @@ async def handle_economy_command(message, content: str, low_cmd: str) -> bool:
     cf_mod = sys.modules[__name__]
     if await dispatch_economy_command(cf_mod, message, cmd, args, uid, uname, content, low_cmd):
         return True
+    from economy.economy_router import handle_economy_plus_command
     if await handle_economy_plus_command(message, content, cmd, args):
         return True
     return False
