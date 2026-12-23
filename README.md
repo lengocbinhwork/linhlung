@@ -17,7 +17,8 @@ Hệ thống Discord bot đa nhân vật (**Jessica**, **AYin**, **Linh Lung**) 
 - `core/` — cấu hình (`config.py`), logging, AI (`ai_engine.py`, `memory_engine.py`, `thinking_engine.py`), `bot.py`, `commands.py`.
 - `economy/` — ví đa tiền tệ (`economy_plus.py`), router (`economy_router.py`), chứng khoán (`stock_ui.py`), việc làm (`job_ui.py`), ngân hàng (`community_bank.py`).
 - `community/` — hoạt động, bảng xếp hạng, minigame, thu thập, UI lưu phái, tra cứu Kỳ Ngộ / Nhân Gian.
-- `services/` — SQLite (`db_core.py`), scheduler, xử lý kênh (`channel_handlers.py`), lọc & chống trùng lặp biểu cảm (`media_extractor.py`), đồng bộ Google Drive, sender/webhook, web research, utils.
+- `services/` — SQLite (`db_core.py`), scheduler, xử lý kênh (`channel_handlers.py`), lọc & chống trùng lặp biểu cảm (`media_extractor.py`), giám sát sức khỏe (`health_monitor.py`), biểu đồ chứng khoán tuần (`weekly_stock_chart.py`), đồng bộ Google Drive, sender/webhook, web research, utils.
+- `dashboard/` — bảng điều khiển nội bộ chỉ đọc (`app.py`, stdlib `http.server`: `/`, `/health`, `/api/overview`, `/api/search?q=...`, `/chart/<SYM>.png`).
 - `data/custom_media/` — phân loại tự động biểu cảm vào `gifs/`, `stickers/`, `memes/`, `icons/` và chỉ mục chống trùng lặp `media_index.json`.
 
 ## Cài đặt nhanh
@@ -58,3 +59,9 @@ python3 main.py
 - Không commit `.env`, `token.json`, `gdrive_credentials_3.json`, `.code_sync_state.json` hoặc `chat_logs/*.log` (đã chặn sẵn trong `.gitignore`).
 - Khuyến nghị sao lưu SQLite bằng `db_core.create_db_backup()` trước khi triển khai bản cập nhật mới lên máy chủ production.
 - `config.py` tự động quét toàn bộ module `*.py` (`CODE_WATCH_FILES`, loại trừ `test_gemini_keys.py`) và toàn bộ `data/**/*.json` (`DATA_SYNC_FILES`) để đồng bộ sao lưu lên Google Drive.
+
+## Triển khai Docker & Dashboard (Giai đoạn 3)
+
+- `Dockerfile`, `.dockerignore` và `docker-compose.yml` cung cấp cấu hình chạy `linhlung-bot`, vòng lặp sao lưu DB định kỳ 6 giờ (`backup`), và dịch vụ `dashboard` tùy chọn dưới `profiles: ["dashboard"]`.
+- Dịch vụ `dashboard` mặc định chỉ bind nội bộ **`127.0.0.1:8080:8080`** (chỉ đọc, chưa bật auth token). Không mở cổng `0.0.0.0:8080` công khai nếu chưa đặt reverse proxy xác thực.
+- Biến môi trường tùy chọn cho Giai đoạn 3 trong `.env.example`: `BACKUP_DIR`, `HEALTH_MAX_RAM_MB=512`, `HEALTH_ALERT_WEBHOOK_URL`.

@@ -12,7 +12,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-from shared.config import DB_PATH
+from shared.config import BACKUP_DIR, DB_PATH
 
 _DB_LOCK = threading.RLock()
 _SCHEMA_VERSION = 14
@@ -203,7 +203,7 @@ def init_db(on_after_init=None) -> None:
             except sqlite3.Error:
                 cur_ver = 0
             if 0 < cur_ver < _SCHEMA_VERSION:
-                bdir = os.path.join(os.path.dirname(os.path.abspath(DB_PATH)), "backups")
+                bdir = BACKUP_DIR
                 stamp = datetime.now(_VN_TZ).strftime("%Y%m%d_%H%M%S")
                 pre_backup = os.path.join(bdir, f"pre_v{_SCHEMA_VERSION}_{stamp}.db")
                 if create_db_backup(pre_backup):
@@ -230,7 +230,7 @@ def log_admin_audit(actor_id: str, actor_name: str, channel_id: str, action: str
                     """,
                     (str(actor_id), str(actor_name)[:100], str(channel_id), str(action)[:60], str(details)[:500], now_iso),
                 )
-        except Exception as e:
+        except sqlite3.Error as e:
             _log.info("%s", f'[AUDIT] Không ghi được audit_logs: {e}')
 
 
@@ -315,7 +315,7 @@ def create_db_backup(
                     max_age_days=14 if max_age_days is None else max_age_days,
                 )
             return ok
-        except Exception as e:
+        except (sqlite3.Error, OSError) as e:
             if os.path.exists(tmp_path):
                 try:
                     os.remove(tmp_path)
@@ -372,7 +372,7 @@ def record_api_usage(
                         max(0, int(output_chars)),
                     ),
                 )
-        except Exception as e:
+        except sqlite3.Error as e:
             _log.info("%s", f'[USAGE] Không ghi được api_usage_daily: {e}')
 
 

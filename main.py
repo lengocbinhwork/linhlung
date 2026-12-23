@@ -23,16 +23,16 @@ async def _run_bot_with_backoff(label: str, bot_factory, token: str, max_backoff
             if bot is not None:
                 try:
                     await bot.close()
-                except Exception:
-                    pass
+                except Exception as close_exc:
+                    _log.debug("[MULTI-BOT] Lỗi đóng bot %s khi hủy tác vụ: %s", label, close_exc)
             raise
         except Exception as exc:
             _log.error("[MULTI-BOT] %s lỗi: %s — thử lại sau %ss", label, exc, delay)
             if bot is not None:
                 try:
                     await bot.close()
-                except Exception:
-                    pass
+                except Exception as close_exc:
+                    _log.debug("[MULTI-BOT] Lỗi đóng bot %s trước khi thử lại: %s", label, close_exc)
             await asyncio.sleep(delay)
             delay = min(max_backoff, delay * 2)
 

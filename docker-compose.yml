@@ -1,0 +1,44 @@
+services:
+  linhlung-bot:
+    build: .
+    container_name: linhlung-bot
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - ./data:/app/data
+      - ./backups:/app/backups
+      - ./chat_logs:/app/chat_logs
+    healthcheck:
+      test: ["CMD", "python3", "-m", "services.health_monitor", "--check"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+  backup:
+    build: .
+    container_name: linhlung-backup
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - ./data:/app/data
+      - ./backups:/app/backups
+    command: ["sh", "-c", "while true; do python3 -m services.health_monitor --backup; sleep 21600; done"]
+    depends_on:
+      - linhlung-bot
+
+  dashboard:
+    build: .
+    container_name: linhlung-dashboard
+    restart: unless-stopped
+    profiles: ["dashboard"]
+    env_file:
+      - .env
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./data:/app/data
+      - ./backups:/app/backups:ro
+    command: ["python3", "-m", "dashboard.app", "--host", "0.0.0.0", "--port", "8080"]

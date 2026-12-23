@@ -28,7 +28,7 @@ def _load_dotenv_once():
                 v = v.strip().strip('"').strip("'")
                 if k and k not in os.environ:
                     os.environ[k] = v
-    except Exception as _env_err:
+    except (OSError, UnicodeDecodeError, ValueError) as _env_err:
         _log.info("%s", f'[CONFIG] Cảnh báo đọc .env: {_env_err}')
 
 
@@ -50,6 +50,7 @@ ACTIVITY_ROLES_FILE = os.path.join(DATA_DIR, "activity_roles.json")
 SHOP_ITEMS_FILE = os.path.join(DATA_DIR, "shop_items.json")
 CUSTOM_MEDIA_DIR = os.path.join(DATA_DIR, "custom_media")
 DB_PATH = os.getenv("DB_PATH", os.path.join(DATA_DIR, "linhlung_memory.db"))
+BACKUP_DIR = os.getenv("BACKUP_DIR", os.path.join(BASE_DIR, "backups"))
 KNOWLEDGE_SNAPSHOT_FILE = os.getenv(
     "KNOWLEDGE_SNAPSHOT_FILE",
     os.path.join(DATA_DIR, "learned_knowledge_snapshot.json"),
@@ -395,7 +396,7 @@ def get_ky_ngo_data() -> list[dict[str, Any]]:
         return []
     try:
         files = sorted(fn for fn in os.listdir(KY_NGO_DIR) if fn.lower().endswith(".json"))
-    except Exception:
+    except OSError:
         return []
     sig = []
     for fn in files:
@@ -416,7 +417,7 @@ def get_ky_ngo_data() -> list[dict[str, Any]]:
                 parsed = json.load(f)
             if isinstance(parsed, dict) and parsed.get("map"):
                 loaded.append(parsed)
-        except Exception as e:
+        except (OSError, json.JSONDecodeError, ValueError) as e:
             _log.info("%s", f'[KY-NGO] Bỏ qua file lỗi JSON {fn}: {e}')
     with _JSON_CACHE_LOCK:
         _KY_NGO_CACHE["sig"] = sig_tuple
@@ -429,7 +430,7 @@ def get_nhan_gian_data() -> list[dict[str, Any]]:
         return []
     try:
         files = sorted(fn for fn in os.listdir(NHAN_GIAN_DIR) if fn.lower().endswith(".json"))
-    except Exception:
+    except OSError:
         return []
     sig = []
     for fn in files:
@@ -450,7 +451,7 @@ def get_nhan_gian_data() -> list[dict[str, Any]]:
                 parsed = json.load(f)
             if isinstance(parsed, dict) and parsed.get("map"):
                 loaded.append(parsed)
-        except Exception as e:
+        except (OSError, json.JSONDecodeError, ValueError) as e:
             _log.info("%s", f'[NHAN-GIAN] Bỏ qua file lỗi JSON {fn}: {e}')
     with _JSON_CACHE_LOCK:
         _NHAN_GIAN_CACHE["sig"] = sig_tuple

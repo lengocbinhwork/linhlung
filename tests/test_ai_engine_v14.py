@@ -30,7 +30,8 @@ class TestAiEngineV14(unittest.TestCase):
 
     def test_v13_to_v14_migration_creates_backup_and_tables(self):
         legacy = os.path.join(self._tmp.name, "legacy_v13.db")
-        with patch.object(db_core, "DB_PATH", legacy):
+        tmp_bdir = os.path.join(self._tmp.name, "backups")
+        with patch.object(db_core, "DB_PATH", legacy), patch.object(db_core, "BACKUP_DIR", tmp_bdir):
             db_core.close_all_connections()
             db_core.init_db()
             with db_core._connect() as c:

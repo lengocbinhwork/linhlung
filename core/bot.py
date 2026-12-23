@@ -1,22 +1,23 @@
-import sqlite3
-from core.logger_setup import get_logger
-_log = get_logger("bot")
-
 import asyncio
+import hashlib
+import json
+import os
+import random
+import re
+import sqlite3
+import time
 
+from core.logger_setup import get_logger
+
+_log = get_logger("bot")
 _BG_BOT_TASKS: set[asyncio.Task] = set()
+
 
 def _spawn_bot_task(coro, loop=None):
     t = loop.create_task(coro) if loop is not None else asyncio.create_task(coro)
     _BG_BOT_TASKS.add(t)
     t.add_done_callback(_BG_BOT_TASKS.discard)
     return t
-import hashlib
-import json
-import os
-import random
-import re
-import time
 
 try:
     import discord

@@ -602,7 +602,7 @@ def search_historical_context(query: str, stopwords: set[str] | None = None, max
                         scored.append((sc, line[:260]))
                         if len(scored) >= cap:
                             break
-            except Exception as _log_err:
+            except (OSError, UnicodeDecodeError) as _log_err:
                 _log.info("%s", f'[MEMORY] Bỏ qua file log lỗi: {_log_err}')
                 continue
 
@@ -699,7 +699,7 @@ def migrate_legacy_data(
                         stats["knowledge_loaded"] += 1
                     else:
                         stats["knowledge_rejected"] += 1
-        except Exception as e:
+        except (OSError, json.JSONDecodeError, ValueError) as e:
             _log.info("%s", f'[MIGRATE] Lỗi đọc {learned_path}: {e}')
 
     # 3. Migrate memory_state.json nếu tồn tại
@@ -742,7 +742,7 @@ def migrate_legacy_data(
                         conn.commit()
                 stats["short_memory_migrated"] += 1
             _refresh_rolling_summary_sync()
-        except Exception as e:
+        except (OSError, json.JSONDecodeError, ValueError) as e:
             _log.info("%s", f'[MIGRATE] Lỗi đọc {memory_path}: {e}')
 
     export_knowledge_snapshot()

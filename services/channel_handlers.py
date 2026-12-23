@@ -1,19 +1,20 @@
-from shared.logger_setup import get_logger
-_log = get_logger("channel_handlers")
-
 import asyncio
+import hashlib
+import json
+import os
+import re
 
+from shared.logger_setup import get_logger
+
+_log = get_logger("channel_handlers")
 _BG_CH_TASKS: set[asyncio.Task] = set()
+
 
 def _spawn_ch_task(coro):
     t = asyncio.create_task(coro)
     _BG_CH_TASKS.add(t)
     t.add_done_callback(_BG_CH_TASKS.discard)
     return t
-import hashlib
-import json
-import os
-import re
 
 try:
     import discord

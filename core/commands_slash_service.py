@@ -408,3 +408,141 @@ def register_all_slash_commands(cmd_mod: Any, tree: Any) -> None:
     _register_wallet_and_gathering(cmd_mod, tree)
     _register_shop_and_bank(cmd_mod, tree)
     _register_admin_slash(cmd_mod, tree)
+    _register_phase3_autocomplete_slash(cmd_mod, tree)
+
+
+def autocomplete_ky_ngo_maps(current: str = "", limit: int = 25) -> list[str]:
+    """Gợi ý tên bản đồ Kỳ Ngộ (khớp cả có dấu và không dấu)."""
+    import json
+    from pathlib import Path
+    from services.fts_search import _strip_vn_accents
+    from shared.config import KY_NGO_DIR
+
+    needle = _strip_vn_accents(current or "")
+    names: list[str] = []
+    p = Path(KY_NGO_DIR)
+    if p.is_dir():
+        for fp in sorted(p.glob("*.json")):
+            try:
+                data = json.loads(fp.read_text(encoding="utf-8"))
+                mname = str(data.get("map") or fp.stem).strip()
+                aliases = " ".join(str(a) for a in (data.get("aliases") or []))
+            except (OSError, json.JSONDecodeError, ValueError):
+                mname = fp.stem
+                aliases = ""
+            if not needle or needle in _strip_vn_accents(mname) or needle in _strip_vn_accents(aliases):
+                names.append(mname)
+            if len(names) >= limit:
+                break
+    return names
+
+
+def autocomplete_stock_symbols(current: str = "", limit: int = 25) -> list[str]:
+    """Gợi ý mã cổ phiếu từ SQLite stock_market hoặc STOCK_CATALOG."""
+    import sqlite3
+    from services.db_core import _DB_LOCK, _connect
+
+    needle = str(current or "").strip().lower()
+    results: list[str] = []
+    try:
+        with _DB_LOCK:
+            with _connect() as conn:
+                rows = conn.execute("SELECT symbol, name FROM stock_market ORDER BY symbol ASC").fetchall()
+                for r in rows:
+                    sym = str(r["symbol"])
+                    nm = str(r["name"] or "")
+                    if not needle or needle in sym.lower() or needle in nm.lower():
+                        results.append(sym)
+                    if len(results) >= limit:
+                        return results
+    except sqlite3.Error:
+        pass
+    if not results:
+        try:
+            from economy.stock_ui import STOCK_CATALOG
+            for sym, info in sorted(STOCK_CATALOG.items()):
+                nm = str(info.get("name", "")) if isinstance(info, dict) else ""
+                if not needle or needle in sym.lower() or needle in nm.lower():
+                    results.append(sym)
+                if len(results) >= limit:
+                    break
+        except ImportError:
+            pass
+    return results
+
+
+def autocomplete_job_companies(current: str = "", limit: int = 25) -> list[str]:
+    """Gợi ý danh sách công ty việc làm từ economy.job_ui.CORPORATIONS."""
+    from services.fts_search import _strip_vn_accents
+
+    needle = _strip_vn_accents(current or "")
+    results: list[str] = []
+    try:
+        from economy.job_ui import CORPORATIONS
+        for code, info in sorted(CORPORATIONS.items()):
+            cname = str(info.get("name") or code) if isinstance(info, dict) else str(code)
+            if not needle or needle in _strip_vn_accents(code) or needle in _strip_vn_accents(cname):
+                results.append(code)
+            if len(results) >= limit:
+                break
+    except ImportError:
+        pass
+    return results
+
+
+def _register_phase3_autocomplete_slash(cmd_mod: Any, tree: Any) -> None:
+    app_commands = cmd_mod.app_commands
+    discord = cmd_mod.discord
+
+    @tree.command(name="kyngo", description="Tra cứu Kỳ Ngộ nhanh theo tên bản đồ (FTS5, chạy song song lệnh s/S)")
+    @app_commands.describe(ban_do="Tên bản đồ hoặc từ khóa (có dấu hoặc không dấu)")
+    async def kyngo_cmd(interaction, ban_do: str):
+        await interaction.response.defer(thinking=True)
+        from services.fts_search import search_fts
+        hits = search_fts(ban_do, source_types=("ky_ngo",), limit=5)
+        if not hits:
+            await interaction.followup.send(f"Chưa tìm thấy Kỳ Ngộ khớp với **{ban_do}**.")
+            return
+        lines = [f"• **{h['title']}** — {h['content'][:160]}" for h in hits]
+        await interaction.followup.send(f"🧭 **Kỳ Ngộ — {ban_do}**\n" + "\n".join(lines))
+
+    @kyngo_cmd.autocomplete("ban_do")
+    async def _kyngo_ac(interaction, current: str):
+        return [app_commands.Choice(name=m, value=m) for m in autocomplete_ky_ngo_maps(current, limit=25)]
+
+    @tree.command(name="chungkhoan", description="Xem giá & biểu đồ tuần PNG của một mã cổ phiếu")
+    @app_commands.describe(ma_cp="Mã cổ phiếu (vd: HYT, LINH...)")
+    async def chungkhoan_cmd(interaction, ma_cp: str):
+        await interaction.response.defer(thinking=True)
+        import io
+        from services.weekly_stock_chart import fetch_weekly_stock_series, render_weekly_stock_chart_png
+        series = fetch_weekly_stock_series(ma_cp, days=7)
+        png = render_weekly_stock_chart_png(ma_cp, days=7)
+        msg = f"📈 **{series['symbol']}** ({series['name']}) — Giá hiện tại: **{series['current_price']:,.0f} Xu**"
+        await interaction.followup.send(msg, file=discord.File(io.BytesIO(png), filename=f"{series['symbol']}_weekly.png"))
+
+    @chungkhoan_cmd.autocomplete("ma_cp")
+    async def _ck_ac(interaction, current: str):
+        return [app_commands.Choice(name=s, value=s) for s in autocomplete_stock_symbols(current, limit=25)]
+
+    @tree.command(name="vieclam", description="Xem công ty việc làm (dùng song song với swork, scauca, sdaomo, ssanthu, schatcay, scd)")
+    @app_commands.describe(cong_ty="Mã công ty muốn tra cứu")
+    async def vieclam_cmd(interaction, cong_ty: str = ""):
+        await interaction.response.defer(thinking=True)
+        from economy.job_ui import CORPORATIONS
+        code = str(cong_ty or "").strip().upper()
+        info = CORPORATIONS.get(code)
+        if info:
+            cname = info.get("name", code)
+            cmd_hint = info.get("job_cmd", "swork")
+            await interaction.followup.send(f"🏢 **{cname}** (`{code}`) — Lệnh tiền tố nhanh: `{cmd_hint}` / `swork`")
+        else:
+            listing = ", ".join(f"`{k}`" for k in sorted(CORPORATIONS.keys())[:10])
+            await interaction.followup.send(
+                f"🏢 Các công ty hiện có: {listing}\n"
+                "Lệnh tiền tố song song: `swork`, `scauca`, `sdaomo`, `ssanthu`, `schatcay`, `scd`."
+            )
+
+    @vieclam_cmd.autocomplete("cong_ty")
+    async def _vl_ac(interaction, current: str):
+        return [app_commands.Choice(name=c, value=c) for c in autocomplete_job_companies(current, limit=25)]

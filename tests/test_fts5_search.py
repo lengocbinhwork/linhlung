@@ -37,7 +37,8 @@ class TestFts5Search(unittest.TestCase):
                 c.execute("PRAGMA user_version = 12;")
             db_core.close_all_connections()
 
-        with patch.object(db_core, "DB_PATH", v12_path):
+        tmp_bdir = os.path.join(self._tmp.name, "backups")
+        with patch.object(db_core, "DB_PATH", v12_path), patch.object(db_core, "BACKUP_DIR", tmp_bdir):
             db_core.close_all_connections()
             db_core.init_db()
             self.assertGreaterEqual(int(db_core.get_pragma_status()["user_version"]), 13)
