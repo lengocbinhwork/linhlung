@@ -1,0 +1,38 @@
+import os
+import zipfile
+from datetime import datetime
+BASE_DIR = "/root/linhlung_bot"
+OUT_DIR = "/root/backups"
+EXCLUDE_DIRS = {"venv", "backups", "os_backups", "chat_logs", "__pycache__", ".git", ".mypy_cache", ".ruff_cache"}
+EXCLUDE_FILES = {".env", "token.json", "reminder_sent.json"}
+EXCLUDE_EXTS = {".pyc", ".pyo", ".zip", ".log"}
+def should_skip(rel_path: str) -> bool:
+    parts = rel_path.replace("\\", "/").split("/")
+    if any(p in EXCLUDE_DIRS for p in parts[:-1]):
+        return True
+    name = parts[-1]
+    if name in EXCLUDE_FILES or name.endswith(tuple(EXCLUDE_EXTS)):
+        return True
+    if ".db" in name and (name.endswith(".db") or ".db-" in name or name.endswith(".db.bak")):
+        return True
+    return False
+def main() -> None:
+    os.makedirs(OUT_DIR, exist_ok=True)
+    ts = datetime.now().strftime("%Y%m%d_%H%M%S")
+    zip_path = os.path.join(OUT_DIR, f"linhlung_bot_source_{ts}.zip")
+    count = 0
+    with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
+        for root, dirs, files in os.walk(BASE_DIR):
+            dirs[:] = sorted(d for d in dirs if d not in EXCLUDE_DIRS)
+            for fname in sorted(files):
+                full_path = os.path.join(root, fname)
+                rel_path = os.path.relpath(full_path, BASE_DIR)
+                if should_skip(rel_path):
+                    continue
+                zf.write(full_path, arcname=rel_path)
+                count += 1
+    size_mb = os.path.getsize(zip_path) / (1024 * 1024)
+    print(f"OK: {zip_path}")
+    print(f"So file: {count} | Dung luong: {size_mb:.2f} MB")
+if __name__ == "__main__":
+    main()
