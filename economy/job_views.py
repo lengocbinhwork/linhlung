@@ -126,7 +126,7 @@ def build_job_view_classes(ju: Any) -> dict[str, Any]:
                 self.code = code
                 for days, pen in CORPORATIONS[code].get("contracts", CONTRACT_OPTIONS):
                     btn = discord.ui.Button(
-                        label=f"{days} ngày (phạt {pen} Orbs)",
+                        label=f"{days} ngày (phạt {pen} Văn ngọc khóa)",
                         style=discord.ButtonStyle.primary,
                         row=0,
                     )

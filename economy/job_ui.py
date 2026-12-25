@@ -383,7 +383,7 @@ def _weekly_pay_inline(info: dict[str, Any]) -> str:
     if info["weekly_xu"] > 0:
         parts.append(f"+{info['weekly_xu']:,} {ep.COIN_ICON}")
     if info["weekly_kct"] > 0:
-        parts.append(f"+{info['weekly_kct']:,} {ep.KCT_ICON}")
+        parts.append(f"+{info['weekly_kct']:,} {ep.ORBS_ICON}")
     if info["weekly_ticket"] > 0:
         parts.append(f"+{info['weekly_ticket']:,} {ep.TICKET_ICON}")
     tail = f" ({' '.join(parts)}/tuần)" if parts else ""
@@ -422,9 +422,9 @@ def build_company_detail_embed(code: str, staff_count: int):
     strict_txt = "🔴 Khắt khe" if info["strict"] else "🟢 Dễ hơn"
     benefits = [f"• Trung bình **{info['orbs_per_hr']} {ep.ORBS_ICON} Văn ngọc khóa/giờ** làm việc (theo sản lượng)"]
     if info["weekly_kct"]:
-        benefits.append(f"• **{info['weekly_kct']:,} {ep.KCT_ICON} Văn ngọc nạp** cố định/tuần")
+        benefits.append(f"• **{info['weekly_kct']:,} {ep.ORBS_ICON} Văn ngọc khóa** cố định/tuần")
     if info["weekly_ticket"]:
-        benefits.append(f"• **{info['weekly_ticket']:,} {ep.TICKET_ICON} Ticket** cố định/tuần")
+        benefits.append(f"• **{info['weekly_ticket']:,} {ep.TICKET_ICON} Xu** cố định/tuần")
     if info["weekly_xu"]:
         benefits.append(f"• **{info['weekly_xu']:,} {ep.COIN_ICON} Ngân phiếu** cố định/tuần")
     benefits.append("• Có lương thưởng vào các dịp đặc biệt")
