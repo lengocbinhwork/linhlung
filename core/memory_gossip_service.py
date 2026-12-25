@@ -1,5 +1,4 @@
 from __future__ import annotations
-import threading
 """Hồ sơ thành viên chi tiết, hóng chuyện (gossip) & suy nghĩ nhân vật tách từ core/memory_engine.py."""
 
 import re
@@ -10,6 +9,7 @@ from typing import Any
 import threading
 from collections import deque as _deque
 from core.logger_setup import get_logger
+from shared.errors import DB_IO_ERRORS
 _GOSSIP_LOCK = threading.Lock()
 _GOSSIP_BUFFER: _deque[dict] = _deque(maxlen=25)
 from services.db_core import _DB_LOCK, _connect
@@ -140,7 +140,7 @@ def cleanup_stale_unpinned_knowledge(days: int = 21) -> int:
                     dt = vn_now().strptime(raw_dt, "%Y-%m-%d %H:%M").replace(tzinfo=vn_now().tzinfo)
                     if dt < cutoff_dt:
                         stale_ids.append((r["id"],))
-                except Exception as _dt_err:
+                except (ValueError, TypeError) as _dt_err:
                     _log.info("%s", f"[MEMORY] Bỏ qua updated_at không hợp lệ '{raw_dt}': {_dt_err}")
                     continue
             if stale_ids:

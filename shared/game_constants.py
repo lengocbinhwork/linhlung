@@ -2,7 +2,21 @@
 from __future__ import annotations
 
 import random
+import secrets
 from typing import Any
+
+ID_ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789"
+
+
+def gen_short_id(prefix: str = "", length: int = 6) -> str:
+    """Sinh mã định danh ngắn (round_id, mã lì xì...) bằng ``secrets`` (không đoán được).
+
+    Dùng chung cho community_games / game_panels / economy_plus thay vì 3 bản sao
+    ``random.choices(...)`` trước đây — ``random`` là PRNG tất định nên kẻ xấu có thể
+    đoán mã lì xì/phiên cược.
+    """
+    n = max(1, min(64, int(length)))
+    return str(prefix or "") + "".join(secrets.choice(ID_ALPHABET) for _ in range(n))
 
 TRAFFIC_LIGHTS: dict[str, dict[str, Any]] = {
     "xanh": {"label": "Xanh", "emoji": "🟢", "mult": 1.9, "weight": 50, "pct": "50%"},

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from typing import Any, Awaitable, Callable
+from shared.errors import DISCORD_ERRORS
 
 try:
     import discord
@@ -104,7 +105,7 @@ async def _handle_wallet_and_quests(cf: Any, message: Any, cmd: str, args: list[
 
     if cmd == "sticket":
         st = await asyncio.to_thread(get_game_stats, uid, uname)
-        await message.channel.send(f"🎫 **{uname}** đang có **{int(st.get('tickets', 0))} Vé** sự kiện.")
+        await message.channel.send(f"🎫 **{uname}** đang có **{int(st.get('tickets', 0))} Xu** sự kiện.")
         return True
 
     if cmd in ("sls", "slichsu"):
@@ -136,7 +137,7 @@ async def _handle_wallet_and_quests(cf: Any, message: Any, cmd: str, args: list[
             f"• {_mark(q.get('fish_done'))} Câu cá (`scauca`) • {_mark(q.get('mine_done'))} Đào mỏ (`sdaomo`)\n"
             f"• {_mark(q.get('hunt_done'))} Săn thú (`ssanthu`) • {_mark(q.get('chop_done'))} Chặt cây (`schatcay`)\n"
             f"• {_mark(q.get('bet_done'))} Cược Tài Xỉu (`staixiu`)\n"
-            f"• *Thưởng hoàn thành 3/5 hoạt động:* **+150 xu {COIN_ICON}** & **+1 Vé 🎫**."
+            f"• *Thưởng hoàn thành 3/5 hoạt động:* **+150 xu {COIN_ICON}** & **+1 Xu 🎫**."
         )
         return True
 
@@ -145,7 +146,6 @@ async def _handle_wallet_and_quests(cf: Any, message: Any, cmd: str, args: list[
 
 async def _handle_gathering_and_collection(cf: Any, message: Any, cmd: str, args: list[str], uid: int, uname: str, content: str, low_cmd: str) -> bool:
     discord = getattr(cf, 'discord')
-    COIN_ICON = getattr(cf, 'COIN_ICON')
     BegDonateView = getattr(cf, 'BegDonateView', None)
     _log = getattr(cf, '_log')
     asyncio = getattr(cf, 'asyncio')
@@ -171,7 +171,7 @@ async def _handle_gathering_and_collection(cf: Any, message: Any, cmd: str, args
             try:
                 await loading_msg.edit(content=reply)
                 return
-            except Exception as edit_exc:
+            except DISCORD_ERRORS as edit_exc:
                 _log.warning("[GATHER] Không thể chỉnh sửa tin nhắn chờ: %s", edit_exc)
         await message.channel.send(reply)
 
@@ -470,7 +470,7 @@ async def _handle_social_and_minigames(cf: Any, message: Any, cmd: str, args: li
         try:
             dice = json.loads(info.get("dice_json") or "[]")
             bets = json.loads(info.get("bets_json") or "{}")
-        except Exception:
+        except (ValueError, TypeError):
             dice, bets = [], {}
         d_str = "-".join(str(x) for x in dice)
         lines = [
@@ -545,9 +545,9 @@ async def _handle_bank_and_rankings(cf: Any, message: Any, cmd: str, args: list[
             "sbxhstreak": "streak",
             "sbxhsanthu": "hunt",
             "sbxhcc": "chop",
-            "sbxhticket": "ticket",
+            "sbxhticket": "xu",
         }
-        btype = bmap.get(cmd, "xu")
+        btype = bmap.get(cmd, "nganphieu")
         title, rows = await asyncio.to_thread(get_leaderboard_by_type, btype, 10)
         if not rows:
             await message.channel.send("📊 Chưa có dữ liệu xếp hạng cho mục này.")

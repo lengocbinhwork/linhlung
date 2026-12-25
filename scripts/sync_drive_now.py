@@ -1,9 +1,17 @@
 import os
 import sys
-BASE_DIR = "/root/linhlung_bot"
+from pathlib import Path
+
+
+def _default_base_dir() -> Path:
+    """Thư mục dự án: ưu tiên biến môi trường BASE_DIR, mặc định thư mục cha của scripts/."""
+    env_dir = (os.getenv("BASE_DIR") or "").strip()
+    return Path(env_dir).expanduser().resolve() if env_dir else Path(__file__).resolve().parents[1]
+
+
+BASE_DIR = str(_default_base_dir())
 if BASE_DIR not in sys.path:
     sys.path.insert(0, BASE_DIR)
-os.chdir(BASE_DIR)
 from services import gdrive_sync
 def main() -> None:
     if not gdrive_sync.is_drive_configured():

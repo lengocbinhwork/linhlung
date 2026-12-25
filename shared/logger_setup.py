@@ -14,7 +14,7 @@ def configure_logging(level: str | None = None) -> logging.Logger:
     """Khởi tạo root logger một lần với console + rotating file log (UTF-8)."""
     global _CONFIGURED
     root = logging.getLogger("linhlung")
-    lvl_name = (level or os.getenv("LOG_LEVEL", "INFO")).strip().upper()
+    lvl_name = str(level or os.getenv("LOG_LEVEL") or "INFO").strip().upper()
     lvl = getattr(logging, lvl_name, logging.INFO)
     root.setLevel(lvl)
 

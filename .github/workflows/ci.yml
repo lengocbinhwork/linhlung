@@ -11,20 +11,26 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
-      - name: Install dependencies
-        run: python -m pip install -r requirements.txt
+          python-version: "3.12"
+      - name: Install dependencies (locked, hashes verified)
+        run: |
+          if [ -s requirements.lock ]; then
+            python -m pip install --require-hashes -r requirements.lock
+          else
+            echo "::warning::requirements.lock thiếu, cài từ requirements.txt"
+            python -m pip install -r requirements.txt
+          fi
       - name: Install lint/type tools
         run: python -m pip install ruff mypy
       - name: Syntax check
-        run: python -m py_compile main.py core/*.py economy/*.py community/*.py services/*.py scripts/*.py tests/*.py
+        run: python -m py_compile main.py core/*.py economy/*.py community/*.py services/*.py shared/*.py dashboard/*.py scripts/*.py tests/*.py
       - name: Ruff critical check
         run: ruff check . --select E9,F821,F822,F823
-      - name: Ruff full report (non-blocking)
-        continue-on-error: true
-        run: ruff check . --select E,F,W --ignore E501 --statistics
-      - name: Mypy type report (non-blocking)
-        continue-on-error: true
-        run: mypy --ignore-missing-imports main.py core/*.py economy/*.py community/*.py services/*.py
+      # Chặn cứng toàn bộ E/F/W (cấu hình ignore có ghi lý do ở pyproject.toml).
+      - name: Ruff full check
+        run: ruff check .
+      # Chặn cứng mypy cho toàn bộ mã; nợ type cũ đã ghim theo module trong pyproject.toml.
+      - name: Mypy type check
+        run: mypy --ignore-missing-imports main.py core/*.py economy/*.py community/*.py services/*.py shared/*.py dashboard/*.py
       - name: Run unit tests
         run: python -m unittest discover -s tests -v

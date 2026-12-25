@@ -25,43 +25,59 @@ class TestPhase1Fixes(unittest.TestCase):
         self._p1.stop()
         self.tmpdir.cleanup()
 
-    def test_refund_stale_pending_bets_xu_and_kct(self):
+    def test_refund_stale_pending_bets_all_currencies(self):
+        """T06: hoàn cược dở dang cho đủ 5 loại tiền, chỉ bỏ qua loại không hợp lệ."""
         old_ts = time.time() - 300.0
+        rows = [
+            ("r_np", "taixiu", "2001", "UserNp", 500, "nganphieu"),
+            ("r_xu", "baucua", "2002", "UserXu", 7, "xu"),
+            ("r_vnk", "custom", "2003", "UserVnk", 11, "vanngockhoa"),
+            ("r_vnm", "custom", "2004", "UserVnm", 13, "vanngocmay"),
+            ("r_vnn", "baucua", "2005", "UserVnn", 25, "vanngocnap"),
+            ("r_legacy", "taixiu", "2006", "UserLegacy", 3, "ticket"),
+            ("r_bad", "unknown", "2007", "UserBad", 10, "credits"),
+        ]
         with db_core._DB_LOCK:
             with db_core._connect() as conn:
-                conn.execute(
-                    "INSERT INTO pending_bets (round_id, game_type, discord_id, display_name, amount, currency, created_ts) "
-                    "VALUES (?, ?, ?, ?, ?, ?, ?)",
-                    ("r_xu", "taixiu", "1001", "UserXu", 500, "xu", old_ts),
-                )
-                conn.execute(
-                    "INSERT INTO pending_bets (round_id, game_type, discord_id, display_name, amount, currency, created_ts) "
-                    "VALUES (?, ?, ?, ?, ?, ?, ?)",
-                    ("r_kct", "baucua", "1002", "UserKct", 25, "kct", old_ts),
-                )
-                conn.execute(
-                    "INSERT INTO pending_bets (round_id, game_type, discord_id, display_name, amount, currency, created_ts) "
-                    "VALUES (?, ?, ?, ?, ?, ?, ?)",
-                    ("r_bad", "unknown", "1003", "UserBad", 10, "gem", old_ts),
-                )
+                for rid, gtype, uid, name, amt, curr in rows:
+                    conn.execute(
+                        "INSERT INTO pending_bets (round_id, game_type, discord_id, display_name, amount, currency, created_ts) "
+                        "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                        (rid, gtype, uid, name, amt, curr, old_ts),
+                    )
 
         refunded = db_core.refund_stale_pending_bets(max_age_sec=120.0)
-        self.assertEqual(len(refunded), 2)
-        by_user = {r["discord_id"]: r for r in refunded}
-        self.assertEqual(by_user["1001"]["currency"], "xu")
-        self.assertEqual(by_user["1001"]["amount"], 500)
-        self.assertEqual(by_user["1002"]["currency"], "kct")
-        self.assertEqual(by_user["1002"]["amount"], 25)
+        self.assertEqual(len(refunded), 6)  # 5 key mới + 1 key cũ "ticket"
+        by_round = {r["round_id"]: r for r in refunded}
+        self.assertEqual(by_round["r_np"]["currency"], "nganphieu")
+        self.assertEqual(by_round["r_xu"]["currency"], "xu")
+        self.assertEqual(by_round["r_vnk"]["currency"], "vanngockhoa")
+        self.assertEqual(by_round["r_vnm"]["currency"], "vanngocmay")
+        self.assertEqual(by_round["r_vnn"]["currency"], "vanngocnap")
+        self.assertEqual(by_round["r_legacy"]["currency"], "xu")
+        self.assertEqual(by_round["r_np"]["amount"], 500)
 
         with db_core._connect() as conn:
-            w1 = conn.execute("SELECT balance, kct FROM economy_wallets WHERE discord_id='1001'").fetchone()
-            w2 = conn.execute("SELECT balance, kct FROM economy_wallets WHERE discord_id='1002'").fetchone()
+            w = conn.execute(
+                "SELECT balance, tickets, kct, orbs, rubies FROM economy_wallets WHERE discord_id='2001'"
+            ).fetchone()
+            self.assertEqual(int(w["balance"]), 500)
+            w2 = conn.execute(
+                "SELECT tickets FROM economy_wallets WHERE discord_id='2002'"
+            ).fetchone()
+            w6 = conn.execute("SELECT tickets FROM economy_wallets WHERE discord_id='2006'").fetchone()
+            gs = conn.execute("SELECT tickets FROM game_stats WHERE discord_id='2002'").fetchone()
+            w3 = conn.execute("SELECT kct FROM economy_wallets WHERE discord_id='2005'").fetchone()
+            w4 = conn.execute("SELECT orbs FROM economy_wallets WHERE discord_id='2003'").fetchone()
+            w5 = conn.execute("SELECT rubies FROM economy_wallets WHERE discord_id='2004'").fetchone()
             left = conn.execute("SELECT currency FROM pending_bets").fetchall()
-        self.assertEqual(int(w1["balance"]), 500)
-        self.assertEqual(int(w1["kct"]), 0)
-        self.assertEqual(int(w2["balance"]), 0)
-        self.assertEqual(int(w2["kct"]), 25)
-        self.assertEqual([r["currency"] for r in left], ["gem"])
+        self.assertEqual(int(w2["tickets"]), 7)
+        self.assertEqual(int(w6["tickets"]), 3)  # pending_bet ghi key cũ "ticket" vẫn hoàn đúng
+        self.assertEqual(int(gs["tickets"]), 7)  # Xu đồng bộ sang game_stats
+        self.assertEqual(int(w3["kct"]), 25)
+        self.assertEqual(int(w4["orbs"]), 11)
+        self.assertEqual(int(w5["rubies"]), 13)
+        self.assertEqual([r["currency"] for r in left], ["credits"])
 
     def test_snapshot_merge_and_drop_warning(self):
         existing = [

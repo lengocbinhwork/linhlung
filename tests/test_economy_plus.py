@@ -26,37 +26,55 @@ class TestEconomyPlus(unittest.TestCase):
         self.tmpdir.cleanup()
 
     def test_multi_currency_and_ticket_convert(self):
-        ep.add_currency("u1", "Alice", "ticket", 3)
-        ep.add_currency("u1", "Alice", "kct", 5)
-        ep.add_currency("u1", "Alice", "orbs", 20)
-        ep.add_currency("u1", "Alice", "ruby", 1)
+        ep.add_currency("u1", "Alice", "xu", 3)
+        ep.add_currency("u1", "Alice", "vanngocnap", 5)
+        ep.add_currency("u1", "Alice", "vanngockhoa", 20)
+        ep.add_currency("u1", "Alice", "vanngocmay", 1)
 
         mw = ep.get_multi_wallet("u1", "Alice")
-        self.assertEqual(mw["ticket"], 3)
-        self.assertEqual(mw["kct"], 5)
-        self.assertEqual(mw["orbs"], 20)
-        self.assertEqual(mw["ruby"], 1)
+        self.assertEqual(mw["xu"], 3)
+        self.assertEqual(mw["vanngocnap"], 5)
+        self.assertEqual(mw["vanngockhoa"], 20)
+        self.assertEqual(mw["vanngocmay"], 1)
 
         ok, msg = ep.convert_ticket_to_xu("u1", "Alice", 2)
         self.assertTrue(ok)
         mw2 = ep.get_multi_wallet("u1", "Alice")
-        self.assertEqual(mw2["ticket"], 1)
-        self.assertGreaterEqual(mw2["xu"], 300)  # 100 start + min 200
+        self.assertEqual(mw2["xu"], 1)
+        self.assertGreaterEqual(mw2["nganphieu"], 300)  # 100 khởi tạo + tối thiểu 200
 
         txt = ep.format_multi_wallet("u1", "Alice")
-        self.assertIn("KCT", txt)
-        self.assertIn("Orbs", txt)
-        self.assertIn("Ngọc Hồng", txt)
+        self.assertIn("Văn ngọc nạp", txt)
+        self.assertIn("Văn ngọc khóa", txt)
+        self.assertIn("Văn ngọc mây", txt)
 
     def test_transfer_currency_atomic(self):
-        ep.add_currency("u1", "Alice", "kct", 10)
-        ok_bad, _ = ep.transfer_currency("u1", "Alice", "u2", "Bob", "kct", 50)
+        ep.add_currency("u1", "Alice", "nganphieu", 10)
+        have = ep.get_multi_wallet("u1")["nganphieu"]
+        ok_bad, _ = ep.transfer_currency("u1", "Alice", "u2", "Bob", "nganphieu", have + 1)
         self.assertFalse(ok_bad)
 
-        ok, _ = ep.transfer_currency("u1", "Alice", "u2", "Bob", "kct", 4)
+        ok, _ = ep.transfer_currency("u1", "Alice", "u2", "Bob", "nganphieu", 4)
         self.assertTrue(ok)
-        self.assertEqual(ep.get_multi_wallet("u1")["kct"], 6)
-        self.assertEqual(ep.get_multi_wallet("u2")["kct"], 4)
+        self.assertEqual(ep.get_multi_wallet("u1")["nganphieu"], have - 4)
+        self.assertEqual(ep.get_multi_wallet("u2")["nganphieu"], 100 + 4)  # ví mới có 100 khởi tạo
+
+    def test_transfer_only_allows_three_currencies(self):
+        """P2P chỉ cho Ngân phiếu / Xu / Văn ngọc nạp; 2 loại ngọc còn lại bị chặn."""
+        ep.add_currency("u1", "Alice", "vanngocmay", 5)
+        ep.add_currency("u1", "Alice", "vanngockhoa", 5)
+        ep.add_currency("u1", "Alice", "vanngocnap", 5)
+        ep.add_currency("u1", "Alice", "xu", 5)
+        for blocked in ("vanngocmay", "vanngockhoa", "vnm", "vnk"):
+            ok, msg = ep.transfer_currency("u1", "Alice", "u2", "Bob", blocked, 1)
+            self.assertFalse(ok, f"{blocked} phải bị chặn P2P")
+            self.assertIn("không thể chuyển P2P", msg)
+        ok_np, _ = ep.transfer_currency("u1", "Alice", "u2", "Bob", "np", 1)
+        self.assertTrue(ok_np)
+        ok_xu, _ = ep.transfer_currency("u1", "Alice", "u2", "Bob", "xu", 1)
+        self.assertTrue(ok_xu)
+        ok_vnn, _ = ep.transfer_currency("u1", "Alice", "u2", "Bob", "vnn", 1)
+        self.assertTrue(ok_vnn)
 
     def test_corporate_job_and_shift(self):
         ok_fail, _ = ep.do_work_shift("u1", "Alice")
@@ -77,7 +95,7 @@ class TestEconomyPlus(unittest.TestCase):
         self.assertIn("NEXT Tech", info)
 
     def test_stock_market_buy_sell_and_leaderboard(self):
-        ep.add_currency("u1", "Alice", "xu", 5000)
+        ep.add_currency("u1", "Alice", "nganphieu", 5000)
         board = ep.get_stock_board_text()
         self.assertIn("SUSI", board)
 
@@ -95,23 +113,23 @@ class TestEconomyPlus(unittest.TestCase):
         self.assertIn("chưa sở hữu", ep.get_portfolio_text("u1", "Alice"))
 
     def test_minigames(self):
-        ep.add_currency("u1", "Alice", "xu", 10000)
-        ep.add_currency("u1", "Alice", "orbs", 30)
+        ep.add_currency("u1", "Alice", "nganphieu", 10000)
+        ep.add_currency("u1", "Alice", "vanngockhoa", 30)
 
         for fn_args in (
             (ep.play_baucua, ("u1", "Alice", "bau", 50)),
             (ep.play_coinflip, ("u1", "Alice", "h", 50)),
             (ep.play_dice, ("u1", "Alice", 6, 50)),
             (ep.play_hilo, ("u1", "Alice", "cao", 50)),
-            (ep.play_lucky_wheel, ("u1", "Alice", "xu")),
-            (ep.play_lucky_wheel, ("u1", "Alice", "orbs")),
+            (ep.play_lucky_wheel, ("u1", "Alice", "nganphieu")),
+            (ep.play_lucky_wheel, ("u1", "Alice", "vanngockhoa")),
             (ep.play_guess_number, ("u1", "Alice", 7)),
         ):
             ok, msg = fn_args[0](*fn_args[1])
             self.assertTrue(ok, f"Failed {fn_args[0].__name__}: {msg}")
 
     def test_red_envelope_create_and_claim(self):
-        ep.add_currency("u1", "Alice", "xu", 2000)
+        ep.add_currency("u1", "Alice", "nganphieu", 2000)
         ok, _, eid = ep.create_red_envelope("u1", "Alice", 500, 3)
         self.assertTrue(ok)
         self.assertTrue(eid.startswith("lx"))
@@ -127,7 +145,7 @@ class TestEconomyPlus(unittest.TestCase):
         self.assertFalse(ok_empty)
 
     def test_titles_and_province(self):
-        ep.add_currency("u1", "Alice", "xu", 6000)
+        ep.add_currency("u1", "Alice", "nganphieu", 6000)
         ok, _ = ep.handle_title_command("u1", "Alice", ["canthu"])
         self.assertTrue(ok)
         ok_p, _ = ep.set_province("u1", "Alice", "Bắc Ninh")

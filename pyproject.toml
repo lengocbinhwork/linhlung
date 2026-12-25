@@ -1,0 +1,53 @@
+[tool.ruff]
+target-version = "py311"
+line-length = 120
+extend-exclude = [
+    ".git",
+    "__pycache__",
+    ".ruff_cache",
+    "venv",
+    ".venv",
+    "backups",
+    "chat_logs",
+    "data",
+]
+
+[tool.ruff.lint]
+# CI chặn cứng toàn bộ E, F, W (xem .github/workflows/ci.yml).
+select = ["E", "F", "W"]
+ignore = [
+    # Import đặt sau code là chủ đích để phá vòng lặp import giữa các package.
+    "E402",
+    # Độ dài dòng: chuỗi tiếng Việt/embed khó ngắt, không phải lỗi logic.
+    "E501",
+    # Các package gộp (economy_plus, community_*) re-export tên cho module khác dùng;
+    # đã kiểm chứng: xoá các import này làm hỏng runtime/test.
+    "F401",
+    # Star-import có kiểm soát từ module gộp nội bộ.
+    "F405",
+]
+
+[tool.mypy]
+python_version = "3.11"
+ignore_missing_imports = true
+warn_unused_configs = true
+
+# Nợ type tồn đọng đã được "ghim" theo từng module để CI chặn cứng phần còn lại:
+# bất kỳ lỗi mypy mới nào ngoài danh sách dưới đây sẽ làm pipeline đỏ.
+# Việc dọn dần: xoá module khỏi danh sách sau khi sửa hết lỗi của module đó.
+[[tool.mypy.overrides]]
+module = [
+    "economy.job_views",
+    "economy.stock_views",
+    "economy.economy_games_service",
+    "services.discord_sender",
+    "services.media_extractor",
+    "community.economy_cmd_service",
+    "community.community_activity",
+    "community.game_ui",
+    "community.game_panels",
+    "community.community_features",
+    "core.commands",
+    "core.commands_slash_service",
+]
+ignore_errors = true

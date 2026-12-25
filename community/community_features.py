@@ -18,6 +18,7 @@ try:
 except ImportError:
     discord = None
 
+from shared.app_state import get_state
 from shared.config import (
     HALL_OF_FAME_CHANNEL_ID,
     SECT_CHANNEL_ID,
@@ -29,7 +30,6 @@ from services.db_core import _DB_LOCK, _connect
 from services.utils import format_member_roles_str, get_member_roles
 
 # Re-export toàn bộ lõi từ community_core, community_bank & community_games (tương thích ngược 100%)
-from community.community_core import *  # noqa: F401,F403
 from community.community_core import (  # noqa: F401
     _BANK_DEPOSIT_RATE,
     _BANK_LOAN_RATE,
@@ -48,7 +48,6 @@ from community.community_core import (  # noqa: F401
     _TAIXIU_COOLDOWN_UNTIL,
     _TAIXIU_MAX_BET,
     _TAIXIU_ROUNDS,
-    _TAIXIU_ROUND_SEQ,
     _VN_TZ,
     _find_shop_item,
     _format_wait_time,
@@ -59,6 +58,18 @@ from community.community_core import (  # noqa: F401
     _roll_loot,
     _today_vn,
     _xp_for_next_level,
+    admin_adjust_coins,
+    asyncio,
+    atomic_spend_coins,
+    build_collection_embed,
+    buy_item,
+    claim_daily,
+    claim_first_login_event,
+    discord,
+    do_fishing,
+    do_mining,
+    sell_item,
+    transfer_coins,
 )
 from economy.community_bank import (  # noqa: F401
     _sync_bank_interest_locked,
@@ -66,11 +77,9 @@ from economy.community_bank import (  # noqa: F401
     bank_deposit,
     bank_repay,
     bank_withdraw,
-    get_bank_status,
     get_economy_leaderboard,
     open_bank_account,
 )
-from community.community_games import *  # noqa: F401,F403
 from community.community_games import (  # noqa: F401
     _bump_game_stat,
     _ensure_game_stats_locked,
@@ -84,6 +93,39 @@ from community.community_games import (  # noqa: F401
     _render_quick_bet_panel,
     _set_cooldown_db,
     _try_acquire_cooldown_db,
+    Any,
+    COIN_ICON,
+    DB_ERRORS,
+    TAIXIU_SUM_MULTIPLIERS,
+    add_coins,
+    add_inventory_item,
+    calc_taixiu_payout,
+    claim_daily_quest_reward,
+    do_hunting,
+    do_logging,
+    do_smelting,
+    gen_short_id,
+    get_bank_status,
+    get_cooldowns_status,
+    get_daily_quests,
+    get_game_prefs,
+    get_game_stats,
+    get_inventory,
+    get_leaderboard_by_type,
+    get_logger,
+    get_member_collections,
+    get_or_create_wallet,
+    get_profile_card_text,
+    get_round_info,
+    get_tx_history,
+    get_user_activity,
+    get_user_rank_place,
+    record_collection_item,
+    record_tx,
+    save_game_prefs,
+    save_game_round,
+    sell_category,
+    set_user_bio,
 )
 
 # ==============================================================================
@@ -207,9 +249,9 @@ async def _place_taixiu_bet(
         now_m = time.monotonic()
         active_round = _TAIXIU_ROUNDS.get(cid)
         if not active_round or not active_round.get("active"):
-            global _TAIXIU_ROUND_SEQ
-            _TAIXIU_ROUND_SEQ += 1
-            rno = _TAIXIU_ROUND_SEQ
+            _st = get_state()
+            _st.taixiu_round_seq += 1
+            rno = _st.taixiu_round_seq
             rid = _gen_round_id()
             end_ts = now_m + _TAIXIU_BET_DURATION_SEC
             end_unix = int(time.time() + _TAIXIU_BET_DURATION_SEC)
@@ -357,7 +399,6 @@ async def _run_taixiu_round(channel, cid: int, round_no: int) -> None:
 from community.community_activity import (  # noqa: E402,F401
     _resolve_tier_for_level,
     get_activity_leaderboard,
-    get_user_activity,
     process_hall_of_fame_activity,
     record_chat_activity,
     SectButtonPanelView,

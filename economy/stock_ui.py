@@ -32,9 +32,23 @@ except ImportError:  # pragma: no cover
 import economy.economy_plus as ep
 from services.db_core import _DB_LOCK, _connect
 
-TRADE_TAX_RATE = 0.10
-MAX_OWN_PCT = 0.05
+# Hằng số tiền tệ dùng Decimal tuyệt đối (không dùng float cho phép tính tiền).
+TRADE_TAX_RATE = Decimal("0.10")
+MAX_OWN_PCT = Decimal("0.05")
 DEFAULT_TOTAL_SHARES = 4000
+
+
+def _calc_tax(gross: int) -> int:
+    """Thuế giao dịch 10% làm tròn ROUND_HALF_UP hoàn toàn bằng Decimal."""
+    return int((Decimal(int(gross)) * TRADE_TAX_RATE).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+
+
+def _db_float(value: Decimal) -> float:
+    """Ép Decimal -> float CHỈ ở ranh giới cột REAL của SQLite (avg_cost).
+
+    Không dùng cho phép tính tiền; mọi phép tính trung gian phải giữ Decimal.
+    """
+    return float(value)
 
 # (nhãn nút, số điểm hiển thị, bước thời gian tính bằng giây, biên độ dao động mỗi bước)
 TIMEFRAMES: dict[str, tuple[str, int, int, float]] = {
@@ -188,13 +202,13 @@ STOCK_CATALOG: dict[str, dict[str, Any]] = {
     },
     "ORBS": {
         "emoji": "🔮",
-        "name": "Tập Đoàn Tín Dụng & Cho Vay Orbs",
+        "name": "Tập Đoàn Tín Dụng & Cho Vay Văn ngọc khóa",
         "sector": "Tài chính",
         "base_price": 41034,
         "total_shares": 4000,
         "bankrupt": False,
         "vol": 1.1,
-        "short_desc": "Quản lý thanh khoản và tín dụng nội tệ Orbs.",
+        "short_desc": "Quản lý thanh khoản và tín dụng nội tệ Văn ngọc khóa.",
     },
     "ECOS": {
         "emoji": "🌿",
@@ -486,8 +500,8 @@ def build_market_recap() -> tuple[str, dict[str, dict[str, Any]]]:
     mood = "phục hồi nhẹ" if d1 >= 0 else "điều chỉnh nhẹ"
 
     parts = [
-        f"Trải qua 12 giờ giao dịch (tổng rổ giá **{d12:+,.0f} Xu / {p12:+.2f}%**), "
-        f"thị trường lúc **{now_str}** ghi nhận nhịp {mood} so với phiên trước (**{d1:+,.0f} Xu / {p1:+.2f}%**), "
+        f"Trải qua 12 giờ giao dịch (tổng rổ giá **{d12:+,.0f} Ngân phiếu / {p12:+.2f}%**), "
+        f"thị trường lúc **{now_str}** ghi nhận nhịp {mood} so với phiên trước (**{d1:+,.0f} Ngân phiếu / {p1:+.2f}%**), "
         f"với **{rising} mã tăng** và **{falling} mã giảm**."
     ]
     if swing:
@@ -537,7 +551,7 @@ def buy_stock_v2(discord_id: str, display_name: str, symbol_raw: str, qty: int) 
 
             total_shares = int(st.get("total_shares") or DEFAULT_TOTAL_SHARES)
             sold_shares = int(st.get("sold_shares") or 0)
-            max_own = max(1, int(total_shares * MAX_OWN_PCT))
+            max_own = max(1, int(Decimal(total_shares) * MAX_OWN_PCT))
 
             hrow = conn.execute(
                 "SELECT qty, avg_cost FROM stock_holdings WHERE discord_id = ? AND symbol = ?",
@@ -554,7 +568,7 @@ def buy_stock_v2(discord_id: str, display_name: str, symbol_raw: str, qty: int) 
 
             price = int(st["price"])
             gross = price * n
-            tax = int((Decimal(str(gross)) * Decimal(str(TRADE_TAX_RATE))).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+            tax = _calc_tax(gross)
             total_cost = gross + tax
 
             cur = conn.execute(
@@ -564,11 +578,11 @@ def buy_stock_v2(discord_id: str, display_name: str, symbol_raw: str, qty: int) 
             if cur.rowcount != 1:
                 w = conn.execute("SELECT balance FROM economy_wallets WHERE discord_id = ?", (uid,)).fetchone()
                 have = int(w["balance"]) if w else 0
-                return False, f"⚠️ Cần **{total_cost:,} {ep.COIN_ICON} Xu** (gồm thuế 10% = {tax:,}) để mua {n:,} `{sym}` (hiện có {have:,})."
+                return False, f"⚠️ Cần **{total_cost:,} {ep.COIN_ICON} Ngân phiếu** (gồm thuế 10% = {tax:,}) để mua {n:,} `{sym}` (hiện có {have:,})."
 
             new_q = old_q + n
             new_avg_dec = ((Decimal(old_q) * old_avg) + Decimal(gross)) / Decimal(new_q)
-            new_avg = float(new_avg_dec.quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP))
+            new_avg = _db_float(new_avg_dec.quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP))
             conn.execute(
                 "INSERT INTO stock_holdings (discord_id, symbol, qty, avg_cost) VALUES (?, ?, ?, ?) "
                 "ON CONFLICT(discord_id, symbol) DO UPDATE SET qty = excluded.qty, avg_cost = excluded.avg_cost",
@@ -581,8 +595,8 @@ def buy_stock_v2(discord_id: str, display_name: str, symbol_raw: str, qty: int) 
 
     return True, (
         f"📈 Đã mua **{n:,} `{sym}`** giá **{price:,} {ep.COIN_ICON}/cp**\n"
-        f"• Giá trị: `{gross:,}` • Thuế 10%: `{tax:,}` • Tổng trừ: **-{total_cost:,} Xu**\n"
-        f"• Số dư ví: **{new_bal:,} Xu** • Đang giữ: **{new_q:,}/{max_own:,} cp**"
+        f"• Giá trị: `{gross:,}` • Thuế 10%: `{tax:,}` • Tổng trừ: **-{total_cost:,} Ngân phiếu**\n"
+        f"• Số dư ví: **{new_bal:,} Ngân phiếu** • Đang giữ: **{new_q:,}/{max_own:,} cp**"
     )
 
 
@@ -611,7 +625,7 @@ def sell_stock_v2(discord_id: str, display_name: str, symbol_raw: str, qty: int)
 
             avg_cost_dec = Decimal(str(hrow["avg_cost"]))
             gross = price * n
-            tax = int((Decimal(str(gross)) * Decimal(str(TRADE_TAX_RATE))).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+            tax = _calc_tax(gross)
             net = gross - tax
             pnl = int((Decimal(net) - (avg_cost_dec * Decimal(n))).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
 
@@ -634,8 +648,8 @@ def sell_stock_v2(discord_id: str, display_name: str, symbol_raw: str, qty: int)
 
     return True, (
         f"📉 Đã bán **{n:,} `{sym}`** giá **{price:,} {ep.COIN_ICON}/cp**\n"
-        f"• Giá trị: `{gross:,}` • Thuế 10%: `-{tax:,}` • Thực nhận: **+{net:,} Xu** (Lãi/lỗ: **{pnl:+,}**)\n"
-        f"• Số dư ví: **{new_bal:,} Xu**"
+        f"• Giá trị: `{gross:,}` • Thuế 10%: `-{tax:,}` • Thực nhận: **+{net:,} Ngân phiếu** (Lãi/lỗ: **{pnl:+,}**)\n"
+        f"• Số dư ví: **{new_bal:,} Ngân phiếu**"
     )
 
 
@@ -666,7 +680,7 @@ def build_stock_detail_embed(uid: str, sym: str, timeframe: str = "1d"):
     owned = get_user_holding(uid, sym)
     total_shares = int(info.get("total_shares") or DEFAULT_TOTAL_SHARES)
     sold_shares = int(info.get("sold_shares") or 0)
-    max_own = max(1, int(total_shares * MAX_OWN_PCT))
+    max_own = max(1, int(Decimal(total_shares) * MAX_OWN_PCT))
     own_pct = (owned / total_shares * 100.0) if total_shares > 0 else 0.0
     p_now = int(info["price"])
     p_first = points[0][1] if points else p_now
@@ -695,7 +709,7 @@ def _make_select_options(stocks: dict[str, dict[str, Any]], current_sym: str | N
         if st.get("bankrupt"):
             desc = "🚨 ĐÃ PHÁ SẢN (NGỪNG GIAO DỊCH)"
         else:
-            desc = f"Giá: {int(st['price']):,} Xu"
+            desc = f"Giá: {int(st['price']):,} Ngân phiếu"
         opts.append(
             discord.SelectOption(
                 label=f"{sym} - {st['name']}"[:100],
@@ -718,7 +732,7 @@ async def _show_detail_message(interaction, owner_id: str, sym: str, timeframe: 
     png_bytes = await asyncio.to_thread(render_stock_chart_png, sym, timeframe)
     _, stocks = await asyncio.to_thread(build_market_recap)
     file = discord.File(io.BytesIO(png_bytes), filename=filename)
-    view = StockDetailView(owner_id, stocks, sym, timeframe, info, owned)
+    view = StockDetailView(owner_id, stocks, sym, timeframe, info, owned)  # type: ignore[misc]
     await interaction.edit_original_response(embed=emb, attachments=[file], view=view)
 
 
@@ -728,7 +742,7 @@ async def send_stock_hub(channel, uid: str) -> None:
         await channel.send(recap)
         return
     emb, stocks = await asyncio.to_thread(build_stock_hub_embed)
-    await channel.send(embed=emb, view=StockHubView(uid, stocks))
+    await channel.send(embed=emb, view=StockHubView(uid, stocks))  # type: ignore[misc]
 
 
 if discord is not None:

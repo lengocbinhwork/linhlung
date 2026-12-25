@@ -1,5 +1,8 @@
 """community_core.py — Ví xu, kho đồ, bộ sưu tập, câu cá, đào mỏ & cửa hàng (tách từ community_features.py)."""
+from shared.app_state import get_state
+
 from shared.logger_setup import get_logger
+from shared.errors import DB_ERRORS
 _log = get_logger("community_features")
 
 import asyncio
@@ -14,7 +17,7 @@ from typing import Any
 try:
     import discord
 except ImportError:
-    discord = None
+    discord = None  # type: ignore[assignment]
 
 from shared.config import (
     HALL_OF_FAME_CHANNEL_ID,
@@ -40,7 +43,6 @@ _FIRST_LOGIN_EVENT_ID = "first_login_10k"
 _FIRST_LOGIN_EVENT_REWARD = 10_000
 _TAIXIU_ROUNDS: dict[int, dict[str, Any]] = {}
 _TAIXIU_COOLDOWN_UNTIL: dict[int, float] = {}
-_TAIXIU_ROUND_SEQ = 0
 
 TAIXIU_SUM_MULTIPLIERS: dict[int, int] = {
     3: 150, 4: 50, 5: 20, 6: 15, 7: 12, 8: 8, 9: 7, 10: 6,
@@ -570,7 +572,9 @@ def record_tx(discord_id: str, tx_type: str, amount: int, balance_after: int, no
                     "VALUES (?, ?, ?, ?, ?, ?)",
                     (uid, str(tx_type)[:24], int(amount), int(balance_after), str(note)[:120], _now_iso()),
                 )
-        except Exception as tx_err:
+        # Ghi log giao dịch là phụ trợ: lỗi DB *hoặc* dữ liệu không hợp lệ
+        # (int()/json) không được làm hỏng lượt chơi như hành vi cũ.
+        except DB_ERRORS + (ValueError, TypeError) as tx_err:
             _log.info("%s", f'[GAME-DB] Lỗi ghi game_transactions: {tx_err}')
 
 

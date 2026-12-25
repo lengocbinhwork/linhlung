@@ -1,4 +1,5 @@
 from shared.logger_setup import get_logger
+from shared.errors import JSON_ERRORS
 _log = get_logger("config")
 
 import json
@@ -10,7 +11,7 @@ from typing import Any
 try:
     from google import genai
 except ImportError:
-    genai = None  # Cho phép import config khi kiểm tra môi trường chưa cài google-genai
+    genai = None  # Cho phép import config khi kiểm tra môi trường chưa cài google-genai  # type: ignore[assignment]
 
 
 def _load_dotenv_once():
@@ -269,7 +270,7 @@ def _load_json_hot(filepath: str, default: dict[str, Any]) -> dict[str, Any]:
                 raise ValueError(f"JSON root phải là object: {filepath}")
             _JSON_CACHE[filepath] = {"mtime": mtime, "data": parsed}
             return parsed
-        except Exception as e:
+        except JSON_ERRORS as e:
             _log.info("%s", f'[CONFIG-HOTLOAD] Lỗi đọc {filepath} (giữ bản cũ): {e}')
             return cached["data"] if cached else default
 

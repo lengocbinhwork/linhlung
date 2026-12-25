@@ -34,14 +34,14 @@ class TestJobUI(unittest.TestCase):
             self.assertGreaterEqual(len(info["contracts"]), 2, code)
 
     def test_eligibility_checks_orbs_and_rival_stock(self):
-        ep.add_currency("u1", "Alice", "xu", 5000)
+        ep.add_currency("u1", "Alice", "nganphieu", 5000)
         # Missing 15 Orbs
         ok, checks, _ = job_ui.check_application_eligibility("u1", "VAPH")
         self.assertFalse(ok)
         self.assertTrue(any((not flag) and "15" in txt for flag, txt in checks))
 
         # Give 30 Orbs but buy rival SUSI stock
-        ep.add_currency("u1", "Alice", "orbs", 30)
+        ep.add_currency("u1", "Alice", "vanngockhoa", 30)
         ep.buy_stock("u1", "Alice", "SUSI", 5)
         ok2, checks2, _ = job_ui.check_application_eligibility("u1", "VAPH")
         self.assertFalse(ok2)
@@ -53,8 +53,8 @@ class TestJobUI(unittest.TestCase):
         self.assertTrue(ok3)
 
     def test_susi_rival_and_fee(self):
-        ep.add_currency("u2", "Bob", "xu", 10000)
-        ep.add_currency("u2", "Bob", "orbs", 10)
+        ep.add_currency("u2", "Bob", "nganphieu", 10000)
+        ep.add_currency("u2", "Bob", "vanngockhoa", 10)
         # SUSI rejects holders of rival VAPH stock
         ep.buy_stock("u2", "Bob", "VAPH", 2)
         ok, checks, _ = job_ui.check_application_eligibility("u2", "SUSI")
@@ -67,11 +67,11 @@ class TestJobUI(unittest.TestCase):
 
         ok_s, _ = job_ui.submit_job_application("u2", "Bob", "SUSI", 7, 100)
         self.assertTrue(ok_s)
-        self.assertEqual(ep.get_multi_wallet("u2")["orbs"], 0)  # 10 - 10 fee
+        self.assertEqual(ep.get_multi_wallet("u2")["vanngockhoa"], 0)  # 10 - 10 fee
 
     def test_ecos_neutral_no_rival_check(self):
-        ep.add_currency("u3", "Carol", "xu", 10000)
-        ep.add_currency("u3", "Carol", "orbs", 5)
+        ep.add_currency("u3", "Carol", "nganphieu", 10000)
+        ep.add_currency("u3", "Carol", "vanngockhoa", 5)
         ep.buy_stock("u3", "Carol", "VAPH", 1)
         ep.buy_stock("u3", "Carol", "SUSI", 1)
         ok, checks, _ = job_ui.check_application_eligibility("u3", "ECOS")
@@ -80,13 +80,13 @@ class TestJobUI(unittest.TestCase):
 
         ok_s, _ = job_ui.submit_job_application("u3", "Carol", "ECOS", 7, 80)
         self.assertTrue(ok_s)
-        self.assertEqual(ep.get_multi_wallet("u3")["orbs"], 0)  # 5 - 5 fee
+        self.assertEqual(ep.get_multi_wallet("u3")["vanngockhoa"], 0)  # 5 - 5 fee
 
     def test_medx_and_wood_fees_and_work_cooldowns(self):
-        ep.add_currency("u4", "Dave", "orbs", 30)
+        ep.add_currency("u4", "Dave", "vanngockhoa", 30)
         ok_m, _ = job_ui.submit_job_application("u4", "Dave", "MEDX", 14, 450)
         self.assertTrue(ok_m)
-        self.assertEqual(ep.get_multi_wallet("u4")["orbs"], 5)  # 30 - 25 fee
+        self.assertEqual(ep.get_multi_wallet("u4")["vanngockhoa"], 5)  # 30 - 25 fee
 
         ok_w1, _ = ep.do_work_shift("u4", "Dave")
         self.assertTrue(ok_w1)
@@ -94,10 +94,10 @@ class TestJobUI(unittest.TestCase):
         self.assertFalse(ok_w2)
         self.assertTrue("59s" in msg_w2 or "60s" in msg_w2 or "1p" in msg_w2, msg_w2)
 
-        ep.add_currency("u5", "Eve", "orbs", 30)
+        ep.add_currency("u5", "Eve", "vanngockhoa", 30)
         ok_wd, _ = job_ui.submit_job_application("u5", "Eve", "WOOD", 14, 500)
         self.assertTrue(ok_wd)
-        self.assertEqual(ep.get_multi_wallet("u5")["orbs"], 0)  # 30 - 30 fee
+        self.assertEqual(ep.get_multi_wallet("u5")["vanngockhoa"], 0)  # 30 - 30 fee
         ok_wd1, _ = ep.do_work_shift("u5", "Eve")
         self.assertTrue(ok_wd1)
         ok_wd2, msg_wd2 = ep.do_work_shift("u5", "Eve")
@@ -105,17 +105,17 @@ class TestJobUI(unittest.TestCase):
         self.assertTrue("59s" in msg_wd2 or "60s" in msg_wd2 or "1p" in msg_wd2, msg_wd2)
 
     def test_submit_and_early_resign_penalty(self):
-        ep.add_currency("u1", "Alice", "orbs", 350)
+        ep.add_currency("u1", "Alice", "vanngockhoa", 350)
         ok, msg = job_ui.submit_job_application("u1", "Alice", "VAPH", 10, 300)
         self.assertTrue(ok)
         self.assertIn("Vạn Phát", msg)
-        self.assertEqual(ep.get_multi_wallet("u1")["orbs"], 335)  # 350 - 15 fee
+        self.assertEqual(ep.get_multi_wallet("u1")["vanngockhoa"], 335)  # 350 - 15 fee
         self.assertEqual(job_ui.get_company_headcount("VAPH"), 1)
 
         ok_r, msg_r = job_ui.resign_job("u1", "Alice")
         self.assertTrue(ok_r)
         self.assertIn("300", msg_r)
-        self.assertEqual(ep.get_multi_wallet("u1")["orbs"], 35)  # 335 - 300 penalty
+        self.assertEqual(ep.get_multi_wallet("u1")["vanngockhoa"], 35)  # 335 - 300 penalty
 
         # Cannot immediately reapply within 3 days
         ok_re, _, _ = job_ui.check_application_eligibility("u1", "VAPH")
@@ -135,7 +135,7 @@ class TestJobUI(unittest.TestCase):
             self.assertEqual(len(job_ui.COMPANY_JOB_LOOT[code]), 5)
 
     def test_v12_mismatch_probation_withdraw_and_atomic_resign(self):
-        ep.add_currency("u50", "An", "orbs", 350)
+        ep.add_currency("u50", "An", "vanngockhoa", 350)
         ok, _ = job_ui.submit_job_application("u50", "An", "VAPH", 10, 300)
         self.assertTrue(ok)
         ok_bad, msg_bad = job_ui.do_company_job("u50", "An", "sjobsushi")
@@ -154,7 +154,7 @@ class TestJobUI(unittest.TestCase):
         self.assertIn("+25", msg_r)
         self.assertIn("-300", msg_r)
         # 350 - 15 + 25 - 300 = 60
-        self.assertEqual(ep.get_multi_wallet("u50")["orbs"], 60)
+        self.assertEqual(ep.get_multi_wallet("u50")["vanngockhoa"], 60)
         with db_core._connect() as conn:
             r = conn.execute("SELECT shifts, unpaid_salary_orbs, company FROM user_jobs WHERE discord_id='u50'").fetchone()
         self.assertEqual(r["company"], "")

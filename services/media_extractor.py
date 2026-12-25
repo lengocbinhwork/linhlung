@@ -7,7 +7,6 @@ import ipaddress
 import re
 import socket
 from urllib.parse import urljoin, urlparse
-from urllib.parse import urlparse
 
 try:
     import aiohttp
@@ -19,6 +18,7 @@ try:
 except ImportError:
     types = None
 
+from shared.errors import DISCORD_ERRORS, NET_ERRORS
 from shared.config import (
     FALLBACK_MODELS,
     LINK_FETCH_TIMEOUT_SEC,
@@ -90,7 +90,9 @@ async def collect_image_attachments(message) -> list[dict]:
                 _log.info("%s", f'[MEDIA-IMG] Bỏ qua ảnh {fname}: định dạng không được hỗ trợ hoặc tệp rỗng.')
                 continue
             images.append({"filename": fname, "mime_type": mime, "bytes": raw_bytes})
-        except Exception as e:
+        # `Attachment.read()` ném lỗi Discord (CDN hết hạn -> NotFound/Forbidden):
+        # bỏ qua đúng ảnh lỗi rồi xử lý tiếp phần còn lại của tin nhắn.
+        except NET_ERRORS + DISCORD_ERRORS as e:
             _log.info("%s", f'[MEDIA-IMG] Không tải được ảnh {fname}: {e}')
     return images
 
@@ -153,7 +155,8 @@ async def _fetch_single_url_content(session, url: str) -> str:
                 plain = re.sub(r"\s+", " ", decoded).strip()[:MAX_LINK_TEXT_CHARS]
                 return f"- Link ({url}) [Nội dung văn bản]:\n{plain}" if plain else ""
         return f"- Link ({url}): Quá nhiều chuyển hướng (redirect)."
-    except Exception as e:
+    # Gồm LookupError khi trang khai báo charset lạ (bytes.decode).
+    except NET_ERRORS + (LookupError,) as e:
         return f"- Link ({url}): Không đọc được nội dung ({type(e).__name__})."
 
 
@@ -180,7 +183,7 @@ def _is_safe_public_url(url: str) -> bool:
         try:
             return _is_public_ip(ipaddress.ip_address(host))
         except ValueError:
-            pass
+            _log.debug("Host %s không phải IP literal, chuyển sang kiểm tra DNS", host)
         # Phân giải DNS và kiểm tra tất cả IP trả về để chặn SSRF/DNS trỏ nội bộ
         port = parsed.port or (443 if parsed.scheme == "https" else 80)
         infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
@@ -194,7 +197,7 @@ def _is_safe_public_url(url: str) -> bool:
             except ValueError:
                 return False
         return True
-    except Exception:
+    except (OSError, ValueError):
         return False
 
 
@@ -303,7 +306,7 @@ async def _read_bounded_bytes(resp, max_bytes: int) -> bytes | None:
             if int(cl) > max_bytes:
                 return None
         except ValueError:
-            pass
+            _log.debug("Content-Length không hợp lệ (%r), bỏ qua kiểm tra trước", cl)
     chunks: list[bytes] = []
     total = 0
     async for chunk in resp.content.iter_chunked(65536):
@@ -343,7 +346,7 @@ async def fetch_sticker_and_gif_bytes(message, existing_images: list[dict], gif_
                                             "bytes": sbytes,
                                         }
                                     )
-                except Exception as st_exc:
+                except NET_ERRORS as st_exc:
                     _log.info("%s", f'[MEDIA-STICKER] Bỏ qua sticker lỗi: {st_exc}')
     if gif_urls and not out:
         try:
@@ -361,7 +364,7 @@ async def fetch_sticker_and_gif_bytes(message, existing_images: list[dict], gif_
                                     continue
                                 gext = gmime.split("/", 1)[-1].replace("jpeg", "jpg")
                                 out.append({"filename": f"gif_{idx+1}.{gext}", "mime_type": gmime, "bytes": gbytes})
-        except Exception as gf_exc:
+        except NET_ERRORS as gf_exc:
             _log.info("%s", f'[MEDIA-GIF] Bỏ qua GIF lỗi: {gf_exc}')
     return out
 
@@ -523,7 +526,7 @@ async def fetch_url_bytes_async(
                         ctype = (resp.headers.get("Content-Type", "") or "application/octet-stream").split(";")[0].strip().lower()
                         return data, ctype
                 return None
-        except Exception as e:
+        except NET_ERRORS as e:
             _log.info("%s", f'[MEDIA] Lỗi tải URL ({url[:80]}): {e}')
             return None
     import urllib.error
@@ -558,7 +561,7 @@ async def fetch_url_bytes_async(
         return None
     try:
         return await asyncio.to_thread(_sync_get)
-    except Exception as e:
+    except NET_ERRORS as e:
         _log.info("%s", f'[MEDIA] Lỗi tải URL fallback ({url[:80]}): {e}')
         return None
 
@@ -642,7 +645,7 @@ def normalize_media_url(url: str) -> str:
         ]
         q_items.sort()
         return urlunparse((scheme, netloc, path, "", urlencode(q_items), ""))
-    except Exception:
+    except (ValueError, TypeError):
         return raw.lower().rstrip("/")
 
 
@@ -664,7 +667,8 @@ def compute_dhash(raw_bytes: bytes, hash_size: int = 8) -> str | None:
             for c in range(hash_size):
                 bits = (bits << 1) | (1 if pixels[off + c] > pixels[off + c + 1] else 0)
         return f"{bits:0{(hash_size * hash_size) // 4}x}"
-    except Exception:
+    # DecompressionBombError (Pillow) không phải OSError -> phải bắt tường minh.
+    except (OSError, ValueError, TypeError, Image.DecompressionBombError):
         return None
 
 
@@ -697,7 +701,7 @@ def _is_animated_image_bytes(raw_bytes: bytes, mime_type: str = "", filename: st
         from PIL import Image
         with Image.open(io.BytesIO(raw_bytes)) as im:
             return bool(getattr(im, "is_animated", False)) or getattr(im, "n_frames", 1) > 1
-    except Exception:
+    except (OSError, ValueError, Image.DecompressionBombError):
         return False
 
 
@@ -791,6 +795,6 @@ def evaluate_media_for_collection(
             if has_alpha and max(w, h) <= 600:
                 return True, "stickers", "transparent_sticker"
             return True, "memes", "static_meme"
-    except Exception:
+    except (OSError, ValueError, TypeError, Image.DecompressionBombError):
         # Không mở được bằng Pillow nhưng vẫn có bytes ảnh hợp lệ
         return False, "", "unreadable_static_image"

@@ -1,4 +1,5 @@
 from shared.logger_setup import get_logger
+from shared.errors import DB_ERRORS, JSON_ERRORS
 _log = get_logger("schedulers")
 
 import asyncio
@@ -403,7 +404,7 @@ def _load_json_set_sync(filepath: str) -> set[str]:
         with open(filepath, "r", encoding="utf-8") as f:
             data = json.load(f)
         return set(str(x) for x in data) if isinstance(data, list) else set()
-    except Exception:
+    except JSON_ERRORS:
         return set()
 
 
@@ -414,12 +415,12 @@ def _save_json_set_sync(filepath: str, items: set[str]) -> None:
         with open(tmp_path, "w", encoding="utf-8") as f:
             json.dump(sorted(items), f, ensure_ascii=False, indent=2)
         os.replace(tmp_path, filepath)
-    except Exception as e:
+    except (OSError, TypeError, ValueError) as e:
         if os.path.exists(tmp_path):
             try:
                 os.remove(tmp_path)
             except OSError:
-                pass
+                _log.debug("Không xoá được file trạng thái tạm %s", tmp_path, exc_info=True)
         _log.warning("[STATE-FILE] Lỗi lưu %s: %s", filepath, e)
 
 
@@ -522,7 +523,7 @@ async def guild_reminder_loop(bot):
                     removed = await asyncio.to_thread(cleanup_stale_unpinned_knowledge, 21)
                     if removed:
                         _log.info("%s", f'[KNOWLEDGE-CLEANUP] Đã dọn {removed} mục tri thức cũ không ghim.')
-                except Exception as ce:
+                except DB_ERRORS as ce:
                     _log.info("%s", f'[KNOWLEDGE-CLEANUP] Lỗi dọn tri thức cũ: {ce}')
             ev_data = get_events_data()
             reminder_events = ev_data.get("GUILD_REMINDER_EVENTS") or []
@@ -651,7 +652,7 @@ async def wal_maintenance_loop(bot, interval_sec: float = 21600.0):
         try:
             busy, log_frames, ckpt_frames = await asyncio.to_thread(run_wal_checkpoint, "PASSIVE")
             _log.info("[WAL-MAINT] checkpoint PASSIVE busy=%s log=%s ckpt=%s", busy, log_frames, ckpt_frames)
-        except Exception as exc:
+        except DB_ERRORS as exc:
             _log.warning("[WAL-MAINT] Lỗi checkpoint định kỳ: %s", exc)
         if await sleep_cancellable(interval_sec):
             break

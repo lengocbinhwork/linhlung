@@ -1,9 +1,9 @@
 """
 game_panels.py — Giao diện Discord Embed + nút bấm tương tác (30s đếm ngược)
 dựa theo UI thực tế của MingSengBot:
-  - Bầu Cua (`sbc`, `sbaucua`) — tối đa 500,000 Xu
+  - Bầu Cua (`sbc`, `sbaucua`) — tối đa 500,000 Ngân phiếu
   - Đèn Giao Thông (`sgt`, `sdgt`, `sgiaothong`) — Xanh x1.9 (50%), Vàng x3.2 (30%), Đỏ x6.5 (15%), Nổ x15 (5%)
-  - Cao Thấp (`sct`, `scaothap`, `shilo`) — bài A..K, tối đa 1,000 Xu
+  - Cao Thấp (`sct`, `scaothap`, `shilo`) — bài A..K, tối đa 1,000 Ngân phiếu
   - Panel `⚡ Đặt Cược Nhanh` dùng chung (ephemeral), có cảnh báo khi mức chung vượt giới hạn game.
 
 Quy ước lệnh tiền tố: CHỈ dùng `s`/`S`, KHÔNG dùng dấu gạch dưới `_`.
@@ -11,6 +11,8 @@ Quy ước lệnh tiền tố: CHỈ dùng `s`/`S`, KHÔNG dùng dấu gạch d�
 from __future__ import annotations
 
 from shared.logger_setup import get_logger
+from shared.app_state import get_state
+from shared.errors import DB_ERRORS, DISCORD_ERRORS
 _log = get_logger("game_panels")
 
 
@@ -43,7 +45,7 @@ GAME_LIMITS: dict[str, dict[str, Any]] = {
     "caothap": {"title": "CAO THẤP", "emoji": "🃏", "min_bet": 1, "max_bet": 1_000, "presets": [50, 100, 250, 500, 1_000]},
 }
 
-from shared.game_constants import TRAFFIC_LIGHTS, _roll_traffic_light  # noqa: F401
+from shared.game_constants import TRAFFIC_LIGHTS, _roll_traffic_light, gen_short_id  # noqa: F401
 from shared.runtime_hooks import register_panel_command_handler
 
 CARD_RANKS: list[tuple[int, str]] = [
@@ -56,7 +58,6 @@ _ACTIVE_ROUNDS: dict[tuple[str, int], dict[str, Any]] = {}
 _ROUND_BET_LOCK = threading.Lock()
 _BG_PANEL_TASKS: set[asyncio.Task[Any]] = set()
 _TRAFFIC_HISTORY: list[str] = []
-_TRAFFIC_COUNTER: int = 1
 
 
 def _now_dt() -> datetime:
@@ -68,7 +69,7 @@ def _now_str() -> str:
 
 
 def _gen_round_id() -> str:
-    return "".join(random.choices(string.ascii_lowercase + string.digits, k=6))
+    return gen_short_id()
 
 
 def _fmt_short(val: int) -> str:
@@ -98,7 +99,7 @@ def _get_quick_prefs(uid: str, game_key: str) -> dict[str, Any]:
                 }
             try:
                 presets = json.loads(row["presets_json"] or "[]")
-            except Exception:
+            except (ValueError, TypeError):
                 presets = []
             if not presets:
                 presets = list(meta["presets"])
@@ -154,19 +155,19 @@ def place_round_bet(
     if not round_state.get("active"):
         return False, "⏳ Phiên này đã kết thúc, hãy mở phiên mới!"
     if bet < meta["min_bet"] or bet > meta["max_bet"]:
-        return False, f"⚠️ Mức cược **{meta['title']}** phải từ **{meta['min_bet']:,}** đến **{meta['max_bet']:,} {ep.COIN_ICON} Xu**."
+        return False, f"⚠️ Mức cược **{meta['title']}** phải từ **{meta['min_bet']:,}** đến **{meta['max_bet']:,} {ep.COIN_ICON} Ngân phiếu**."
     with _ROUND_BET_LOCK:
         if not round_state.get("active"):
             return False, "⏳ Phiên này đã kết thúc, hãy mở phiên mới!"
         bets = round_state["bets"]
         if uid in bets:
             return False, f"⚠️ Bạn đã đặt cửa rồi trong phiên `{round_state['round_id']}`!"
-        ok, rem = ep.atomic_spend_currency(uid, uname, "xu", bet)
+        ok, rem = ep.atomic_spend_currency(uid, uname, "nganphieu", bet)
         if not ok:
-            return False, f"⚠️ Ví bạn chỉ còn **{rem:,} {ep.COIN_ICON} Xu**, không đủ cược **{bet:,} Xu**."
-        record_pending_bet(round_state["round_id"], gkey, uid, bet, uname, currency="xu")
+            return False, f"⚠️ Ví bạn chỉ còn **{rem:,} {ep.COIN_ICON} Ngân phiếu**, không đủ cược **{bet:,} Ngân phiếu**."
+        record_pending_bet(round_state["round_id"], gkey, uid, bet, uname, currency="nganphieu")
         bets[uid] = {"name": uname, "pick": pick, "amount": bet}
-    return True, f"✅ **{uname}** đã đặt **{pick.upper()}** (**{bet:,} {ep.COIN_ICON} Xu**) — còn **{rem:,} Xu**."
+    return True, f"✅ **{uname}** đã đặt **{pick.upper()}** (**{bet:,} {ep.COIN_ICON} Ngân phiếu**) — còn **{rem:,} Ngân phiếu**."
 
 
 def settle_traffic_round(round_state: dict[str, Any], result_key: str) -> list[str]:
@@ -179,8 +180,8 @@ def settle_traffic_round(round_state: dict[str, Any], result_key: str) -> list[s
         if b["pick"] == result_key:
             payout = int((Decimal(amt) * Decimal(str(mult))).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
             profit = payout - amt
-            bal = ep.add_currency(uid, name, "xu", payout)
-            lines.append(f"• 🏆 **{name}** thắng **+{profit:,} {ep.COIN_ICON}** (x{mult}) → **{bal:,} Xu**")
+            bal = ep.add_currency(uid, name, "nganphieu", payout)
+            lines.append(f"• 🏆 **{name}** thắng **+{profit:,} {ep.COIN_ICON}** (x{mult}) → **{bal:,} Ngân phiếu**")
         else:
             lines.append(f"• ❌ **{name}** thua **-{amt:,} {ep.COIN_ICON}** ({TRAFFIC_LIGHTS[b['pick']]['emoji']} {TRAFFIC_LIGHTS[b['pick']]['label']})")
     return lines
@@ -201,12 +202,12 @@ def settle_hilo_round(round_state: dict[str, Any], base_val: int, next_val: int)
         amt = int(b["amount"])
         name = b["name"]
         if outcome == "hoa":
-            bal = ep.add_currency(uid, name, "xu", amt)
-            lines.append(f"• 🤝 **{name}** hòa, hoàn **{amt:,} {ep.COIN_ICON}** → **{bal:,} Xu**")
+            bal = ep.add_currency(uid, name, "nganphieu", amt)
+            lines.append(f"• 🤝 **{name}** hòa, hoàn **{amt:,} {ep.COIN_ICON}** → **{bal:,} Ngân phiếu**")
         elif b["pick"] == outcome:
             payout = amt * 2
-            bal = ep.add_currency(uid, name, "xu", payout)
-            lines.append(f"• 🏆 **{name}** thắng **+{amt:,} {ep.COIN_ICON}** → **{bal:,} Xu**")
+            bal = ep.add_currency(uid, name, "nganphieu", payout)
+            lines.append(f"• 🏆 **{name}** thắng **+{amt:,} {ep.COIN_ICON}** → **{bal:,} Ngân phiếu**")
         else:
             lines.append(f"• ❌ **{name}** thua **-{amt:,} {ep.COIN_ICON}**")
     return lbl, lines
@@ -222,8 +223,8 @@ def settle_baucua_round(round_state: dict[str, Any], rolls: list[str]) -> list[s
         if cnt > 0:
             payout = amt * (cnt + 1)
             profit = payout - amt
-            bal = ep.add_currency(uid, name, "xu", payout)
-            lines.append(f"• 🏆 **{name}** ({em} {lbl} ×{cnt}) thắng **+{profit:,} {ep.COIN_ICON}** → **{bal:,} Xu**")
+            bal = ep.add_currency(uid, name, "nganphieu", payout)
+            lines.append(f"• 🏆 **{name}** ({em} {lbl} ×{cnt}) thắng **+{profit:,} {ep.COIN_ICON}** → **{bal:,} Ngân phiếu**")
         else:
             lines.append(f"• ❌ **{name}** ({em} {lbl}) thua **-{amt:,} {ep.COIN_ICON}**")
     return lines
@@ -245,11 +246,11 @@ def build_quick_bet_text(game_key: str, prefs: dict[str, Any]) -> str:
     return (
         f"⚡ **ĐẶT CƯỢC NHANH — {meta['title']} {meta['emoji']}**\n"
         f"{status_line}\n"
-        f"🌐 Chế độ Tất Cả Game: **{'ĐANG BẬT' if all_on else 'ĐANG TẮT'}** *(Mức chung: `{amt:,}` Xu)*{warn}\n"
-        f"💰 Giới hạn **{meta['title']}** {meta['emoji']}: `{meta['min_bet']:,}` – `{meta['max_bet']:,}` Xu\n\n"
+        f"🌐 Chế độ Tất Cả Game: **{'ĐANG BẬT' if all_on else 'ĐANG TẮT'}** *(Mức chung: `{amt:,}` Ngân phiếu)*{warn}\n"
+        f"💰 Giới hạn **{meta['title']}** {meta['emoji']}: `{meta['min_bet']:,}` – `{meta['max_bet']:,}` Ngân phiếu\n\n"
         f"⚡ **Cơ chế:** Khi bật, bấm trực tiếp vào ô cược sẽ tự động đặt ngay với mức đã chọn mà không cần nhập bảng!\n\n"
         f"📌 **5 Lối Tắt Của {meta['title']}** *(Bấm nút hàng trên để chọn)*\n{presets_line}\n"
-        f"Bấm ✏️ *Sửa Lối Tắt* để đổi số Xu • Bấm 🔴 *Tắt Game Này* để quay lại nhập tay."
+        f"Bấm ✏️ *Sửa Lối Tắt* để đổi số Ngân phiếu • Bấm 🔴 *Tắt Game Này* để quay lại nhập tay."
     )
 
 
@@ -321,7 +322,7 @@ def build_hilo_embed(round_state: dict[str, Any]):
 # ==============================================================================
 if discord is not None and hasattr(discord, "ui") and hasattr(discord.ui, "Button") and hasattr(discord.ui, "Modal") and hasattr(discord.ui, "View"):
     class ManualBetModal(discord.ui.Modal):
-        amount_input = discord.ui.TextInput(label="Số Xu muốn cược", placeholder="Ví dụ: 1000 hoặc 10k", required=True, max_length=20)
+        amount_input = discord.ui.TextInput(label="Số Ngân phiếu muốn cược", placeholder="Ví dụ: 1000 hoặc 10k", required=True, max_length=20)
 
         def __init__(self, round_state: dict[str, Any], pick: str, label: str):
             super().__init__(title=f"Đặt cược: {label}")
@@ -331,7 +332,7 @@ if discord is not None and hasattr(discord, "ui") and hasattr(discord.ui, "Butto
         async def on_submit(self, interaction: discord.Interaction):
             amt = ep.parse_amount_token(self.amount_input.value)
             if amt is None:
-                await interaction.response.send_message("⚠️ Số Xu cược không hợp lệ!", ephemeral=True)
+                await interaction.response.send_message("⚠️ Số Ngân phiếu cược không hợp lệ!", ephemeral=True)
                 return
             u = interaction.user
             uname = getattr(u, "display_name", None) or u.name
@@ -459,8 +460,8 @@ if discord is not None and hasattr(discord, "ui") and hasattr(discord.ui, "Butto
             ]
             for key, lbl, em, row in layout:
                 btn = discord.ui.Button(label=lbl, emoji=em, style=discord.ButtonStyle.secondary, row=row)
-                async def _cb(interaction: discord.Interaction, k: str = key, l: str = lbl):
-                    await _handle_bet_click(interaction, self.round_state, k, l)
+                async def _cb(interaction: discord.Interaction, k: str = key, lbl2: str = lbl):
+                    await _handle_bet_click(interaction, self.round_state, k, lbl2)
                 btn.callback = _cb
                 self.add_item(btn)
 
@@ -483,8 +484,8 @@ if discord is not None and hasattr(discord, "ui") and hasattr(discord.ui, "Butto
             for key in ("xanh", "vang", "do", "no"):
                 info = TRAFFIC_LIGHTS[key]
                 btn = discord.ui.Button(emoji=info["emoji"], style=discord.ButtonStyle.secondary, row=0)
-                async def _cb(interaction: discord.Interaction, k: str = key, l: str = info["label"]):
-                    await _handle_bet_click(interaction, self.round_state, k, l)
+                async def _cb(interaction: discord.Interaction, k: str = key, lbl2: str = info["label"]):
+                    await _handle_bet_click(interaction, self.round_state, k, lbl2)
                 btn.callback = _cb
                 self.add_item(btn)
 
@@ -532,7 +533,6 @@ if discord is not None and hasattr(discord, "ui") and hasattr(discord.ui, "Butto
 # 5. MỞ PHIÊN TƯƠNG TÁC (30 GIÂY)
 # ==============================================================================
 async def _launch_panel(channel, game_key: str) -> None:
-    global _TRAFFIC_COUNTER
     cid = int(getattr(channel, "id", 0))
     rk = (game_key, cid)
     if rk in _ACTIVE_ROUNDS and _ACTIVE_ROUNDS[rk].get("active"):
@@ -548,8 +548,9 @@ async def _launch_panel(channel, game_key: str) -> None:
         "bets": {},
     }
     if game_key == "giaothong":
-        state["round_no"] = _TRAFFIC_COUNTER
-        _TRAFFIC_COUNTER += 1
+        _st = get_state()
+        state["round_no"] = _st.traffic_counter
+        _st.traffic_counter += 1
         embed = build_traffic_embed(state)
         view = TrafficLightPanelView(state) if (discord is not None and hasattr(discord, "ui") and hasattr(discord.ui, "View") and hasattr(discord.ui, "Modal")) else None
     elif game_key == "caothap":
@@ -574,7 +575,7 @@ async def _launch_panel(channel, game_key: str) -> None:
                     for child in view.children:
                         child.disabled = True
                     await msg_obj.edit(view=view)
-            except Exception as exc:
+            except DISCORD_ERRORS as exc:
                 import logging
                 logging.getLogger(__name__).debug("disable_panel_failed: %s", exc)
 
@@ -612,7 +613,7 @@ async def _launch_panel(channel, game_key: str) -> None:
             _ACTIVE_ROUNDS.pop(rk, None)
             try:
                 await asyncio.to_thread(clear_pending_round, rid)
-            except Exception as p_exc:
+            except DB_ERRORS as p_exc:
                 _log.warning("[GAME-PANEL] Lỗi xóa pending_bets (%s): %s", rid, p_exc)
 
     _t = asyncio.create_task(_finish())

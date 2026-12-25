@@ -72,7 +72,6 @@ def render_stock_chart_png(symbol: str, timeframe: str = "1d") -> bytes:
     pct = ((p_last - p_first) / p_first * 100.0) if p_first > 0 else 0.0
     is_up = pct >= 0
     line_rgb = (34, 197, 94) if is_up else (239, 68, 68)
-    fill_rgba = (34, 197, 94, 48) if is_up else (239, 68, 68, 48)
 
     # Khung biểu đồ bên trong
     left, top, right, bottom = 118, 108, 926, 388
@@ -84,7 +83,6 @@ def render_stock_chart_png(symbol: str, timeframe: str = "1d") -> bytes:
     if info.get("bankrupt"):
         price_txt = "0 Xu (ĐÃ PHÁ SẢN - NGỪNG GIAO DỊCH)"
         line_rgb = (148, 163, 184)
-        fill_rgba = (148, 163, 184, 30)
     else:
         price_txt = f"{p_last:,.0f} Xu ({pct:+.2f}%)"
     draw.text((28, 58), price_txt, fill=line_rgb + (255,), font=f_price)

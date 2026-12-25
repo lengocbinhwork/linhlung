@@ -9,7 +9,7 @@ if _REPO_ROOT not in sys.path:
 try:
     from google import genai
 except ImportError:
-    genai = None
+    genai = None  # type: ignore[assignment]
 
 from core.config import ALL_GEMINI_KEYS, FALLBACK_MODELS, MODEL_ID
 

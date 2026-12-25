@@ -1,4 +1,5 @@
 from shared.logger_setup import get_logger
+from shared.errors import DISCORD_ERRORS, NET_ERRORS
 _log = get_logger("discord_sender")
 
 import asyncio
@@ -141,7 +142,9 @@ async def send_webhook(
                         await asyncio.sleep(1.0)
                 if sent_via_bot:
                     return True
-        except Exception as be:
+        # Gồm cả lỗi Discord (Forbidden/NotFound/HTTPException): mất quyền gửi
+        # hoặc kênh bị xóa vẫn phải rơi xuống nhánh webhook như hành vi gốc.
+        except NET_ERRORS + DISCORD_ERRORS as be:
             err_msg = f"[BOT-SEND] Lỗi gửi trực tiếp qua bot {char['name']} (channel={dest_channel_id}), fallback sang webhook: {be}"
             _log.info("%s", err_msg)
             if dest_channel_id != BOT_LOG_CHANNEL_ID:
@@ -197,7 +200,7 @@ async def send_webhook(
                 if idx + 1 < len(chunks):
                     await asyncio.sleep(1.0)
         return sent_any
-    except Exception as e:
+    except NET_ERRORS as e:
         wh_exc_msg = f"[WEBHOOK] Ngoại lệ gửi {char['name']} (channel={dest_channel_id}): {e}"
         _log.info("%s", wh_exc_msg)
         if dest_channel_id != BOT_LOG_CHANNEL_ID:
@@ -314,7 +317,7 @@ async def send_bot_log(text: str, char_key: str = "char_1") -> bool:
                 continue
             await ch.send(content=text[:1900], allowed_mentions=discord.AllowedMentions.none())
             return True
-        except Exception as e:
+        except DISCORD_ERRORS as e:
             last_err = f"{k}: {e}"
             continue
     if last_err:

@@ -1,8 +1,19 @@
 import os
 import zipfile
 from datetime import datetime
-BASE_DIR = "/root/linhlung_bot"
-OUT_DIR = "/root/backups"
+from pathlib import Path
+
+
+def _default_base_dir() -> Path:
+    """Thư mục dự án: ưu tiên biến môi trường BASE_DIR, mặc định thư mục cha của scripts/."""
+    env_dir = (os.getenv("BASE_DIR") or "").strip()
+    return Path(env_dir).expanduser().resolve() if env_dir else Path(__file__).resolve().parents[1]
+
+
+BASE_DIR = str(_default_base_dir())
+OUT_DIR = str(
+    Path(os.getenv("BACKUP_OUT_DIR") or (Path(BASE_DIR) / "backups")).expanduser().resolve()
+)
 EXCLUDE_DIRS = {"venv", "backups", "os_backups", "chat_logs", "__pycache__", ".git", ".mypy_cache", ".ruff_cache"}
 EXCLUDE_FILES = {".env", "token.json", "reminder_sent.json"}
 EXCLUDE_EXTS = {".pyc", ".pyo", ".zip", ".log"}

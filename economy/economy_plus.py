@@ -2,11 +2,11 @@
 economy_plus.py — Mở rộng hệ thống kinh tế & minigame kiểu MingSengBot cho Linh Lung Bot.
 
 Bao gồm:
-1. Đa tiền tệ (Xu, Vé/Ticket, Kim Cương Tím/KCT, Orbs, Ngọc Hồng/Ruby) & quy đổi vé.
+1. Đa tiền tệ (Ngân phiếu/np, Xu/xu, Văn ngọc khóa/vnk, Văn ngọc mây/vnm, Văn ngọc nạp/vnn) & quy đổi Xu.
 2. Việc làm công ty (SUSI, VAPH, NEXT, ECOS, MEDX, LOGX, WOOD) & thăng tiến.
 3. Thị trường cổ phiếu ảo & danh mục đầu tư.
 4. Minigame mới: Bầu cua (sbc), Tung đồng xu (scf), Xúc xắc (sdice), Cao thấp (sct),
-   Vòng quay Xu/Orbs (svq), Đoán số bí ẩn (sdoanso), Lì xì kênh (slixi / snhanlixi).
+   Vòng quay Ngân phiếu/Văn ngọc khóa (svq), Đoán số bí ẩn (sdoanso), Lì xì kênh (slixi / snhanlixi).
 5. Danh hiệu (sdanhhieu / sdh), tỉnh/thành đại diện (sprovince) & BXH mở rộng.
 
 Quy ước lệnh tiền tố: CHỈ dùng `s`/`S`, KHÔNG có dấu gạch dưới `_` trong tên lệnh/alias.
@@ -20,6 +20,7 @@ import random
 import string
 import time
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from typing import Any
 
 try:
@@ -27,6 +28,8 @@ try:
 except ImportError:  # pragma: no cover
     discord = None  # type: ignore[assignment]
 
+from shared.currency import CURRENCY_COLUMNS, LEGACY_KEY_MAP
+from shared.game_constants import gen_short_id
 from services.db_core import _DB_LOCK, _connect
 
 _VN_TZ = timezone(timedelta(hours=7))
@@ -34,20 +37,77 @@ _VN_TZ = timezone(timedelta(hours=7))
 # ==============================================================================
 # 1. CẤU HÌNH ĐA TIỀN TỆ, CÔNG TY, CỔ PHIẾU & DANH HIỆU
 # ==============================================================================
-COIN_ICON = os.getenv("COIN_ICON", "🪙").strip() or "🪙"
-TICKET_ICON = os.getenv("TICKET_ICON", "🎫").strip() or "🎫"
-KCT_ICON = os.getenv("KCT_ICON", "💎").strip() or "💎"
-ORBS_ICON = os.getenv("ORBS_ICON", "🔷").strip() or "🔷"
-RUBY_ICON = os.getenv("RUBY_ICON", "♦️").strip() or "♦️"
+def _currency_icon(new_env: str, legacy_env: str, default: str) -> str:
+    """Đọc icon theo tên biến MỚI, vẫn chấp nhận biến cũ để không phá .env hiện có."""
+    raw = os.getenv(new_env) or os.getenv(legacy_env) or default
+    return (raw or default).strip() or default
+
+
+NGANPHIEU_ICON = _currency_icon("NGANPHIEU_ICON", "COIN_ICON", "🪙")
+XU_ICON = _currency_icon("XU_ICON", "TICKET_ICON", "🎫")
+VANNGOCKHOA_ICON = _currency_icon("VANNGOCKHOA_ICON", "ORBS_ICON", "🔷")
+VANNGOCMAY_ICON = _currency_icon("VANNGOCMAY_ICON", "RUBY_ICON", "♦️")
+VANNGOCNAP_ICON = _currency_icon("VANNGOCNAP_ICON", "KCT_ICON", "💎")
 FISH_ICON = os.getenv("FISH_ICON", "🐟").strip() or "🐟"
 
+# Bí danh cũ — giữ để mọi module đang import COIN_ICON/TICKET_ICON... không phải sửa.
+COIN_ICON = NGANPHIEU_ICON
+TICKET_ICON = XU_ICON
+KCT_ICON = VANNGOCNAP_ICON
+ORBS_ICON = VANNGOCKHOA_ICON
+RUBY_ICON = VANNGOCMAY_ICON
+
+# 5 loại tiền "Nghịch Thủy Hàn". Key nội bộ KHÔNG dùng dấu gạch dưới `_`.
+# Tên cột SQLite giữ nguyên 100% (xem shared/currency.py) nên không cần migration schema.
+#   nganphieu (np)  <- cũ "xu"     -> cột balance   | chuyển P2P được
+#   xu        (xu)  <- cũ "ticket" -> cột tickets   | chuyển P2P được
+#   vanngockhoa(vnk)<- cũ "orbs"   -> cột orbs      | KHÔNG chuyển P2P
+#   vanngocmay(vnm) <- cũ "ruby"   -> cột rubies    | KHÔNG chuyển P2P, giới hạn
+#   vanngocnap(vnn) <- cũ "kct"    -> cột kct       | chuyển P2P được
 CURRENCY_META: dict[str, dict[str, Any]] = {
-    "xu": {"col": "balance", "label": "Xu", "emoji": COIN_ICON, "aliases": ("xu", "coin", "coins", "gold", "tien")},
-    "ticket": {"col": "tickets", "label": "Vé", "emoji": TICKET_ICON, "aliases": ("ticket", "tickets", "ve", "vé")},
-    "kct": {"col": "kct", "label": "Kim Cương Tím", "emoji": KCT_ICON, "aliases": ("kct", "kimcuong", "kimcuongtim", "gem")},
-    "orbs": {"col": "orbs", "label": "Orbs", "emoji": ORBS_ICON, "aliases": ("orb", "orbs", "ngocxanh")},
-    "ruby": {"col": "rubies", "label": "Ngọc Hồng", "emoji": RUBY_ICON, "aliases": ("ruby", "rubies", "ngochong", "hongngoc")},
+    "nganphieu": {
+        "col": CURRENCY_COLUMNS["nganphieu"],
+        "abbr": "np",
+        "label": "Ngân phiếu",
+        "emoji": NGANPHIEU_ICON,
+        "transferable": True,
+        "aliases": ("nganphieu", "np", "phieu", "giaybac", "coin", "coins", "gold", "tien"),
+    },
+    "xu": {
+        "col": CURRENCY_COLUMNS["xu"],
+        "abbr": "xu",
+        "label": "Xu",
+        "emoji": XU_ICON,
+        "transferable": True,
+        "aliases": ("xu", "ve", "vé", "sukien"),
+    },
+    "vanngockhoa": {
+        "col": CURRENCY_COLUMNS["vanngockhoa"],
+        "abbr": "vnk",
+        "label": "Văn ngọc khóa",
+        "emoji": VANNGOCKHOA_ICON,
+        "transferable": False,
+        "aliases": ("vanngockhoa", "vnk", "khoa", "ngocxanh"),
+    },
+    "vanngocmay": {
+        "col": CURRENCY_COLUMNS["vanngocmay"],
+        "abbr": "vnm",
+        "label": "Văn ngọc mây",
+        "emoji": VANNGOCMAY_ICON,
+        "transferable": False,
+        "limited": True,
+        "aliases": ("vanngocmay", "vnm", "may", "ngochong", "hongngoc"),
+    },
+    "vanngocnap": {
+        "col": CURRENCY_COLUMNS["vanngocnap"],
+        "abbr": "vnn",
+        "label": "Văn ngọc nạp",
+        "emoji": VANNGOCNAP_ICON,
+        "transferable": True,
+        "aliases": ("vanngocnap", "vnn", "nap", "kimcuong", "kimcuongtim"),
+    },
 }
+TRANSFERABLE_CURRENCIES = tuple(k for k, m in CURRENCY_META.items() if m.get("transferable"))
 
 COMPANIES: dict[str, dict[str, Any]] = {
     "SUSI": {"name": "SUSI Seafood", "sector": "Thủy sản", "base_salary": 220, "base_price": 120},
@@ -69,12 +129,12 @@ JOB_POSITIONS: list[tuple[str, int, int]] = [
 ]
 
 TITLES_CATALOG: dict[str, dict[str, Any]] = {
-    "tanthu": {"name": "Tân Thủ Linh Lung", "currency": "xu", "cost": 0, "desc": "Danh hiệu khởi đầu miễn phí"},
-    "canthu": {"name": "Đệ Nhất Cần Thủ", "currency": "xu", "cost": 5000, "desc": "Người yêu sông nước"},
-    "thomo": {"name": "Chúa Tể Hầm Mỏ", "currency": "xu", "cost": 6000, "desc": "Chuyên gia đào quặng"},
-    "cophieu": {"name": "Cá Mập Chứng Khoán", "currency": "kct", "cost": 15, "desc": "Nhà đầu tư lão luyện"},
-    "daigia": {"name": "Đại Gia Trà Quán", "currency": "kct", "cost": 30, "desc": "Phú hộ nổi danh khắp bang"},
-    "bavuong": {"name": "Bá Vương Giải Trí", "currency": "ruby", "cost": 2, "desc": "Danh hiệu huyền thoại bằng Ngọc Hồng"},
+    "tanthu": {"name": "Tân Thủ Linh Lung", "currency": "nganphieu", "cost": 0, "desc": "Danh hiệu khởi đầu miễn phí"},
+    "canthu": {"name": "Đệ Nhất Cần Thủ", "currency": "nganphieu", "cost": 5000, "desc": "Người yêu sông nước"},
+    "thomo": {"name": "Chúa Tể Hầm Mỏ", "currency": "nganphieu", "cost": 6000, "desc": "Chuyên gia đào quặng"},
+    "cophieu": {"name": "Cá Mập Chứng Khoán", "currency": "vanngocnap", "cost": 15, "desc": "Nhà đầu tư lão luyện"},
+    "daigia": {"name": "Đại Gia Trà Quán", "currency": "vanngocnap", "cost": 30, "desc": "Phú hộ nổi danh khắp bang"},
+    "bavuong": {"name": "Bá Vương Giải Trí", "currency": "vanngocmay", "cost": 2, "desc": "Danh hiệu huyền thoại bằng Văn ngọc mây"},
 }
 
 BAUCUA_ITEMS: dict[str, tuple[str, str]] = {
@@ -114,16 +174,19 @@ def _fmt_wait(sec: float) -> str:
 
 
 def _gen_short_id(prefix: str = "", length: int = 6) -> str:
-    chars = string.ascii_lowercase + string.digits
-    return prefix + "".join(random.choices(chars, k=length))
+    """Giữ tên cũ để tương thích; triển khai thật nằm ở shared.game_constants."""
+    return gen_short_id(prefix, length)
 
 
 def normalize_currency(raw: str) -> str | None:
+    """Chuẩn hóa tên/viết tắt/key cũ về key tiền tệ mới; ``None`` nếu không hợp lệ."""
     tok = (raw or "").strip().lower()
+    if tok in CURRENCY_META:
+        return tok
     for key, meta in CURRENCY_META.items():
-        if tok == key or tok in meta["aliases"]:
+        if tok in meta["aliases"]:
             return key
-    return None
+    return LEGACY_KEY_MAP.get(tok)
 
 
 def parse_amount_token(raw: str, max_val: int | None = None) -> int | None:
@@ -138,8 +201,8 @@ def parse_amount_token(raw: str, max_val: int | None = None) -> int | None:
         mult = 1_000_000
         s = s[:-1]
     try:
-        val = int(round(float(s) * mult))
-    except ValueError:
+        val = int((Decimal(s) * Decimal(mult)).to_integral_value(rounding=ROUND_HALF_UP))
+    except (InvalidOperation, ValueError):
         return None
     if val <= 0:
         return None
@@ -202,11 +265,11 @@ def get_multi_wallet(discord_id: str, display_name: str = "") -> dict[str, Any]:
             return {
                 "discord_id": uid,
                 "display_name": str(w.get("display_name") or display_name or uid),
-                "xu": int(w.get("balance", 0) or 0),
-                "ticket": tickets,
-                "kct": int(w.get("kct", 0) or 0),
-                "orbs": int(w.get("orbs", 0) or 0),
-                "ruby": int(w.get("rubies", 0) or 0),
+                "nganphieu": int(w.get("balance", 0) or 0),
+                "xu": tickets,
+                "vanngocnap": int(w.get("kct", 0) or 0),
+                "vanngockhoa": int(w.get("orbs", 0) or 0),
+                "vanngocmay": int(w.get("rubies", 0) or 0),
                 "fish": fish_count,
                 "streak": int(w.get("streak", 0) or 0),
                 "title": str(w.get("title") or ""),
@@ -220,8 +283,8 @@ def format_multi_wallet(discord_id: str, display_name: str = "") -> str:
     prov_txt = mw["province"] if mw["province"] else "Chưa đặt (dùng `sprovince <tên>`)"
     return (
         f"💼 **TÀI KHOẢN ĐA TIỀN TỆ — {mw['display_name']}**\n"
-        f"• **{mw['xu']:,}** {COIN_ICON} Xu  |  **{mw['ticket']:,}** {TICKET_ICON} Vé  |  **{mw['kct']:,}** {KCT_ICON} KCT\n"
-        f"• **{mw['orbs']:,}** {ORBS_ICON} Orbs  |  **{mw['ruby']:,}** {RUBY_ICON} Ngọc Hồng  |  **{mw['fish']:,}** {FISH_ICON} Lượt câu\n"
+        f"• **{mw['nganphieu']:,}** {COIN_ICON} Ngân phiếu  |  **{mw['xu']:,}** {TICKET_ICON} Xu  |  **{mw['vanngocnap']:,}** {KCT_ICON} Văn ngọc nạp\n"
+        f"• **{mw['vanngockhoa']:,}** {ORBS_ICON} Văn ngọc khóa  |  **{mw['vanngocmay']:,}** {RUBY_ICON} Văn ngọc mây  |  **{mw['fish']:,}** {FISH_ICON} Lượt câu\n"
         f"• Danh hiệu: **{title_txt}**  |  📍 {prov_txt}\n"
         f"• Chuỗi điểm danh: **{mw['streak']} ngày** (đổi vé sang xu bằng `sdve <số>`)"
     )
@@ -240,7 +303,7 @@ def add_currency(discord_id: str, display_name: str, currency: str, delta: int) 
                 f"UPDATE economy_wallets SET {col} = MAX(0, {col} + ?), updated_at = ? WHERE discord_id = ?",
                 (int(delta), _now_iso(), uid),
             )
-            if ckey == "ticket":
+            if ckey == "xu":
                 conn.execute(
                     "INSERT INTO game_stats (discord_id, display_name, tickets, updated_at) VALUES (?, ?, MAX(0, ?), ?) "
                     "ON CONFLICT(discord_id) DO UPDATE SET tickets = MAX(0, tickets + ?)",
@@ -267,7 +330,7 @@ def atomic_spend_currency(discord_id: str, display_name: str, currency: str, amo
             if cur.rowcount != 1:
                 row = conn.execute(f"SELECT {col} AS v FROM economy_wallets WHERE discord_id = ?", (uid,)).fetchone()
                 return False, int(row["v"]) if row else 0
-            if ckey == "ticket":
+            if ckey == "xu":
                 conn.execute(
                     "UPDATE game_stats SET tickets = MAX(0, tickets - ?), updated_at = ? WHERE discord_id = ?",
                     (amt, _now_iso(), uid),
@@ -281,13 +344,18 @@ def transfer_currency(
 ) -> tuple[bool, str]:
     ckey = normalize_currency(currency)
     if not ckey:
-        return False, "Loại tiền không hợp lệ. Hỗ trợ: `xu`, `ve`, `kct`, `orbs`, `ruby`."
+        return False, "Loại tiền không hợp lệ. Hỗ trợ: `np` (Ngân phiếu), `xu` (Xu), `vnn` (Văn ngọc nạp)."
     amt = int(amount)
     if amt <= 0:
         return False, "Số lượng chuyển phải lớn hơn 0."
     if str(from_id) == str(to_id):
         return False, "Không thể tự chuyển cho chính mình."
     meta = CURRENCY_META[ckey]
+    if not meta.get("transferable", True):
+        return False, (
+            f"{meta['emoji']} **{meta['label']}** là loại tiền khóa, không thể chuyển P2P. "
+            "Chỉ chuyển được **Ngân phiếu**, **Xu** và **Văn ngọc nạp**."
+        )
     col = meta["col"]
     with _DB_LOCK:
         with _connect() as conn:
@@ -305,7 +373,7 @@ def transfer_currency(
                 f"UPDATE economy_wallets SET {col} = {col} + ?, updated_at = ? WHERE discord_id = ?",
                 (amt, _now_iso(), str(to_id)),
             )
-            if ckey == "ticket":
+            if ckey == "xu":
                 conn.execute("UPDATE game_stats SET tickets = MAX(0, tickets - ?) WHERE discord_id = ?", (amt, str(from_id)))
                 conn.execute(
                     "INSERT INTO game_stats (discord_id, display_name, tickets, updated_at) VALUES (?, ?, ?, ?) "
@@ -316,36 +384,40 @@ def transfer_currency(
 
 
 def award_daily_bonus_currencies(discord_id: str, display_name: str, streak: int) -> list[str]:
-    """Thưởng thêm Vé, Orbs và cơ hội KCT khi điểm danh hằng ngày."""
+    """Thưởng thêm Xu, Văn ngọc khóa và cơ hội Văn ngọc nạp khi điểm danh hằng ngày."""
     uid = str(discord_id)
     orbs_gain = min(8, 3 + streak // 3)
     ticket_gain = 1 if (streak % 7 == 0 or random.random() < 0.15) else 0
     kct_gain = 1 if random.random() < 0.05 else 0
 
-    parts = [f"+{orbs_gain} {ORBS_ICON} Orbs"]
-    add_currency(uid, display_name, "orbs", orbs_gain)
+    parts = [f"+{orbs_gain} {ORBS_ICON} Văn ngọc khóa"]
+    add_currency(uid, display_name, "vanngockhoa", orbs_gain)
     if ticket_gain:
-        add_currency(uid, display_name, "ticket", ticket_gain)
-        parts.append(f"+{ticket_gain} {TICKET_ICON} Vé")
+        add_currency(uid, display_name, "xu", ticket_gain)
+        parts.append(f"+{ticket_gain} {TICKET_ICON} Xu")
     if kct_gain:
-        add_currency(uid, display_name, "kct", kct_gain)
-        parts.append(f"+{kct_gain} {KCT_ICON} KCT")
+        add_currency(uid, display_name, "vanngocnap", kct_gain)
+        parts.append(f"+{kct_gain} {KCT_ICON} Văn ngọc nạp")
     return parts
 
 
 def convert_ticket_to_xu(discord_id: str, display_name: str, qty: int = 1) -> tuple[bool, str]:
+    """Đổi **Xu** (cột tickets) sang **Ngân phiếu** (cột balance).
+
+    Giữ nguyên tên hàm để lệnh cũ ``sdve`` vẫn chạy; nhãn hiển thị theo tên tiền mới.
+    """
     n = max(1, min(100, int(qty)))
-    ok, rem_tickets = atomic_spend_currency(discord_id, display_name, "ticket", n)
+    ok, rem_xu = atomic_spend_currency(discord_id, display_name, "xu", n)
     if not ok:
-        return False, f"Bạn không đủ **{n} {TICKET_ICON} Vé** để quy đổi (hiện có **{rem_tickets}** Vé)."
-    total_xu = sum(random.randint(100, 1000) for _ in range(n))
-    new_bal = add_currency(discord_id, display_name, "xu", total_xu)
+        return False, f"Bạn không đủ **{n} {TICKET_ICON} Xu** để quy đổi (hiện có **{rem_xu}** Xu)."
+    total_np = sum(random.randint(100, 1000) for _ in range(n))
+    new_bal = add_currency(discord_id, display_name, "nganphieu", total_np)
     with _DB_LOCK:
         with _connect() as conn:
-            _record_tx_locked(conn, str(discord_id), "ticket_to_xu", total_xu, new_bal, f"Đổi {n} Vé -> {total_xu:,} Xu")
+            _record_tx_locked(conn, str(discord_id), "xu_to_nganphieu", total_np, new_bal, f"Đổi {n} Xu -> {total_np:,} Ngân phiếu")
     return True, (
-        f"{TICKET_ICON} Đã quy đổi **{n} Vé** nhận được **+{total_xu:,} {COIN_ICON} Xu**!\n"
-        f"• Số dư mới: **{new_bal:,} Xu** | Còn lại: **{rem_tickets} Vé**"
+        f"{TICKET_ICON} Đã quy đổi **{n} Xu** nhận được **+{total_np:,} {COIN_ICON} Ngân phiếu**!\n"
+        f"• Số dư mới: **{new_bal:,} Ngân phiếu** | Còn lại: **{rem_xu} Xu**"
     )
 
 
@@ -355,8 +427,8 @@ def convert_ticket_to_xu(discord_id: str, display_name: str, qty: int = 1) -> tu
 def get_job_list_text() -> str:
     lines = ["🏢 **DANH SÁCH CÔNG TY TUYỂN DỤNG** (dùng `sxinviec <MÃ>` để ứng tuyển):"]
     for code, info in COMPANIES.items():
-        lines.append(f"• `{code}` — **{info['name']}** ({info['sector']}) | Lương cơ bản: **{info['base_salary']} Xu/ca**")
-    lines.append("\nLàm ca bằng `swork` / `slamviec` (hồi chiêu 10 phút, thưởng thêm Orbs & XP thăng chức).")
+        lines.append(f"• `{code}` — **{info['name']}** ({info['sector']}) | Lương cơ bản: **{info['base_salary']} Ngân phiếu/ca**")
+    lines.append("\nLàm ca bằng `swork` / `slamviec` (hồi chiêu 10 phút, thưởng thêm Văn ngọc khóa & XP thăng chức).")
     return "\n".join(lines)
 
 
@@ -402,7 +474,7 @@ def get_job_info_text(discord_id: str, display_name: str = "") -> str:
     return (
         f"💼 **HỒ SƠ CÔNG VIỆC — {display_name or uid}**\n"
         f"• Công ty: **{info['name']}** (`{code}`) — {info['sector']}\n"
-        f"• Chức danh: **{pos_name}** (lương ước tính ~**{est_salary} Xu/ca**)\n"
+        f"• Chức danh: **{pos_name}** (lương ước tính ~**{est_salary} Ngân phiếu/ca**)\n"
         f"• Tổng số ca đã làm: **{int(row['shifts'] or 0)} ca** | XP: **{xp}**\n"
         f"• {next_info}"
     )
@@ -450,8 +522,8 @@ def do_work_shift(discord_id: str, display_name: str = "") -> tuple[bool, str]:
         promo = f"\n🎊 **THĂNG CHỨC!** Bạn đã lên làm **{JOB_POSITIONS[new_pidx][0]}**!"
     return True, (
         f"💼 Hoàn thành ca làm tại **{info['name']}** ({pos_name})!\n"
-        f"• Lương: **+{salary:,} {COIN_ICON} Xu** | Thưởng: **+{orbs_gain} {ORBS_ICON} Orbs** | **+{xp_gain} XP**\n"
-        f"• Ví hiện tại: **{new_bal:,} Xu**{promo}"
+        f"• Lương: **+{salary:,} {COIN_ICON} Ngân phiếu** | Thưởng: **+{orbs_gain} {ORBS_ICON} Văn ngọc khóa** | **+{xp_gain} XP**\n"
+        f"• Ví hiện tại: **{new_bal:,} Ngân phiếu**{promo}"
     )
 
 
@@ -478,8 +550,11 @@ def _seed_and_drift_stocks_locked(conn) -> list[dict[str, Any]]:
             }
         elif now_t - float(existing[sym]["updated_ts"] or 0.0) >= _STOCK_DRIFT_INTERVAL_SEC:
             old_p = int(existing[sym]["price"])
-            pct = random.uniform(-0.08, 0.085)
-            new_p = max(20, int(round(old_p * (1.0 + pct))))
+            pct_bp = random.randint(-800, 850)  # -8.00% .. +8.50% (basis point)
+            new_p = max(
+                20,
+                int((Decimal(old_p) * (Decimal(10000) + Decimal(pct_bp)) / Decimal(10000)).to_integral_value(rounding=ROUND_HALF_UP)),
+            )
             conn.execute(
                 "UPDATE stock_market SET prev_price = ?, price = ?, updated_ts = ? WHERE symbol = ?",
                 (old_p, new_p, now_t, sym),
@@ -501,7 +576,7 @@ def get_stock_board_text() -> str:
         diff = price - prev
         pct = (diff / prev * 100.0) if prev else 0.0
         arrow = "🟢 ▲" if diff > 0 else ("🔴 ▼" if diff < 0 else "⚪ ■")
-        lines.append(f"• `{st['symbol']}` **{st['name']}** — **{price:,} Xu** ({arrow} {pct:+.1f}%)")
+        lines.append(f"• `{st['symbol']}` **{st['name']}** — **{price:,} Ngân phiếu** ({arrow} {pct:+.1f}%)")
     lines.append("\nLệnh: `smuacp <MÃ> <số_lượng>` | `sbancp <MÃ> <số_lượng>` | `sdanhmuc`")
     return "\n".join(lines)
 
@@ -525,15 +600,19 @@ def buy_stock(discord_id: str, display_name: str, symbol_raw: str, qty: int) -> 
             if cur.rowcount != 1:
                 row = conn.execute("SELECT balance FROM economy_wallets WHERE discord_id = ?", (uid,)).fetchone()
                 have = int(row["balance"]) if row else 0
-                return False, f"Cần **{total_cost:,} Xu** để mua {n:,} `{sym}` (bạn chỉ có **{have:,} Xu**)."
+                return False, f"Cần **{total_cost:,} Ngân phiếu** để mua {n:,} `{sym}` (bạn chỉ có **{have:,} Ngân phiếu**)."
             hrow = conn.execute(
                 "SELECT qty, avg_cost FROM stock_holdings WHERE discord_id = ? AND symbol = ?",
                 (uid, sym),
             ).fetchone()
             old_q = int(hrow["qty"]) if hrow else 0
-            old_avg = float(hrow["avg_cost"]) if hrow else 0.0
+            old_avg = Decimal(str(hrow["avg_cost"])) if hrow else Decimal("0")
             new_q = old_q + n
-            new_avg = ((old_q * old_avg) + total_cost) / new_q
+            new_avg = float(
+                (((Decimal(old_q) * old_avg) + Decimal(total_cost)) / Decimal(new_q)).quantize(
+                    Decimal("0.0001"), rounding=ROUND_HALF_UP
+                )
+            )
             conn.execute(
                 "INSERT INTO stock_holdings (discord_id, symbol, qty, avg_cost) VALUES (?, ?, ?, ?) "
                 "ON CONFLICT(discord_id, symbol) DO UPDATE SET qty = excluded.qty, avg_cost = excluded.avg_cost",
@@ -542,7 +621,7 @@ def buy_stock(discord_id: str, display_name: str, symbol_raw: str, qty: int) -> 
             bal_row = conn.execute("SELECT balance FROM economy_wallets WHERE discord_id = ?", (uid,)).fetchone()
             new_bal = int(bal_row["balance"]) if bal_row else 0
             _record_tx_locked(conn, uid, "stock_buy", -total_cost, new_bal, f"Mua {n} {sym} @ {price}")
-    return True, f"📈 Đã mua **{n:,} `{sym}`** giá **{price:,} Xu/cp** (Tổng: **-{total_cost:,} Xu**). Ví còn **{new_bal:,} Xu**."
+    return True, f"📈 Đã mua **{n:,} `{sym}`** giá **{price:,} Ngân phiếu/cp** (Tổng: **-{total_cost:,} Ngân phiếu**). Ví còn **{new_bal:,} Ngân phiếu**."
 
 
 def sell_stock(discord_id: str, display_name: str, symbol_raw: str, qty: int) -> tuple[bool, str]:
@@ -563,9 +642,9 @@ def sell_stock(discord_id: str, display_name: str, symbol_raw: str, qty: int) ->
             have_q = int(hrow["qty"]) if hrow else 0
             if have_q < n:
                 return False, f"Bạn chỉ đang nắm giữ **{have_q:,} `{sym}`**, không đủ bán **{n:,}**."
-            avg_cost = float(hrow["avg_cost"])
+            avg_cost = Decimal(str(hrow["avg_cost"]))
             revenue = price * n
-            profit = int(round((price - avg_cost) * n))
+            profit = int(((Decimal(price) - avg_cost) * Decimal(n)).to_integral_value(rounding=ROUND_HALF_UP))
             new_q = have_q - n
             if new_q == 0:
                 conn.execute("DELETE FROM stock_holdings WHERE discord_id = ? AND symbol = ?", (uid, sym))
@@ -579,8 +658,8 @@ def sell_stock(discord_id: str, display_name: str, symbol_raw: str, qty: int) ->
             new_bal = int(bal_row["balance"]) if bal_row else revenue
             _record_tx_locked(conn, uid, "stock_sell", revenue, new_bal, f"Bán {n} {sym} @ {price} (lãi/lỗ {profit:+,})")
     return True, (
-        f"📉 Đã bán **{n:,} `{sym}`** giá **{price:,} Xu/cp** (Thu về: **+{revenue:,} Xu** | Lãi/lỗ: **{profit:+,} Xu**).\n"
-        f"• Ví hiện tại: **{new_bal:,} Xu**"
+        f"📉 Đã bán **{n:,} `{sym}`** giá **{price:,} Ngân phiếu/cp** (Thu về: **+{revenue:,} Ngân phiếu** | Lãi/lỗ: **{profit:+,} Ngân phiếu**).\n"
+        f"• Ví hiện tại: **{new_bal:,} Ngân phiếu**"
     )
 
 
@@ -602,10 +681,10 @@ def get_portfolio_text(discord_id: str, display_name: str = "") -> str:
         qty = int(r["qty"])
         cur_p = stocks.get(sym, 0)
         val = cur_p * qty
-        pnl = int(round((cur_p - float(r["avg_cost"])) * qty))
+        pnl = int(((Decimal(cur_p) - Decimal(str(r["avg_cost"]))) * Decimal(qty)).to_integral_value(rounding=ROUND_HALF_UP))
         total_val += val
-        lines.append(f"• `{sym}`: **{qty:,}** cp × {cur_p:,} = **{val:,} Xu** ({pnl:+,})")
-    lines.append(f"• Tổng giá trị danh mục: **{total_val:,} Xu**")
+        lines.append(f"• `{sym}`: **{qty:,}** cp × {cur_p:,} = **{val:,} Ngân phiếu** ({pnl:+,})")
+    lines.append(f"• Tổng giá trị danh mục: **{total_val:,} Ngân phiếu**")
     return "\n".join(lines)
 
 

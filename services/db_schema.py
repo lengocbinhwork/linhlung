@@ -2,7 +2,10 @@
 from __future__ import annotations
 
 import sqlite3
+from datetime import datetime, timezone
 from typing import Callable
+
+from shared.currency import LEGACY_DB_KEY_MAP
 
 CORE_TABLES_SQL = """
                 CREATE TABLE IF NOT EXISTS knowledge (
@@ -169,7 +172,7 @@ GAME_ECONOMY_TABLES_SQL = """
                     discord_id TEXT NOT NULL,
                     display_name TEXT NOT NULL DEFAULT '',
                     amount INTEGER NOT NULL,
-                    currency TEXT NOT NULL DEFAULT 'xu',
+                    currency TEXT NOT NULL DEFAULT 'nganphieu',
                     created_ts REAL NOT NULL
                 );
                 CREATE INDEX IF NOT EXISTS idx_pending_bets_round
@@ -308,64 +311,121 @@ def create_market_job_tables(conn: sqlite3.Connection) -> None:
     conn.executescript(MARKET_JOB_TABLES_SQL)
 
 
-def run_core_column_migrations(
+ColumnExistsFn = Callable[[sqlite3.Connection, str, str], bool]
+
+
+def _add_missing_columns(
     conn: sqlite3.Connection,
-    get_column_exists: Callable[[sqlite3.Connection, str], set[str]],
+    column_exists: ColumnExistsFn,
+    columns: tuple[tuple[str, str, str], ...],
 ) -> None:
-    _column_exists = get_column_exists
-    if not _column_exists(conn, "member_profiles", "ingame_name"):
-        conn.execute("ALTER TABLE member_profiles ADD COLUMN ingame_name TEXT NOT NULL DEFAULT ''")
-    conn.execute("CREATE INDEX IF NOT EXISTS idx_member_profiles_discord_id ON member_profiles(discord_id);")
-    if not _column_exists(conn, "member_activity", "xp"):
-        conn.execute("ALTER TABLE member_activity ADD COLUMN xp INTEGER NOT NULL DEFAULT 0")
-    if not _column_exists(conn, "member_activity", "level"):
-        conn.execute("ALTER TABLE member_activity ADD COLUMN level INTEGER NOT NULL DEFAULT 0")
-    # --- Economy Plus (v10): Multi-currency, Jobs, Stocks, Titles, Red Envelopes ---
-    for col_sql in (
-        ("economy_wallets", "tickets", "INTEGER NOT NULL DEFAULT 0"),
-        ("economy_wallets", "kct", "INTEGER NOT NULL DEFAULT 0"),
-        ("economy_wallets", "orbs", "INTEGER NOT NULL DEFAULT 0"),
-        ("economy_wallets", "rubies", "INTEGER NOT NULL DEFAULT 0"),
-        ("economy_wallets", "title", "TEXT NOT NULL DEFAULT ''"),
-        ("economy_wallets", "province", "TEXT NOT NULL DEFAULT ''"),
-    ):
-        tbl, col, typedef = col_sql
-        if not _column_exists(conn, tbl, col):
+    for tbl, col, typedef in columns:
+        if not column_exists(conn, tbl, col):
             conn.execute(f"ALTER TABLE {tbl} ADD COLUMN {col} {typedef}")
+
+
+# --- Migration đánh số phiên bản (idempotent, chạy theo thứ tự) ---
+def _migration_v10_member_profile(conn: sqlite3.Connection, column_exists: ColumnExistsFn) -> None:
+    _add_missing_columns(conn, column_exists, (("member_profiles", "ingame_name", "TEXT NOT NULL DEFAULT ''"),))
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_member_profiles_discord_id ON member_profiles(discord_id);")
+
+
+def _migration_v10_member_activity(conn: sqlite3.Connection, column_exists: ColumnExistsFn) -> None:
+    _add_missing_columns(
+        conn,
+        column_exists,
+        (
+            ("member_activity", "xp", "INTEGER NOT NULL DEFAULT 0"),
+            ("member_activity", "level", "INTEGER NOT NULL DEFAULT 0"),
+        ),
+    )
+
+
+def _migration_v11_economy_wallets(conn: sqlite3.Connection, column_exists: ColumnExistsFn) -> None:
+    _add_missing_columns(
+        conn,
+        column_exists,
+        (
+            ("economy_wallets", "tickets", "INTEGER NOT NULL DEFAULT 0"),
+            ("economy_wallets", "kct", "INTEGER NOT NULL DEFAULT 0"),
+            ("economy_wallets", "orbs", "INTEGER NOT NULL DEFAULT 0"),
+            ("economy_wallets", "rubies", "INTEGER NOT NULL DEFAULT 0"),
+            ("economy_wallets", "title", "TEXT NOT NULL DEFAULT ''"),
+            ("economy_wallets", "province", "TEXT NOT NULL DEFAULT ''"),
+        ),
+    )
+
+
+def _migration_v12_jobs_and_stock(conn: sqlite3.Connection, column_exists: ColumnExistsFn) -> None:
+    _add_missing_columns(
+        conn,
+        column_exists,
+        (
+            ("user_jobs", "contract_days", "INTEGER NOT NULL DEFAULT 10"),
+            ("user_jobs", "penalty_orbs", "INTEGER NOT NULL DEFAULT 300"),
+            ("user_jobs", "joined_ts", "REAL NOT NULL DEFAULT 0.0"),
+            ("user_jobs", "left_ts", "REAL NOT NULL DEFAULT 0.0"),
+            ("user_jobs", "last_company", "TEXT NOT NULL DEFAULT ''"),
+            ("user_jobs", "weekly_orbs", "INTEGER NOT NULL DEFAULT 0"),
+            ("user_jobs", "status", "TEXT NOT NULL DEFAULT 'probation'"),
+            ("user_jobs", "total_orbs", "REAL NOT NULL DEFAULT 0.0"),
+            ("user_jobs", "probation_orbs", "REAL NOT NULL DEFAULT 0.0"),
+            ("user_jobs", "total_salary_orbs", "REAL NOT NULL DEFAULT 0.0"),
+            ("user_jobs", "unpaid_salary_orbs", "REAL NOT NULL DEFAULT 0.0"),
+            ("user_jobs", "week_key", "TEXT NOT NULL DEFAULT ''"),
+            ("stock_market", "total_shares", "INTEGER NOT NULL DEFAULT 4000"),
+            ("stock_market", "sold_shares", "INTEGER NOT NULL DEFAULT 0"),
+            ("stock_market", "bankrupt", "INTEGER NOT NULL DEFAULT 0"),
+            ("stock_market", "short_desc", "TEXT NOT NULL DEFAULT ''"),
+            ("stock_market", "emoji", "TEXT NOT NULL DEFAULT '📈'"),
+        ),
+    )
+
+
+def _migration_v13_knowledge_fts(conn: sqlite3.Connection, column_exists: ColumnExistsFn) -> None:
+    run_fts5_v13_migration(conn)
+
+
+def _migration_v14_ai_quota(conn: sqlite3.Connection, column_exists: ColumnExistsFn) -> None:
+    run_ai_quota_v14_migration(conn)
+
+
+CORE_MIGRATIONS: tuple[tuple[str, Callable[[sqlite3.Connection, ColumnExistsFn], None]], ...] = (
+    ("v10.member_profile", _migration_v10_member_profile),
+    ("v10.member_activity", _migration_v10_member_activity),
+    ("v11.economy_wallets", _migration_v11_economy_wallets),
+)
+
+MARKET_MIGRATIONS: tuple[tuple[str, Callable[[sqlite3.Connection, ColumnExistsFn], None]], ...] = (
+    ("v12.jobs_and_stock", _migration_v12_jobs_and_stock),
+    ("v13.knowledge_fts", _migration_v13_knowledge_fts),
+    ("v14.ai_quota", _migration_v14_ai_quota),
+)
+
+
+def run_core_column_migrations(conn: sqlite3.Connection, get_column_exists: ColumnExistsFn) -> None:
+    for name, migrate in CORE_MIGRATIONS:
+        try:
+            migrate(conn, get_column_exists)
+        except sqlite3.Error as exc:
+            raise RuntimeError(f"Migration lõi {name} thất bại: {exc}") from exc
 
 
 def run_market_and_version_migrations(
     conn: sqlite3.Connection,
     schema_version: int,
-    get_column_exists: Callable[[sqlite3.Connection, str], set[str]],
+    get_column_exists: ColumnExistsFn,
+    *,
+    bump_version: bool = True,
 ) -> None:
-    _SCHEMA_VERSION = schema_version
-    _column_exists = get_column_exists
-    for col_sql in (
-        ("user_jobs", "contract_days", "INTEGER NOT NULL DEFAULT 10"),
-        ("user_jobs", "penalty_orbs", "INTEGER NOT NULL DEFAULT 300"),
-        ("user_jobs", "joined_ts", "REAL NOT NULL DEFAULT 0.0"),
-        ("user_jobs", "left_ts", "REAL NOT NULL DEFAULT 0.0"),
-        ("user_jobs", "last_company", "TEXT NOT NULL DEFAULT ''"),
-        ("user_jobs", "weekly_orbs", "INTEGER NOT NULL DEFAULT 0"),
-        ("user_jobs", "status", "TEXT NOT NULL DEFAULT 'probation'"),
-        ("user_jobs", "total_orbs", "REAL NOT NULL DEFAULT 0.0"),
-        ("user_jobs", "probation_orbs", "REAL NOT NULL DEFAULT 0.0"),
-        ("user_jobs", "total_salary_orbs", "REAL NOT NULL DEFAULT 0.0"),
-        ("user_jobs", "unpaid_salary_orbs", "REAL NOT NULL DEFAULT 0.0"),
-        ("user_jobs", "week_key", "TEXT NOT NULL DEFAULT ''"),
-        ("stock_market", "total_shares", "INTEGER NOT NULL DEFAULT 4000"),
-        ("stock_market", "sold_shares", "INTEGER NOT NULL DEFAULT 0"),
-        ("stock_market", "bankrupt", "INTEGER NOT NULL DEFAULT 0"),
-        ("stock_market", "short_desc", "TEXT NOT NULL DEFAULT ''"),
-        ("stock_market", "emoji", "TEXT NOT NULL DEFAULT '📈'"),
-    ):
-        tbl, col, typedef = col_sql
-        if not _column_exists(conn, tbl, col):
-            conn.execute(f"ALTER TABLE {tbl} ADD COLUMN {col} {typedef}")
-    run_fts5_v13_migration(conn)
-    run_ai_quota_v14_migration(conn)
-    conn.execute(f"PRAGMA user_version = {_SCHEMA_VERSION};")
+    """Chạy migration đánh số v12–v14. ``bump_version=False`` để caller tự bump sau data migration."""
+    for name, migrate in MARKET_MIGRATIONS:
+        try:
+            migrate(conn, get_column_exists)
+        except sqlite3.Error as exc:
+            raise RuntimeError(f"Migration {name} thất bại: {exc}") from exc
+    if bump_version:
+        conn.execute(f"PRAGMA user_version = {schema_version};")
     conn.commit()
 
 
@@ -424,3 +484,52 @@ def run_ai_quota_v14_migration(conn: sqlite3.Connection) -> None:
         );
         """
     )
+
+
+# ==============================================================================
+# Data migrations có đánh số phiên bản (bảng schema_migrations)
+# ------------------------------------------------------------------------------
+# Tách khỏi ``PRAGMA user_version`` (giữ v14 để tương thích bản cũ): mỗi lần chỉ
+# chạy đúng một lần, nhờ vậy có thể thêm bước sửa DỮ LIỆU mà không lặp lại.
+# ==============================================================================
+def _migrate_currency_keys_v1(conn: sqlite3.Connection) -> int:
+    """Chuyển giá trị tiền tệ cũ (xu/ticket/orbs/ruby/kct) sang key Nghịch Thủy Hàn.
+
+    Thứ tự quan trọng: ``xu`` (cột balance) phải đổi trước ``ticket`` -> ``xu``
+    để không ghi đè chéo.
+    """
+    updated = 0
+    for old_key, new_key in LEGACY_DB_KEY_MAP.items():
+        cur = conn.execute("UPDATE pending_bets SET currency = ? WHERE currency = ?", (new_key, old_key))
+        updated += int(cur.rowcount or 0)
+    return updated
+
+
+DATA_MIGRATIONS: list[tuple[int, str, Callable[[sqlite3.Connection], int]]] = [
+    (1, "currency_keys_v17_v61", _migrate_currency_keys_v1),
+]
+
+
+def ensure_migration_table(conn: sqlite3.Connection) -> None:
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS schema_migrations ("
+        "version INTEGER PRIMARY KEY, name TEXT NOT NULL, applied_at TEXT NOT NULL)"
+    )
+
+
+def run_data_migrations(conn: sqlite3.Connection) -> list[int]:
+    """Áp các data migration còn thiếu; trả danh sách version vừa chạy."""
+    ensure_migration_table(conn)
+    applied = {int(r[0]) for r in conn.execute("SELECT version FROM schema_migrations").fetchall()}
+    done: list[int] = []
+    for version, name, fn in DATA_MIGRATIONS:
+        if version in applied:
+            continue
+        fn(conn)
+        stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+        conn.execute(
+            "INSERT OR REPLACE INTO schema_migrations (version, name, applied_at) VALUES (?, ?, ?)",
+            (version, name, stamp),
+        )
+        done.append(version)
+    return done

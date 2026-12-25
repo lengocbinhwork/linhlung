@@ -39,7 +39,7 @@ def get_process_rss_mb() -> float:
                     if len(parts) >= 2:
                         return round(int(parts[1]) / 1024.0, 2)
     except (OSError, ValueError):
-        pass
+        _log.debug("Không đọc được VmRSS từ /proc/self/status", exc_info=True)
     try:
         import resource
         rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss

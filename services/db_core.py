@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from shared.config import BACKUP_DIR, DB_PATH
+from shared.currency import CURRENCY_COLUMNS, CURRENCY_LABELS, normalize_key
 
 _DB_LOCK = threading.RLock()
 _SCHEMA_VERSION = 14
@@ -69,7 +70,7 @@ def _discard_conn(conn: sqlite3.Connection) -> None:
     try:
         conn.close()
     except sqlite3.Error:
-        pass
+        _log.debug("Bỏ qua connection hỏng khi trả pool (close lỗi)", exc_info=True)
     with _POOL_LOCK:
         _ALL_POOLED_CONNS[:] = [(c, path) for (c, path) in _ALL_POOLED_CONNS if c is not conn]
 
@@ -120,7 +121,7 @@ def close_all_connections() -> int:
             conn.close()
             closed += 1
         except sqlite3.Error:
-            pass
+            _log.debug("Đóng connection trong pool thất bại (bỏ qua)", exc_info=True)
     conns, depths = _get_thread_pool()
     conns.clear()
     depths.clear()
@@ -157,7 +158,7 @@ def _connect():
             try:
                 conn.rollback()
             except sqlite3.Error:
-                pass
+                _log.debug("Rollback thất bại (connection có thể đã đóng)", exc_info=True)
         raise
     finally:
         new_depth = depths.get(abs_path, 1) - 1
@@ -185,35 +186,70 @@ def _column_exists(conn: sqlite3.Connection, table_name: str, column_name: str) 
     return any(str(r["name"]).lower() == column_name.lower() for r in rows)
 
 
+def verify_db_integrity(path: str) -> bool:
+    """Chạy PRAGMA integrity_check trên bản backup; False nếu mở/đọc lỗi hoặc có trang hỏng."""
+    try:
+        uri = f"file:{os.path.abspath(path)}?mode=ro"
+        with contextlib.closing(sqlite3.connect(uri, uri=True, timeout=5)) as conn:
+            row = conn.execute("PRAGMA integrity_check;").fetchone()
+            return bool(row and str(row[0]).lower() == "ok")
+    except sqlite3.Error:
+        _log.error("[MIGRATE] Không kiểm tra được toàn vẹn bản backup: %s", path, exc_info=True)
+        return False
+
+
 def init_db(on_after_init=None) -> None:
     from services.db_schema import (
         create_core_tables,
         create_game_economy_tables,
         create_market_job_tables,
         run_core_column_migrations,
+        run_data_migrations,
         run_market_and_version_migrations,
     )
     os.makedirs(os.path.dirname(os.path.abspath(DB_PATH)), exist_ok=True)
     with _DB_LOCK:
-        # Tự động tạo bản sao lưu trước khi nâng cấp schema từ phiên bản cũ lên v13
+        # Snapshot trước mọi thay đổi schema: DB legacy (user_version=0 nhưng có bảng),
+        # DB cũ hơn, và cả DB mới hơn (hạ cấp = rủi ro cao, luôn sao lưu trước).
         if os.path.isfile(DB_PATH) and os.path.getsize(DB_PATH) > 0:
             try:
                 with _connect() as pre_conn:
                     cur_ver = int(pre_conn.execute("PRAGMA user_version;").fetchone()[0])
+                    has_tables = bool(
+                        pre_conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' LIMIT 1;").fetchone()
+                    )
             except sqlite3.Error:
-                cur_ver = 0
-            if 0 < cur_ver < _SCHEMA_VERSION:
-                bdir = BACKUP_DIR
+                cur_ver, has_tables = 0, True
+            if has_tables and cur_ver != _SCHEMA_VERSION:
                 stamp = datetime.now(_VN_TZ).strftime("%Y%m%d_%H%M%S")
-                pre_backup = os.path.join(bdir, f"pre_v{_SCHEMA_VERSION}_{stamp}.db")
-                if create_db_backup(pre_backup):
-                    _log.info("[MIGRATE] Đã sao lưu DB trước khi nâng cấp v%d -> v%d: %s", cur_ver, _SCHEMA_VERSION, pre_backup)
+                pre_backup = os.path.join(BACKUP_DIR, f"pre_v{_SCHEMA_VERSION}_{stamp}.db")
+                if not create_db_backup(pre_backup):
+                    raise RuntimeError(f"[MIGRATE] Không tạo được snapshot DB trước khi nâng cấp: {pre_backup}")
+                if not verify_db_integrity(pre_backup):
+                    try:
+                        os.remove(pre_backup)
+                    except OSError:
+                        _log.debug("Không xóa được snapshot hỏng: %s", pre_backup, exc_info=True)
+                    raise RuntimeError(f"[MIGRATE] Snapshot DB hỏng, dừng nâng cấp để bảo toàn dữ liệu: {pre_backup}")
+                _log.info(
+                    "[MIGRATE] Snapshot hợp lệ trước khi nâng cấp v%s -> v%d: %s",
+                    cur_ver if cur_ver else "legacy",
+                    _SCHEMA_VERSION,
+                    pre_backup,
+                )
         with _connect() as conn:
             create_core_tables(conn)
             create_game_economy_tables(conn)
             run_core_column_migrations(conn, _column_exists)
             create_market_job_tables(conn)
-            run_market_and_version_migrations(conn, _SCHEMA_VERSION, _column_exists)
+            # Chưa bump user_version ở đây: chỉ nâng sau khi toàn bộ data migration chạy xong.
+            run_market_and_version_migrations(conn, _SCHEMA_VERSION, _column_exists, bump_version=False)
+            applied = run_data_migrations(conn)
+            if applied:
+                _log.info("[MIGRATE] Đã áp data migration: %s", applied)
+            conn.execute(f"PRAGMA user_version = {_SCHEMA_VERSION};")
+            conn.commit()
+            _log.info("[MIGRATE] Đã xác nhận schema v%d sau khi migration thành công", _SCHEMA_VERSION)
     if callable(on_after_init):
         on_after_init()
 
@@ -320,7 +356,7 @@ def create_db_backup(
                 try:
                     os.remove(tmp_path)
                 except OSError:
-                    pass
+                    _log.debug("Không xoá được file backup tạm %s", tmp_path, exc_info=True)
             _log.warning("[SQLITE-BACKUP] Lỗi backup DB: %s", e)
             return False
 
@@ -401,7 +437,7 @@ def record_pending_bet(
     discord_id: str,
     amount: int,
     display_name: str = "",
-    currency: str = "xu",
+    currency: str = "nganphieu",
 ) -> None:
     """Lưu cược dở dang vào SQLite để tự hoàn tiền nếu bot crash/restart."""
     amt = int(amount)
@@ -427,9 +463,16 @@ def clear_pending_round(round_id: str) -> int:
 
 
 def refund_stale_pending_bets(max_age_sec: float = 120.0) -> list[dict[str, Any]]:
-    """Tự động hoàn xu nguyên tử cho các cược dở dang quá hạn (sau restart/crash)."""
+    """Hoàn cược dở dang quá hạn cho **cả 5 loại tiền** (sau restart/crash).
+
+    Ánh xạ key tiền tệ -> cột SQLite lấy từ ``shared.currency`` nên không còn cảnh
+    báo ``[PENDING-REFUND]`` treo vĩnh viễn như bản chỉ hoàn 2 loại tiền trước đây.
+    Chấp nhận cả key mới (``nganphieu``...) lẫn key cũ (``ticket``, ``orbs``...);
+    giá trị cũ đã được migration dữ liệu chuẩn hóa khi khởi động.
+    """
     cutoff = time.time() - max(0.0, float(max_age_sec))
     refunded: list[dict[str, Any]] = []
+    skipped: list[tuple[Any, ...]] = []
     now_iso = datetime.now(_VN_TZ).strftime("%Y-%m-%d %H:%M:%S")
     with _DB_LOCK:
         with _connect() as conn:
@@ -444,31 +487,42 @@ def refund_stale_pending_bets(max_age_sec: float = 120.0) -> list[dict[str, Any]
                 rid = str(r["round_id"])
                 gtype = str(r["game_type"])
                 dname = str(r["display_name"] or uid)
-                curr = str(r["currency"] or "").strip().lower()
-                if amt > 0 and curr in ("xu", "kct"):
-                    col = "balance" if curr == "xu" else "kct"
-                    curr_label = "Xu" if curr == "xu" else "KCT"
+                curr_raw = str(r["currency"] or "").strip().lower()
+                ckey = normalize_key(curr_raw)
+                if amt <= 0 or not ckey:
+                    skipped.append((r["id"], rid, r["currency"], amt))
+                    continue
+                col = CURRENCY_COLUMNS[ckey]
+                curr_label = CURRENCY_LABELS[ckey]
+                conn.execute(
+                    "INSERT OR IGNORE INTO economy_wallets (discord_id, display_name, balance, kct, last_daily_date, streak, updated_at) "
+                    "VALUES (?, ?, 0, 0, '', 0, ?)",
+                    (uid, dname, now_iso),
+                )
+                conn.execute(
+                    f"UPDATE economy_wallets SET {col} = {col} + ?, updated_at = ? WHERE discord_id = ?",
+                    (amt, now_iso, uid),
+                )
+                bal_row = conn.execute(f"SELECT {col} FROM economy_wallets WHERE discord_id = ?", (uid,)).fetchone()
+                bal_after = int(bal_row[col]) if bal_row else amt
+                if ckey == "xu":
+                    # Xu (cột tickets) được đồng bộ sang game_stats như add_currency.
                     conn.execute(
-                        "INSERT OR IGNORE INTO economy_wallets (discord_id, display_name, balance, kct, last_daily_date, streak, updated_at) "
-                        "VALUES (?, ?, 0, 0, '', 0, ?)",
-                        (uid, dname, now_iso),
+                        "INSERT INTO game_stats (discord_id, display_name, tickets, updated_at) VALUES (?, ?, ?, ?) "
+                        "ON CONFLICT(discord_id) DO UPDATE SET tickets = tickets + ?",
+                        (uid, dname[:80], amt, now_iso, amt),
                     )
-                    conn.execute(
-                        f"UPDATE economy_wallets SET {col} = {col} + ?, updated_at = ? WHERE discord_id = ?",
-                        (amt, now_iso, uid),
-                    )
-                    bal_row = conn.execute(f"SELECT {col} FROM economy_wallets WHERE discord_id = ?", (uid,)).fetchone()
-                    bal_after = int(bal_row[col]) if bal_row else amt
-                    conn.execute(
-                        "INSERT INTO game_transactions (discord_id, tx_type, amount, balance_after, note, created_at) "
-                        "VALUES (?, 'refund', ?, ?, ?, ?)",
-                        (uid, amt, bal_after, f"Hoàn cược tự động ({curr_label}) phiên gián đoạn {gtype} ({rid})", now_iso),
-                    )
-                    refunded.append({"round_id": rid, "game_type": gtype, "discord_id": uid, "amount": amt, "currency": curr})
-                    conn.execute("DELETE FROM pending_bets WHERE id = ?", (int(r["id"]),))
-                else:
-                    _log.warning(
-                        "[PENDING-REFUND] Bỏ qua xóa pending_bet id=%s round=%s currency=%r amount=%s (chưa hỗ trợ hoàn tự động)",
-                        r["id"], rid, r["currency"], amt,
-                    )
+                conn.execute(
+                    "INSERT INTO game_transactions (discord_id, tx_type, amount, balance_after, note, created_at) "
+                    "VALUES (?, 'refund', ?, ?, ?, ?)",
+                    (uid, amt, bal_after, f"Hoàn cược tự động ({curr_label}) phiên gián đoạn {gtype} ({rid})", now_iso),
+                )
+                refunded.append({"round_id": rid, "game_type": gtype, "discord_id": uid, "amount": amt, "currency": ckey})
+                conn.execute("DELETE FROM pending_bets WHERE id = ?", (int(r["id"]),))
+    for bet_id, rid, raw_curr, amt in skipped:
+        _log.warning(
+            "[PENDING-REFUND] Bỏ qua xóa pending_bet id=%s round=%s currency=%r amount=%s (loại tiền không hợp lệ)",
+            bet_id, rid, raw_curr, amt,
+        )
+    return refunded
     return refunded

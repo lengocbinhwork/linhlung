@@ -2,11 +2,11 @@
 job_ui.py — Trung Tâm Giới Thiệu Việc Làm tương tác 5 bước (đúng theo UI MingSengBot):
   Bước 1: Embed tổng quan 7 tập đoàn + Select Menu chọn công ty (`sjob`, `sjoblist`).
   Bước 2: Chi tiết công ty (ghi chú Giám Đốc, nhân viên, độ khắt khe, lương, điều kiện, nút Xin Việc / Quay Lại).
-  Bước 3: Kiểm tra 5 điều kiện thật từ SQLite (cổ phần đối thủ, lịch sử 3 tháng, nghỉ 3 ngày, phí 15 Orbs, chỗ trống).
-  Bước 4: Chọn thời hạn hợp đồng (10 ngày phạt 300 Orbs | 30 ngày phạt 150 Orbs).
-  Bước 5: Xác nhận & Nộp Đơn (trừ 15 Orbs nguyên tử, lưu hợp đồng vào user_jobs).
+  Bước 3: Kiểm tra 5 điều kiện thật từ SQLite (cổ phần đối thủ, lịch sử 3 tháng, nghỉ 3 ngày, phí 15 Văn ngọc khóa, chỗ trống).
+  Bước 4: Chọn thời hạn hợp đồng (10 ngày phạt 300 Văn ngọc khóa | 30 ngày phạt 150 Văn ngọc khóa).
+  Bước 5: Xác nhận & Nộp Đơn (trừ 15 Văn ngọc khóa nguyên tử, lưu hợp đồng vào user_jobs).
 
-Kèm lệnh `snghiviec` (tự động tính & trừ phạt Orbs nếu rời sớm trong thời hạn cam kết).
+Kèm lệnh `snghiviec` (tự động tính & trừ phạt Văn ngọc khóa nếu rời sớm trong thời hạn cam kết).
 """
 from __future__ import annotations
 
@@ -35,13 +35,27 @@ def _to_dec(val: Any) -> Decimal:
 def _q2(val: Decimal) -> Decimal:
     return val.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
+
+def _db_num(val: Decimal) -> float:
+    """Chỉ dùng ở ranh giới SQLite (cột REAL) — không dùng cho phép tính tiền."""
+    return float(val)
+
+
+def _rand_dec(low: Any, high: Any) -> Decimal:
+    """Sinh giá trị thập phân ngẫu nhiên (2 chữ số) hoàn toàn bằng Decimal."""
+    lo = int((_to_dec(low) * 100).to_integral_value(rounding=ROUND_HALF_UP))
+    hi = int((_to_dec(high) * 100).to_integral_value(rounding=ROUND_HALF_UP))
+    if hi < lo:
+        lo, hi = hi, lo
+    return _q2(Decimal(random.randint(lo, hi)) / Decimal("100"))
+
 import economy.economy_plus as ep
 from services.db_core import _DB_LOCK, _connect
 
 APPLICATION_FEE_ORBS = 15
 CONTRACT_OPTIONS: list[tuple[int, int]] = [
-    (10, 300),  # 10 ngày, rời sớm phạt 300 Orbs
-    (30, 150),  # 30 ngày, rời sớm phạt 150 Orbs
+    (10, 300),  # 10 ngày, rời sớm phạt 300 Văn ngọc khóa
+    (30, 150),  # 30 ngày, rời sớm phạt 150 Văn ngọc khóa
 ]
 
 CORPORATIONS: dict[str, dict[str, Any]] = {
@@ -268,7 +282,7 @@ def check_application_eligibility(uid: str, code: str) -> tuple[bool, list[tuple
     )
     checks.append((not left_same_recently, "Chưa từng nghỉ việc tại công ty này trong 3 ngày gần đây"))
     fee = int(info.get("fee_orbs", APPLICATION_FEE_ORBS))
-    checks.append((orbs >= fee, f"Đủ **{fee} {ep.ORBS_ICON} Orbs** để nộp đơn xin việc *(hiện có {orbs:,})*"))
+    checks.append((orbs >= fee, f"Đủ **{fee} {ep.ORBS_ICON} Văn ngọc khóa** để nộp đơn xin việc *(hiện có {orbs:,})*"))
     checks.append((staff < info["max_staff"], f"Công ty còn chỗ trống (`{staff:,}/{info['max_staff']:,}`)"))
 
     all_ok = all(flag for flag, _ in checks)
@@ -284,9 +298,9 @@ def submit_job_application(uid: str, uname: str, code: str, contract_days: int, 
         failed = [txt for ok, txt in checks if not ok]
         return False, "❌ Bạn chưa đủ điều kiện xin việc:\n• " + "\n• ".join(failed)
     fee = int(CORPORATIONS[c].get("fee_orbs", APPLICATION_FEE_ORBS))
-    ok_fee, rem_orbs = ep.atomic_spend_currency(uid, uname, "orbs", fee)
+    ok_fee, rem_orbs = ep.atomic_spend_currency(uid, uname, "vanngockhoa", fee)
     if not ok_fee:
-        return False, f"⚠️ Không đủ **{fee} {ep.ORBS_ICON} Orbs** để nộp đơn (hiện có **{rem_orbs}** Orbs)."
+        return False, f"⚠️ Không đủ **{fee} {ep.ORBS_ICON} Văn ngọc khóa** để nộp đơn (hiện có **{rem_orbs}** Văn ngọc khóa)."
 
     now_t = time.time()
     now_s = ep._now_iso()
@@ -347,13 +361,13 @@ def resign_job(uid: str, uname: str) -> tuple[bool, str]:
             )
             conn.execute(
                 "INSERT INTO job_activity_logs (discord_id, company, action, orbs_delta, salary_delta, note, created_ts) VALUES (?, ?, 'quit', 0, ?, ?, ?)",
-                (uid_s, comp, float(paid_out), f"Nghỉ việc (phạt {penalty_applied} Orbs, tất toán +{paid_out} Orbs)", now_t),
+                (uid_s, comp, paid_out, f"Nghỉ việc (phạt {penalty_applied} Văn ngọc khóa, tất toán +{paid_out} Văn ngọc khóa)", now_t),
             )
     parts = []
     if paid_out > 0:
-        parts.append(f"• Tất toán lương chưa rút: **+{paid_out:,} {ep.ORBS_ICON} Orbs**.")
+        parts.append(f"• Tất toán lương chưa rút: **+{paid_out:,} {ep.ORBS_ICON} Văn ngọc khóa**.")
     if penalty_applied > 0:
-        parts.append(f"• Phạt vi phạm hợp đồng: **-{penalty_applied} {ep.ORBS_ICON} Orbs** (còn **{left_orbs:,} Orbs**).")
+        parts.append(f"• Phạt vi phạm hợp đồng: **-{penalty_applied} {ep.ORBS_ICON} Văn ngọc khóa** (còn **{left_orbs:,} Văn ngọc khóa**).")
         return True, (
             f"🚪 **{uname}** đã rời **{CORPORATIONS[comp]['name']}** trước hạn hợp đồng **{c_days} ngày**.\n"
             + "\n".join(parts)
@@ -373,7 +387,7 @@ def _weekly_pay_inline(info: dict[str, Any]) -> str:
     if info["weekly_ticket"] > 0:
         parts.append(f"+{info['weekly_ticket']:,} {ep.TICKET_ICON}")
     tail = f" ({' '.join(parts)}/tuần)" if parts else ""
-    return f"**{info['orbs_per_hr']} Orbs/giờ**{tail}"
+    return f"**{info['orbs_per_hr']} Văn ngọc khóa/giờ**{tail}"
 
 
 def build_job_hub_embed():
@@ -406,13 +420,13 @@ def build_company_detail_embed(code: str, staff_count: int):
         return None
     info = CORPORATIONS[code]
     strict_txt = "🔴 Khắt khe" if info["strict"] else "🟢 Dễ hơn"
-    benefits = [f"• Trung bình **{info['orbs_per_hr']} {ep.ORBS_ICON} Orbs/giờ** làm việc (theo sản lượng)"]
+    benefits = [f"• Trung bình **{info['orbs_per_hr']} {ep.ORBS_ICON} Văn ngọc khóa/giờ** làm việc (theo sản lượng)"]
     if info["weekly_kct"]:
-        benefits.append(f"• **{info['weekly_kct']:,} {ep.KCT_ICON} KCT** cố định/tuần")
+        benefits.append(f"• **{info['weekly_kct']:,} {ep.KCT_ICON} Văn ngọc nạp** cố định/tuần")
     if info["weekly_ticket"]:
         benefits.append(f"• **{info['weekly_ticket']:,} {ep.TICKET_ICON} Ticket** cố định/tuần")
     if info["weekly_xu"]:
-        benefits.append(f"• **{info['weekly_xu']:,} {ep.COIN_ICON} Xu** cố định/tuần")
+        benefits.append(f"• **{info['weekly_xu']:,} {ep.COIN_ICON} Ngân phiếu** cố định/tuần")
     benefits.append("• Có lương thưởng vào các dịp đặc biệt")
 
     desc = (
@@ -422,9 +436,9 @@ def build_company_detail_embed(code: str, staff_count: int):
         f"⏱️ **Lệnh Làm Việc:** `{info['work_cmd']}` (CD {info['work_cd']})\n\n"
         f"💰 **Quyền Lợi & Lương**\n" + "\n".join(benefits) + "\n\n"
         f"📋 **Điều Kiện Chung**\n"
-        f"• Yêu cầu sản lượng tối thiểu: **{info['min_weekly_orbs']:,} Orbs/tuần**\n"
-        f"• Nộp **{info['fee_orbs']} Orbs** phí nộp đơn xin việc\n"
-        f"• Thử việc **{info['probation_hours']}h không lương**, cần đạt **{info['probation_orbs']} Orbs** trong thời gian đó\n\n"
+        f"• Yêu cầu sản lượng tối thiểu: **{info['min_weekly_orbs']:,} Văn ngọc khóa/tuần**\n"
+        f"• Nộp **{info['fee_orbs']} Văn ngọc khóa** phí nộp đơn xin việc\n"
+        f"• Thử việc **{info['probation_hours']}h không lương**, cần đạt **{info['probation_orbs']} Văn ngọc khóa** trong thời gian đó\n\n"
         f"🛠️ **Công Việc**\n{info['job_desc']}\n\n"
         "Bấm **\"Xin Việc\"** bên dưới để nộp đơn ứng tuyển"
     )
@@ -451,12 +465,12 @@ def build_contract_embed(code: str):
     if discord is None:
         return None
     info = CORPORATIONS[code]
-    opts = "\n".join(f"📅 **{d} ngày**\nRời sớm trong {d} ngày đầu: phạt **{p} Orbs**" for d, p in info.get("contracts", CONTRACT_OPTIONS))
+    opts = "\n".join(f"📅 **{d} ngày**\nRời sớm trong {d} ngày đầu: phạt **{p} Văn ngọc khóa**" for d, p in info.get("contracts", CONTRACT_OPTIONS))
     return discord.Embed(
         title=f"📄 Chọn Thời Hạn/Mốc Hợp Đồng - {info['name']}",
         description=(
             "Hãy chọn mốc hợp đồng cam kết làm việc. Nếu **tự nghỉ việc hoặc bị đuổi việc** trước khi hoàn thành "
-            "thời hạn/chỉ tiêu, bạn sẽ bị **phạt Orbs**.\n\n" + opts
+            "thời hạn/chỉ tiêu, bạn sẽ bị **phạt Văn ngọc khóa**.\n\n" + opts
         ),
         color=0x5865F2,
     )
@@ -471,8 +485,8 @@ def build_confirm_embed(uname: str, code: str, days: int, penalty: int):
         description=(
             f"👤 Ứng viên: **{uname}**\n"
             f"📅 Thời hạn hợp đồng tối thiểu: **{days} ngày**\n"
-            f"💸 Phí nộp đơn: **{info['fee_orbs']} Orbs**\n\n"
-            f"⚠️ *Lưu ý:* Nếu bạn tự nghỉ việc hoặc bị đuổi việc trong thời hạn cam kết, bạn sẽ bị trừ **{penalty} Orbs** "
+            f"💸 Phí nộp đơn: **{info['fee_orbs']} Văn ngọc khóa**\n\n"
+            f"⚠️ *Lưu ý:* Nếu bạn tự nghỉ việc hoặc bị đuổi việc trong thời hạn cam kết, bạn sẽ bị trừ **{penalty} Văn ngọc khóa** "
             "theo mức phạt tương ứng. Bấm **Nộp Đơn** để hoàn tất."
         ),
         color=0xF59E0B,
@@ -595,16 +609,14 @@ def do_company_job(uid: str, uname: str, requested_cmd: str = "") -> tuple[bool,
             loot_pool = COMPANY_JOB_LOOT[code]
             picked = random.choices(loot_pool, weights=[x["w"] for x in loot_pool], k=1)[0]
             qty = random.randint(int(picked["min_q"]), int(picked["max_q"]))
-            unit_v = _to_dec(random.uniform(float(picked["u_min"]), float(picked["u_max"])))
+            unit_v = _rand_dec(picked["u_min"], picked["u_max"])
             orbs_val_dec = _q2(Decimal(qty) * unit_v)
-            orbs_val = float(orbs_val_dec)
 
             prev_wk = str(row["week_key"] or "")
             prev_weekly_dec = _to_dec(row["weekly_orbs"]) if prev_wk == wk else Decimal("0")
-            new_weekly = float(_q2(prev_weekly_dec + orbs_val_dec))
-            new_total = float(_q2(_to_dec(row["total_orbs"]) + orbs_val_dec))
+            new_weekly_dec = _q2(prev_weekly_dec + orbs_val_dec)
+            new_total_dec = _q2(_to_dec(row["total_orbs"]) + orbs_val_dec)
             new_prob_dec = _q2(_to_dec(row["probation_orbs"]) + orbs_val_dec)
-            new_prob = float(new_prob_dec)
             status = str(row["status"] or "probation")
             sal_pct = int(info.get("salary_pct", 10))
             sal_earned_dec = Decimal("0")
@@ -616,14 +628,13 @@ def do_company_job(uid: str, uname: str, requested_cmd: str = "") -> tuple[bool,
                     promoted = True
                     conn.execute(
                         "INSERT INTO job_activity_logs (discord_id, company, action, orbs_delta, salary_delta, note, created_ts) VALUES (?, ?, 'promote', ?, 0, ?, ?)",
-                        (uid_s, code, orbs_val, "Hoàn thành thử việc → Chính thức!", now_t),
+                        (uid_s, code, _db_num(orbs_val_dec), "Hoàn thành thử việc → Chính thức!", now_t),
                     )
             else:
                 sal_earned_dec = _q2(orbs_val_dec * Decimal(sal_pct) / Decimal("100"))
 
-            sal_earned = float(sal_earned_dec)
-            new_unpaid = float(_q2(_to_dec(row["unpaid_salary_orbs"]) + sal_earned_dec))
-            new_tot_sal = float(_q2(_to_dec(row["total_salary_orbs"]) + sal_earned_dec))
+            new_unpaid_dec = _q2(_to_dec(row["unpaid_salary_orbs"]) + sal_earned_dec)
+            new_tot_sal_dec = _q2(_to_dec(row["total_salary_orbs"]) + sal_earned_dec)
             new_shifts = int(row["shifts"] or 0) + 1
             conn.execute(
                 """
@@ -632,31 +643,32 @@ def do_company_job(uid: str, uname: str, requested_cmd: str = "") -> tuple[bool,
                     total_salary_orbs = ?, unpaid_salary_orbs = ?, shifts = ?, updated_at = ?
                 WHERE discord_id = ?
                 """,
-                (status, new_total, new_prob, new_weekly, wk, new_tot_sal, new_unpaid, new_shifts, ep._now_iso(), uid_s),
+                (status, _db_num(new_total_dec), _db_num(new_prob_dec), _db_num(new_weekly_dec), wk,
+                 _db_num(new_tot_sal_dec), _db_num(new_unpaid_dec), new_shifts, ep._now_iso(), uid_s),
             )
             conn.execute(
                 "INSERT INTO job_activity_logs (discord_id, company, action, orbs_delta, salary_delta, note, created_ts) VALUES (?, ?, 'work', ?, ?, ?, ?)",
-                (uid_s, code, orbs_val, sal_earned, f"{picked['verb']} {qty}x {picked['name']} ({orbs_val:.2f} Orbs)", now_t),
+                (uid_s, code, _db_num(orbs_val_dec), _db_num(sal_earned_dec), f"{picked['verb']} {qty}x {picked['name']} ({orbs_val_dec:.2f} Văn ngọc khóa)", now_t),
             )
 
     who = f"<@{uid_s}>" if uid_s.isdigit() else f"**{uname}**"
     if promoted:
         return True, (
             f"{info['emoji']} {who} vừa {picked['verb']} **{qty}x {picked['emoji']} {picked['name']}**, "
-            f"trị giá **{orbs_val:.2f} {ep.ORBS_ICON}**!\n"
+            f"trị giá **{orbs_val_dec:.2f} {ep.ORBS_ICON}**!\n"
             f"🎉 **HOÀN THÀNH THỬ VIỆC!** Bạn đã chính thức trở thành nhân viên **{info['name']}** (`{code}`) — "
-            f"từ ca sau nhận **{sal_pct}%** lương Orbs!"
+            f"từ ca sau nhận **{sal_pct}%** lương Văn ngọc khóa!"
         )
     if status == "probation":
         return True, (
             f"{info['emoji']} {who} vừa {picked['verb']} **{qty}x {picked['emoji']} {picked['name']}**, "
-            f"trị giá **{orbs_val:.2f} {ep.ORBS_ICON}** sản lượng thử việc! "
-            f"*(Đang thử việc: **{new_prob:.1f}/{info['probation_orbs']} Orbs** — chưa có lương)*"
+            f"trị giá **{orbs_val_dec:.2f} {ep.ORBS_ICON}** sản lượng thử việc! "
+            f"*(Đang thử việc: **{new_prob_dec:.1f}/{info['probation_orbs']} Văn ngọc khóa** — chưa có lương)*"
         )
     return True, (
         f"{info['emoji']} {who} vừa {picked['verb']} **{qty}x {picked['emoji']} {picked['name']}**, "
-        f"trị giá **{orbs_val:.2f} {ep.ORBS_ICON}**! "
-        f"Lương **+{sal_earned:.2f} {ep.ORBS_ICON}** ({sal_pct}%) • Chưa rút: **{new_unpaid:.2f} {ep.ORBS_ICON}**."
+        f"trị giá **{orbs_val_dec:.2f} {ep.ORBS_ICON}**! "
+        f"Lương **+{sal_earned_dec:.2f} {ep.ORBS_ICON}** ({sal_pct}%) • Chưa rút: **{new_unpaid_dec:.2f} {ep.ORBS_ICON}**."
     )
 
 
@@ -673,23 +685,22 @@ def withdraw_job_salary(uid: str, uname: str) -> tuple[bool, str]:
             if unpaid_dec < Decimal("0"):
                 unpaid_dec = Decimal("0")
                 conn.execute("UPDATE user_jobs SET unpaid_salary_orbs = 0.0, updated_at = ? WHERE discord_id = ?", (ep._now_iso(), uid_s))
-            unpaid = float(unpaid_dec)
             payout = int(unpaid_dec.to_integral_value(rounding=ROUND_DOWN))
             if payout <= 0:
-                return False, f"ℹ️ Lương chưa rút hiện tại là **{unpaid:.2f} {ep.ORBS_ICON} Orbs** (cần tối thiểu **1 Orbs** để rút)."
-            rem = float(_q2(unpaid_dec - Decimal(payout)))
+                return False, f"ℹ️ Lương chưa rút hiện tại là **{unpaid_dec:.2f} {ep.ORBS_ICON} Văn ngọc khóa** (cần tối thiểu **1 Văn ngọc khóa** để rút)."
+            rem_dec = _q2(unpaid_dec - Decimal(payout))
             code = str(row["company"])
-            conn.execute("UPDATE user_jobs SET unpaid_salary_orbs = ?, updated_at = ? WHERE discord_id = ?", (rem, ep._now_iso(), uid_s))
+            conn.execute("UPDATE user_jobs SET unpaid_salary_orbs = ?, updated_at = ? WHERE discord_id = ?", (_db_num(rem_dec), ep._now_iso(), uid_s))
             conn.execute("UPDATE economy_wallets SET orbs = orbs + ?, updated_at = ? WHERE discord_id = ?", (payout, ep._now_iso(), uid_s))
             w_row = conn.execute("SELECT orbs FROM economy_wallets WHERE discord_id = ?", (uid_s,)).fetchone()
             new_orbs = int(w_row["orbs"]) if w_row else payout
             conn.execute(
                 "INSERT INTO job_activity_logs (discord_id, company, action, orbs_delta, salary_delta, note, created_ts) VALUES (?, ?, 'withdraw', 0, ?, ?, ?)",
-                (uid_s, code, float(payout), f"Rút lương +{payout:,} Orbs", now_t),
+                (uid_s, code, payout, f"Rút lương +{payout:,} Văn ngọc khóa", now_t),
             )
     return True, (
-        f"💵 **{uname}** đã rút **+{payout:,} {ep.ORBS_ICON} Orbs** lương từ **{CORPORATIONS[code]['name']}**! "
-        f"Ví Orbs hiện tại: **{new_orbs:,} Orbs** *(dư lẻ giữ lại: {rem:.2f} Orbs)*."
+        f"💵 **{uname}** đã rút **+{payout:,} {ep.ORBS_ICON} Văn ngọc khóa** lương từ **{CORPORATIONS[code]['name']}**! "
+        f"Ví Văn ngọc khóa hiện tại: **{new_orbs:,} Văn ngọc khóa** *(dư lẻ giữ lại: {rem_dec:.2f} Văn ngọc khóa)*."
     )
 
 
@@ -705,10 +716,10 @@ def build_employee_home_embed(uid: str, uname: str):
             code = str(row["company"])
             info = CORPORATIONS[code]
             staff = int(conn.execute("SELECT COUNT(*) AS c FROM user_jobs WHERE company = ?", (code,)).fetchone()["c"])
-            tot_sal = float(row["total_salary_orbs"] or 0.0)
-            rank_above = int(conn.execute("SELECT COUNT(*) AS c FROM user_jobs WHERE company = ? AND total_salary_orbs > ?", (code, tot_sal)).fetchone()["c"])
+            tot_sal_dec = _to_dec(row["total_salary_orbs"])
+            rank_above = int(conn.execute("SELECT COUNT(*) AS c FROM user_jobs WHERE company = ? AND total_salary_orbs > ?", (code, _db_num(tot_sal_dec))).fetchone()["c"])
             top_rank = rank_above + 1
-            sal_7d = float(conn.execute(
+            sal_7d_dec = _to_dec(conn.execute(
                 "SELECT COALESCE(SUM(salary_delta), 0) AS s FROM job_activity_logs WHERE discord_id = ? AND company = ? AND action = 'work' AND created_ts >= ?",
                 (uid_s, code, now_t - 7 * 86400),
             ).fetchone()["s"])
@@ -724,15 +735,18 @@ def build_employee_home_embed(uid: str, uname: str):
     days_elapsed = max(0, int((now_t - joined_ts) // 86400))
     days_left = max(0, c_days - days_elapsed)
     prob_deadline_days = max(0, int(((joined_ts + info["probation_hours"] * 3600) - now_t + 86399) // 86400))
-    weekly_out = float(row["weekly_orbs"] or 0.0) if str(row["week_key"] or "") == wk else 0.0
+    weekly_out_dec = _to_dec(row["weekly_orbs"]) if str(row["week_key"] or "") == wk else Decimal("0")
+    unpaid_dec = _to_dec(row["unpaid_salary_orbs"])
+    total_orbs_dec = _to_dec(row["total_orbs"])
+    probation_dec = _to_dec(row["probation_orbs"])
     act_labels = {"join": "Vào làm", "work": "Làm việc", "promote": "Chính thức", "withdraw": "Rút lương", "quit": "Nghỉ việc"}
     log_lines = [f"• `{_fmt_rel_time(r['created_ts'])}` — **{act_labels.get(r['action'], r['action'])}**: {r['note']}" for r in logs]
 
     if discord is None or not hasattr(getattr(discord, "Embed", None), "add_field"):
         return (
             f"🏛️ Trang Chủ Nhân Viên - {info['name']} ({code})\n"
-            f"Trạng thái: {status_txt} | % Lương: {info['salary_pct']}% | Chưa rút: {float(row['unpaid_salary_orbs'] or 0):.2f} Orbs\n"
-            f"Sản lượng tuần: {weekly_out:.1f}/{info['min_weekly_orbs']} Orbs | Lệnh: `{info['job_cmd']}`"
+            f"Trạng thái: {status_txt} | % Lương: {info['salary_pct']}% | Chưa rút: {unpaid_dec:.2f} Văn ngọc khóa\n"
+            f"Sản lượng tuần: {weekly_out_dec:.1f}/{info['min_weekly_orbs']} Văn ngọc khóa | Lệnh: `{info['job_cmd']}`"
         ), True
 
     emb = discord.Embed(title=f"🏛️ Trang Chủ Nhân Viên - {info['name']}", color=0x0EA5E9 if not is_prob else 0xF59E0B)
@@ -740,16 +754,16 @@ def build_employee_home_embed(uid: str, uname: str):
     emb.add_field(name="📌 Trạng Thái", value=status_txt, inline=False)
     emb.add_field(name="📅 Ngày Bắt Đầu", value=_fmt_vn_date_from_ts(joined_ts), inline=False)
     emb.add_field(name="👥 Nhân Viên", value=f"`{staff:,}/{info['max_staff']:,}`", inline=False)
-    emb.add_field(name="📈 Tổng Sản Lượng Đóng Góp", value=f"`{float(row['total_orbs'] or 0.0):,.1f}` {ep.ORBS_ICON}", inline=False)
-    emb.add_field(name="🏆 Tổng Lương Tích Lũy", value=f"`{tot_sal:,.1f}` {ep.ORBS_ICON} *(Top {top_rank} công ty)*", inline=False)
-    emb.add_field(name="💰 Lương Chưa Rút", value=f"`{float(row['unpaid_salary_orbs'] or 0.0):,.1f}` {ep.ORBS_ICON}", inline=False)
-    emb.add_field(name="📊 Sản Lượng Tuần Này", value=f"`{weekly_out:,.1f}` / `{info['min_weekly_orbs']:,}` {ep.ORBS_ICON}", inline=False)
-    emb.add_field(name="🧾 Lương 7 Ngày Gần Nhất", value=f"`{sal_7d:,.1f}` {ep.ORBS_ICON}", inline=False)
+    emb.add_field(name="📈 Tổng Sản Lượng Đóng Góp", value=f"`{total_orbs_dec:,.1f}` {ep.ORBS_ICON}", inline=False)
+    emb.add_field(name="🏆 Tổng Lương Tích Lũy", value=f"`{tot_sal_dec:,.1f}` {ep.ORBS_ICON} *(Top {top_rank} công ty)*", inline=False)
+    emb.add_field(name="💰 Lương Chưa Rút", value=f"`{unpaid_dec:,.1f}` {ep.ORBS_ICON}", inline=False)
+    emb.add_field(name="📊 Sản Lượng Tuần Này", value=f"`{weekly_out_dec:,.1f}` / `{info['min_weekly_orbs']:,}` {ep.ORBS_ICON}", inline=False)
+    emb.add_field(name="🧾 Lương 7 Ngày Gần Nhất", value=f"`{sal_7d_dec:,.1f}` {ep.ORBS_ICON}", inline=False)
     emb.add_field(name="🏷️ % Lương Hiện Tại", value=f"`{info['salary_pct']}%`", inline=False)
     if is_prob:
         emb.add_field(
             name="⏱️ Thử Việc",
-            value=f"Cần đạt **{info['probation_orbs']:,} Orbs** sản lượng trước **{prob_deadline_days} ngày tới** (hiện có: `{float(row['probation_orbs'] or 0.0):,.1f} Orbs`)",
+            value=f"Cần đạt **{info['probation_orbs']:,} Văn ngọc khóa** sản lượng trước **{prob_deadline_days} ngày tới** (hiện có: `{probation_dec:,.1f} Văn ngọc khóa`)",
             inline=False,
         )
     emb.add_field(name="📖 Hướng Dẫn", value=f"Dùng `{info['job_cmd']}` (Cooldown {info['work_cd']}) để thực hiện công việc.", inline=False)
@@ -804,7 +818,7 @@ async def handle_job_ui_command(message, cmd: str) -> bool:
     uname = getattr(author, "display_name", None) or getattr(author, "name", uid)
     if cmd in ("sjob", "sjoblist", "scongty"):
         if discord is not None and hasattr(discord, "ui"):
-            await message.channel.send(embed=build_job_hub_embed(), view=JobHubView(author.id))
+            await message.channel.send(embed=build_job_hub_embed(), view=JobHubView(author.id))  # type: ignore[misc]
         else:
             await message.channel.send(ep.get_job_list_text())
         return True

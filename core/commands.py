@@ -1,4 +1,5 @@
 from services.db_core import log_admin_audit
+from shared.errors import DB_IO_ERRORS
 import asyncio
 import json
 import os
@@ -163,221 +164,281 @@ def register_slash_commands(tree) -> None:
     from core.commands_slash_service import register_all_slash_commands
     register_all_slash_commands(sys.modules[__name__], tree)
 
+ADMIN_GROUP_CMDS = frozenset({
+    "ssynclog", "ssynccode", "ssyncknowledge", "ssyncevents", "smediastats", "sgossip",
+    "shealth", "susage", "ssetuptable", "sbxhchat", "stopchat", "schannels",
+    "scongxu", "struxu", "sadminxu",
+})
+ADMIN_GROUP_PREFIXES = ("sghim ", "ssetrate ", "sforget ", "scongxu ", "struxu ", "sadminxu ")
+
+
 async def handle_admin_commands(message, content: str, low_cmd: str) -> bool:
 
     low_cmd = content.lower()
-    if (
-        low_cmd in ("ssynclog", "ssynccode", "ssyncknowledge", "ssyncevents", "smediastats", "sgossip", "shealth", "susage", "ssetuptable", "sbxhchat", "stopchat", "schannels")
-        or low_cmd in ("scongxu", "struxu", "sadminxu")
-        or low_cmd.startswith(("sghim ", "ssetrate ", "sforget ", "scongxu ", "struxu ", "sadminxu "))
-    ):
-        if not has_admin_sync_permission(message.author):
-            await message.channel.send("⚠️ Lệnh quản trị chỉ dành cho ban quản trị / lãnh đạo bang.")
+    is_admin_group = low_cmd in ADMIN_GROUP_CMDS or low_cmd.startswith(ADMIN_GROUP_PREFIXES)
+    if not is_admin_group:
+        return False
+    if not has_admin_sync_permission(message.author):
+        await message.channel.send("⚠️ Lệnh quản trị chỉ dành cho ban quản trị / lãnh đạo bang.")
+        return True
+    for handler in (_admin_status_commands, _admin_sync_commands, _admin_content_commands, _admin_coin_commands):
+        if await handler(message, content, low_cmd):
             return True
-        if low_cmd == "shealth":
-            from core.config import ALL_GEMINI_KEYS, DB_PATH
-            from core.ai_engine import get_api_key_health
-            from services.db_core import get_pragma_status
-            db_bytes = os.path.getsize(DB_PATH) if os.path.exists(DB_PATH) else 0
-            k_cnt = await asyncio.to_thread(count_knowledge)
-            prag = await asyncio.to_thread(get_pragma_status)
-            kh = get_api_key_health(len(ALL_GEMINI_KEYS))
-            await message.channel.send(
-                f"🩺 **Sức khỏe hệ thống Linh Lung Bot**\n"
-                f"• API Keys: **{kh['healthy']}/{kh['total']}** khỏe | **{kh['cooling']}** đang cooldown\n"
-                f"• SQLite: **{db_bytes/1024:.1f} KB** | `journal={prag.get('journal_mode', '?')}` | `user_version={prag.get('user_version', '?')}`\n"
-                f"• Tri thức: **{k_cnt}** mục"
-            )
-        elif low_cmd == "susage":
-            from services.db_core import get_api_usage_summary
-            rows = await asyncio.to_thread(get_api_usage_summary, 7)
-            if not rows:
-                await message.channel.send("📊 Chưa có dữ liệu thống kê lượt gọi AI.")
-            else:
-                lines = ["📊 **Thống kê lượt gọi Gemini AI (7 ngày gần nhất):**"]
-                for r in rows:
-                    lines.append(
-                        f"• `{r['date_str']}`: **{r['calls']}** lượt "
-                        f"(OK: **{r['ok_calls']}** | 429: **{r['err_429']}** | 401/403: **{r['err_auth']}**)"
-                    )
-                await message.channel.send("\n".join(lines))
-        elif low_cmd == "ssynclog":
-            await message.channel.send(f"🧾 {await asyncio.to_thread(upload_log_to_drive_sync)}")
-        elif low_cmd == "ssynccode":
-            await asyncio.to_thread(log_admin_audit, message.author.id, getattr(message.author, "display_name", message.author.name), message.channel.id, "SYNCCODE", content[:180])
-            _, msg = await asyncio.to_thread(sync_code_if_changed_sync, True)
-            await message.channel.send(f"💻 {msg}")
-        elif low_cmd == "ssyncknowledge":
-            await asyncio.to_thread(log_admin_audit, message.author.id, getattr(message.author, "display_name", message.author.name), message.channel.id, "SYNCKNOWLEDGE", content[:180])
-            try:
-                msg = await asyncio.wait_for(asyncio.to_thread(sync_knowledge_to_drive_sync), timeout=20)
-                k_cnt = await asyncio.to_thread(count_knowledge)
-                await message.channel.send(f"🧠 {msg} (Hiện có {k_cnt} mục tri thức)")
-            except asyncio.TimeoutError:
-                await message.channel.send("⚠️ Đồng bộ tri thức quá thời gian chờ (20s), vui lòng thử lại.")
-            except Exception as e:
-                await message.channel.send(f"⚠️ Lỗi đồng bộ tri thức: {e}")
-        elif low_cmd == "ssyncevents":
-            await asyncio.to_thread(log_admin_audit, message.author.id, getattr(message.author, "display_name", message.author.name), message.channel.id, "SYNCEVENTS", content[:180])
-            reloaded = await asyncio.to_thread(reload_all_static_configs)
-            msg = await asyncio.to_thread(sync_data_files_to_drive_sync)
-            await message.channel.send(
-                f"📅 Đã nạp lại cấu hình (events={reloaded['events']}, holidays={reloaded['holidays']}, roles={reloaded['roles']}) | {msg}"
-            )
-        elif low_cmd.startswith("sghim "):
-            await asyncio.to_thread(log_admin_audit, message.author.id, getattr(message.author, "display_name", message.author.name), message.channel.id, "GHIM", content[:180])
-            pin_text = content[len("sghim "):].strip()
-            sender_name = getattr(message.author, "display_name", None) or message.author.name
-            ok = await asyncio.to_thread(upsert_knowledge_item, "quy_uoc_bang", "Ghim bang hội", pin_text, sender_name, 1, 10)
-            if ok:
-                await asyncio.to_thread(sync_knowledge_to_drive_sync)
-                await message.channel.send(f"📌 Đã ghim tri thức: `{pin_text[:120]}`")
-            else:
-                await message.channel.send("⚠️ Nội dung ghim quá ngắn hoặc không hợp lệ.")
-        elif low_cmd == "ssetuptable":
-            await asyncio.to_thread(log_admin_audit, message.author.id, getattr(message.author, "display_name", message.author.name), message.channel.id, "SETUPTABLE", content[:180])
-            from core.config import SECT_CHANNEL_ID
-            from community.community_features import send_sect_button_panel
-            target_ch = message.guild.get_channel(SECT_CHANNEL_ID) if (message.guild and SECT_CHANNEL_ID) else message.channel
-            if target_ch is None:
-                await message.channel.send("⚠️ Không tìm thấy kênh Lưu phái đường.")
-            else:
-                await send_sect_button_panel(target_ch)
-                await message.channel.send(f"✅ Đã đăng bảng **8 Lưu Phái** tại <#{target_ch.id}>!")
-        elif low_cmd in ("sbxhchat", "stopchat"):
-            from community.community_features import get_activity_leaderboard
-            rows = await asyncio.to_thread(get_activity_leaderboard, 10)
-            if not rows:
-                await message.channel.send("📊 Chưa có dữ liệu độ sôi nổi Chat chung.")
-            else:
-                lines = ["🏅 **Bảng xếp hạng độ sôi nổi Chat chung (Đài Vinh Danh):**"]
-                for idx, r in enumerate(rows, 1):
-                    lines.append(f"{idx}. **{r['display_name']}** — **{int(r['msg_count'])} tin** (Cấp {int(r['current_tier'])})")
-                await message.channel.send("\n".join(lines))
-        elif low_cmd == "schannels":
-            from core.config import get_channels_config
-            ch_map = get_channels_config().get("channels") or {}
-            lines = ["📡 **Bản đồ cấu hình đa kênh Linh Lung AI Bot v2:**"]
-            for cid, info in ch_map.items():
-                lines.append(f"• **{info.get('name', cid)}** (`{cid}`) — mode: `{info.get('mode')}` ({info.get('category', '')})")
-            await message.channel.send("\n".join(lines)[:1900])
-        elif low_cmd in ("scongxu", "struxu", "sadminxu") or low_cmd.startswith(("scongxu ", "struxu ", "sadminxu ")):
-            from community.community_features import COIN_ICON, _parse_bet_token, admin_adjust_coins, record_tx
-            parts = content.split()
-            cmd_head = parts[0].lower() if parts else ""
-            if cmd_head == "scongxu":
-                sign = 1
-                arg_slice = parts[1:]
-            elif cmd_head == "struxu":
-                sign = -1
-                arg_slice = parts[1:]
-            else:
-                if len(parts) < 2 or parts[1] not in ("+", "-", "cong", "tru", "add", "sub"):
-                    await message.channel.send("⚠️ Cú pháp: `scongxu @tên <xu> [lý do]` • `struxu @tên <xu> [lý do]` • `sadminxu <+|-> @tên <xu> [lý do]`")
-                    return True
-                sign = 1 if parts[1] in ("+", "cong", "add") else -1
-                arg_slice = parts[2:]
+    return True
 
-            mentions = getattr(message, "mentions", None) or []
-            if not mentions:
-                await message.channel.send("⚠️ Vui lòng `@tag` thành viên cần cộng/trừ xu.")
-                return True
-            amt_idx = next((i for i, tok in enumerate(arg_slice) if _parse_bet_token(tok) is not None and not tok.startswith("<@")), None)
-            if amt_idx is None:
-                await message.channel.send("⚠️ Vui lòng nhập số xu hợp lệ (hỗ trợ `10k`, `1m`).")
-                return True
-            amt = _parse_bet_token(arg_slice[amt_idx])
-            if amt is None or amt <= 0 or amt > 100_000_000:
-                await message.channel.send("⚠️ Số xu điều chỉnh phải từ **1** đến **100.000.000 xu**.")
-                return True
 
-            target = mentions[0]
-            if getattr(target, "bot", False):
-                await message.channel.send("⚠️ Không thể cộng hoặc trừ xu cho tài khoản bot.")
-                return True
-            t_id = str(target.id)
-            t_name = getattr(target, "display_name", None) or target.name
-            actor_name = getattr(message.author, "display_name", None) or message.author.name
-            reason = " ".join(arg_slice[amt_idx + 1:]).strip()[:100] or ("Admin cộng xu" if sign > 0 else "Admin trừ xu")
-            delta = amt if sign > 0 else -amt
+async def _admin_status_commands(message, content: str, low_cmd: str) -> bool:
+    """Sức khỏe hệ thống, thống kê gọi AI, bản đồ kênh."""
+    if low_cmd == "shealth":
+        from core.config import ALL_GEMINI_KEYS, DB_PATH
+        from core.ai_engine import get_api_key_health
+        from services.db_core import get_pragma_status
+        db_bytes = os.path.getsize(DB_PATH) if os.path.exists(DB_PATH) else 0
+        k_cnt = await asyncio.to_thread(count_knowledge)
+        prag = await asyncio.to_thread(get_pragma_status)
+        kh = get_api_key_health(len(ALL_GEMINI_KEYS))
+        await message.channel.send(
+            f"🩺 **Sức khỏe hệ thống Linh Lung Bot**\n"
+            f"• API Keys: **{kh['healthy']}/{kh['total']}** khỏe | **{kh['cooling']}** đang cooldown\n"
+            f"• SQLite: **{db_bytes/1024:.1f} KB** | `journal={prag.get('journal_mode', '?')}` | `user_version={prag.get('user_version', '?')}`\n"
+            f"• Tri thức: **{k_cnt}** mục"
+        )
+        return True
 
-            before_bal, actual_delta, after_bal = await asyncio.to_thread(admin_adjust_coins, t_id, t_name, delta)
-            tx_kind = "admin_add" if sign > 0 else "admin_sub"
-            await asyncio.to_thread(record_tx, t_id, tx_kind, actual_delta, after_bal, f"{reason} (bởi {actor_name})")
-            await asyncio.to_thread(
-                log_admin_audit,
-                message.author.id,
-                actor_name,
-                message.channel.id,
-                "ADMIN_ADD_XU" if sign > 0 else "ADMIN_SUB_XU",
-                f"target={t_id} ({t_name}) delta={actual_delta} bal={after_bal} reason={reason}",
-            )
-            action_lbl = "cộng" if sign > 0 else "trừ"
-            sign_str = f"+{actual_delta:,}" if actual_delta >= 0 else f"{actual_delta:,}"
-            await message.channel.send(
-                f"🛡️ **Quản trị viên {actor_name}** đã **{action_lbl}** xu cho **{t_name}** ({sign_str} xu {COIN_ICON})\n"
-                f"• Số dư: **{before_bal:,}** → **{after_bal:,} xu {COIN_ICON}** | Lý do: *{reason}*"
-            )
-        elif low_cmd == "smediastats":
-            report = await asyncio.to_thread(_format_mediastats_report)
-            await message.channel.send(report[:1980])
-        elif low_cmd.startswith("ssetrate "):
-            await asyncio.to_thread(log_admin_audit, message.author.id, getattr(message.author, "display_name", message.author.name), message.channel.id, "SETRATE", content[:180])
-            parts = content.split()
-            if len(parts) != 3:
-                await message.channel.send("⚠️ Cú pháp: `ssetrate <reaction|emoji|sticker|gif|cooldown> <giá trị>`")
-                return True
-            key_map = {
-                "reaction": "reaction_chance",
-                "emoji": "inline_emoji_chance",
-                "sticker": "sticker_chance",
-                "gif": "gif_chance",
-                "cooldown": "media_cooldown_sec",
-            }
-            target_key = key_map.get(parts[1].lower())
-            if not target_key:
-                await message.channel.send("⚠️ Tham số hợp lệ: `reaction`, `emoji`, `sticker`, `gif`, `cooldown`.")
-                return True
-            try:
-                raw_val = float(parts[2].replace("%", ""))
-            except ValueError:
-                await message.channel.send("⚠️ Giá trị phải là số (ví dụ `0.25` hoặc `25%`, cooldown tính bằng giây).")
-                return True
-            if target_key == "media_cooldown_sec":
-                if raw_val < 0 or raw_val > 3600:
-                    await message.channel.send("⚠️ Cooldown phải nằm trong khoảng `0` đến `3600` giây.")
-                    return True
-                new_val = int(round(raw_val))
-            else:
-                if raw_val > 1.0 and raw_val <= 100.0:
-                    raw_val = raw_val / 100.0
-                if raw_val < 0.0 or raw_val > 1.0:
-                    await message.channel.send("⚠️ Tỉ lệ phải nằm trong khoảng `0.0` đến `1.0` (hoặc `0%`–`100%`).")
-                    return True
-                new_val = round(raw_val, 4)
-            await asyncio.to_thread(_save_emotion_media_settings_sync, {target_key: new_val})
-            await message.channel.send(f"⚙️ Đã cập nhật `{target_key}` = `{new_val}`.")
-        elif low_cmd == "sgossip":
-            g_txt = await asyncio.to_thread(get_recent_gossip_context, 8, 21600.0)
-            if not g_txt:
-                await message.channel.send("🍵 Hiện chưa có mẩu chuyện hóng nào trong 6 giờ qua.")
-            else:
-                await message.channel.send(f"🍵 **Chuyện hóng gần đây ({GOSSIP_CHANNEL_NAME}):**\n{g_txt[:1850]}")
-        elif low_cmd.startswith("sforget "):
-            await asyncio.to_thread(log_admin_audit, message.author.id, getattr(message.author, "display_name", message.author.name), message.channel.id, "FORGET", content[:180])
-            id_str = content[len("sforget "):].strip().lstrip("#")
-            if not id_str.isdigit():
-                await message.channel.send("⚠️ Cú pháp: `sforget <id_tri_thức>` (xem ID bằng `skienthuc` hoặc `/tim_thu`).")
-                return True
-            ok = await asyncio.to_thread(delete_knowledge_by_id, int(id_str))
-            if ok:
-                await asyncio.to_thread(sync_knowledge_to_drive_sync)
-                await message.channel.send(f"🗑️ Đã xóa mục tri thức `#{id_str}` khỏi bộ nhớ.")
-            else:
-                await message.channel.send(f"⚠️ Không tìm thấy mục tri thức `#{id_str}`.")
+    if low_cmd == "susage":
+        from services.db_core import get_api_usage_summary
+        rows = await asyncio.to_thread(get_api_usage_summary, 7)
+        if not rows:
+            await message.channel.send("📊 Chưa có dữ liệu thống kê lượt gọi AI.")
+        else:
+            lines = ["📊 **Thống kê lượt gọi Gemini AI (7 ngày gần nhất):**"]
+            for r in rows:
+                lines.append(
+                    f"• `{r['date_str']}`: **{r['calls']}** lượt "
+                    f"(OK: **{r['ok_calls']}** | 429: **{r['err_429']}** | 401/403: **{r['err_auth']}**)"
+                )
+            await message.channel.send("\n".join(lines))
+        return True
+
+    if low_cmd == "schannels":
+        from core.config import get_channels_config
+        ch_map = get_channels_config().get("channels") or {}
+        lines = ["📡 **Bản đồ cấu hình đa kênh Linh Lung AI Bot v2:**"]
+        for cid, info in ch_map.items():
+            lines.append(f"• **{info.get('name', cid)}** (`{cid}`) — mode: `{info.get('mode')}` ({info.get('category', '')})")
+        await message.channel.send("\n".join(lines)[:1900])
         return True
 
     return False
+
+
+async def _admin_sync_commands(message, content: str, low_cmd: str) -> bool:
+    """Đồng bộ log / code / tri thức / dữ liệu tĩnh lên Google Drive."""
+    actor_name = getattr(message.author, "display_name", message.author.name)
+
+    if low_cmd == "ssynclog":
+        await message.channel.send(f"🧾 {await asyncio.to_thread(upload_log_to_drive_sync)}")
+        return True
+
+    if low_cmd == "ssynccode":
+        await asyncio.to_thread(log_admin_audit, message.author.id, actor_name, message.channel.id, "SYNCCODE", content[:180])
+        _, msg = await asyncio.to_thread(sync_code_if_changed_sync, True)
+        await message.channel.send(f"💻 {msg}")
+        return True
+
+    if low_cmd == "ssyncknowledge":
+        await asyncio.to_thread(log_admin_audit, message.author.id, actor_name, message.channel.id, "SYNCKNOWLEDGE", content[:180])
+        try:
+            msg = await asyncio.wait_for(asyncio.to_thread(sync_knowledge_to_drive_sync), timeout=20)
+            k_cnt = await asyncio.to_thread(count_knowledge)
+            await message.channel.send(f"🧠 {msg} (Hiện có {k_cnt} mục tri thức)")
+        except asyncio.TimeoutError:
+            await message.channel.send("⚠️ Đồng bộ tri thức quá thời gian chờ (20s), vui lòng thử lại.")
+        except DB_IO_ERRORS as e:
+            await message.channel.send(f"⚠️ Lỗi đồng bộ tri thức: {e}")
+        return True
+
+    if low_cmd == "ssyncevents":
+        await asyncio.to_thread(log_admin_audit, message.author.id, actor_name, message.channel.id, "SYNCEVENTS", content[:180])
+        reloaded = await asyncio.to_thread(reload_all_static_configs)
+        msg = await asyncio.to_thread(sync_data_files_to_drive_sync)
+        await message.channel.send(
+            f"📅 Đã nạp lại cấu hình (events={reloaded['events']}, holidays={reloaded['holidays']}, roles={reloaded['roles']}) | {msg}"
+        )
+        return True
+
+    return False
+
+
+async def _admin_content_commands(message, content: str, low_cmd: str) -> bool:
+    """Ghim tri thức, bảng Lưu phái, BXH chat, mediastats, ssetrate, sgossip, sforget."""
+    actor_name = getattr(message.author, "display_name", None) or message.author.name
+
+    if low_cmd.startswith("sghim "):
+        await asyncio.to_thread(log_admin_audit, message.author.id, actor_name, message.channel.id, "GHIM", content[:180])
+        pin_text = content[len("sghim "):].strip()
+        ok = await asyncio.to_thread(upsert_knowledge_item, "quy_uoc_bang", "Ghim bang hội", pin_text, actor_name, 1, 10)
+        if ok:
+            await asyncio.to_thread(sync_knowledge_to_drive_sync)
+            await message.channel.send(f"📌 Đã ghim tri thức: `{pin_text[:120]}`")
+        else:
+            await message.channel.send("⚠️ Nội dung ghim quá ngắn hoặc không hợp lệ.")
+        return True
+
+    if low_cmd == "ssetuptable":
+        await asyncio.to_thread(log_admin_audit, message.author.id, actor_name, message.channel.id, "SETUPTABLE", content[:180])
+        from core.config import SECT_CHANNEL_ID
+        from community.community_features import send_sect_button_panel
+        target_ch = message.guild.get_channel(SECT_CHANNEL_ID) if (message.guild and SECT_CHANNEL_ID) else message.channel
+        if target_ch is None:
+            await message.channel.send("⚠️ Không tìm thấy kênh Lưu phái đường.")
+        else:
+            await send_sect_button_panel(target_ch)
+            await message.channel.send(f"✅ Đã đăng bảng **8 Lưu Phái** tại <#{target_ch.id}>!")
+        return True
+
+    if low_cmd in ("sbxhchat", "stopchat"):
+        from community.community_features import get_activity_leaderboard
+        rows = await asyncio.to_thread(get_activity_leaderboard, 10)
+        if not rows:
+            await message.channel.send("📊 Chưa có dữ liệu độ sôi nổi Chat chung.")
+        else:
+            lines = ["🏅 **Bảng xếp hạng độ sôi nổi Chat chung (Đài Vinh Danh):**"]
+            for idx, r in enumerate(rows, 1):
+                lines.append(f"{idx}. **{r['display_name']}** — **{int(r['msg_count'])} tin** (Cấp {int(r['current_tier'])})")
+            await message.channel.send("\n".join(lines))
+        return True
+
+    if low_cmd == "smediastats":
+        report = await asyncio.to_thread(_format_mediastats_report)
+        await message.channel.send(report[:1980])
+        return True
+
+    if low_cmd.startswith("ssetrate "):
+        await asyncio.to_thread(log_admin_audit, message.author.id, actor_name, message.channel.id, "SETRATE", content[:180])
+        parts = content.split()
+        if len(parts) != 3:
+            await message.channel.send("⚠️ Cú pháp: `ssetrate <reaction|emoji|sticker|gif|cooldown> <giá trị>`")
+            return True
+        key_map = {
+            "reaction": "reaction_chance",
+            "emoji": "inline_emoji_chance",
+            "sticker": "sticker_chance",
+            "gif": "gif_chance",
+            "cooldown": "media_cooldown_sec",
+        }
+        target_key = key_map.get(parts[1].lower())
+        if not target_key:
+            await message.channel.send("⚠️ Tham số hợp lệ: `reaction`, `emoji`, `sticker`, `gif`, `cooldown`.")
+            return True
+        try:
+            raw_val = float(parts[2].replace("%", ""))
+        except ValueError:
+            await message.channel.send("⚠️ Giá trị phải là số (ví dụ `0.25` hoặc `25%`, cooldown tính bằng giây).")
+            return True
+        if target_key == "media_cooldown_sec":
+            if raw_val < 0 or raw_val > 3600:
+                await message.channel.send("⚠️ Cooldown phải nằm trong khoảng `0` đến `3600` giây.")
+                return True
+            new_val = int(round(raw_val))
+        else:
+            if raw_val > 1.0 and raw_val <= 100.0:
+                raw_val = raw_val / 100.0
+            if raw_val < 0.0 or raw_val > 1.0:
+                await message.channel.send("⚠️ Tỉ lệ phải nằm trong khoảng `0.0` đến `1.0` (hoặc `0%`–`100%`).")
+                return True
+            new_val = round(raw_val, 4)
+        await asyncio.to_thread(_save_emotion_media_settings_sync, {target_key: new_val})
+        await message.channel.send(f"⚙️ Đã cập nhật `{target_key}` = `{new_val}`.")
+        return True
+
+    if low_cmd == "sgossip":
+        g_txt = await asyncio.to_thread(get_recent_gossip_context, 8, 21600.0)
+        if not g_txt:
+            await message.channel.send("🍵 Hiện chưa có mẩu chuyện hóng nào trong 6 giờ qua.")
+        else:
+            await message.channel.send(f"🍵 **Chuyện hóng gần đây ({GOSSIP_CHANNEL_NAME}):**\n{g_txt[:1850]}")
+        return True
+
+    if low_cmd.startswith("sforget "):
+        await asyncio.to_thread(log_admin_audit, message.author.id, actor_name, message.channel.id, "FORGET", content[:180])
+        id_str = content[len("sforget "):].strip().lstrip("#")
+        if not id_str.isdigit():
+            await message.channel.send("⚠️ Cú pháp: `sforget <id_tri_thức>` (xem ID bằng `skienthuc` hoặc `/tim_thu`).")
+            return True
+        ok = await asyncio.to_thread(delete_knowledge_by_id, int(id_str))
+        if ok:
+            await asyncio.to_thread(sync_knowledge_to_drive_sync)
+            await message.channel.send(f"🗑️ Đã xóa mục tri thức `#{id_str}` khỏi bộ nhớ.")
+        else:
+            await message.channel.send(f"⚠️ Không tìm thấy mục tri thức `#{id_str}`.")
+        return True
+
+    return False
+
+
+async def _admin_coin_commands(message, content: str, low_cmd: str) -> bool:
+    """Cộng/trừ Xu thủ công: scongxu / struxu / sadminxu."""
+    if not low_cmd.startswith(("scongxu", "struxu", "sadminxu")):
+        return False
+    from community.community_features import COIN_ICON, _parse_bet_token, admin_adjust_coins, record_tx
+    parts = content.split()
+    cmd_head = parts[0].lower() if parts else ""
+    if cmd_head == "scongxu":
+        sign = 1
+        arg_slice = parts[1:]
+    elif cmd_head == "struxu":
+        sign = -1
+        arg_slice = parts[1:]
+    else:
+        if len(parts) < 2 or parts[1] not in ("+", "-", "cong", "tru", "add", "sub"):
+            await message.channel.send("⚠️ Cú pháp: `scongxu @tên <xu> [lý do]` • `struxu @tên <xu> [lý do]` • `sadminxu <+|-> @tên <xu> [lý do]`")
+            return True
+        sign = 1 if parts[1] in ("+", "cong", "add") else -1
+        arg_slice = parts[2:]
+
+    mentions = getattr(message, "mentions", None) or []
+    if not mentions:
+        await message.channel.send("⚠️ Vui lòng `@tag` thành viên cần cộng/trừ xu.")
+        return True
+    amt_idx = next((i for i, tok in enumerate(arg_slice) if _parse_bet_token(tok) is not None and not tok.startswith("<@")), None)
+    if amt_idx is None:
+        await message.channel.send("⚠️ Vui lòng nhập số xu hợp lệ (hỗ trợ `10k`, `1m`).")
+        return True
+    amt = _parse_bet_token(arg_slice[amt_idx])
+    if amt is None or amt <= 0 or amt > 100_000_000:
+        await message.channel.send("⚠️ Số xu điều chỉnh phải từ **1** đến **100.000.000 xu**.")
+        return True
+
+    target = mentions[0]
+    if getattr(target, "bot", False):
+        await message.channel.send("⚠️ Không thể cộng hoặc trừ xu cho tài khoản bot.")
+        return True
+    t_id = str(target.id)
+    t_name = getattr(target, "display_name", None) or target.name
+    actor_name = getattr(message.author, "display_name", None) or message.author.name
+    reason = " ".join(arg_slice[amt_idx + 1:]).strip()[:100] or ("Admin cộng xu" if sign > 0 else "Admin trừ xu")
+    delta = amt if sign > 0 else -amt
+
+    before_bal, actual_delta, after_bal = await asyncio.to_thread(admin_adjust_coins, t_id, t_name, delta)
+    tx_kind = "admin_add" if sign > 0 else "admin_sub"
+    await asyncio.to_thread(record_tx, t_id, tx_kind, actual_delta, after_bal, f"{reason} (bởi {actor_name})")
+    await asyncio.to_thread(
+        log_admin_audit,
+        message.author.id,
+        actor_name,
+        message.channel.id,
+        "ADMIN_ADD_XU" if sign > 0 else "ADMIN_SUB_XU",
+        f"target={t_id} ({t_name}) delta={actual_delta} bal={after_bal} reason={reason}",
+    )
+    action_lbl = "cộng" if sign > 0 else "trừ"
+    sign_str = f"+{actual_delta:,}" if actual_delta >= 0 else f"{actual_delta:,}"
+    await message.channel.send(
+        f"🛡️ **Quản trị viên {actor_name}** đã **{action_lbl}** xu cho **{t_name}** ({sign_str} xu {COIN_ICON})\n"
+        f"• Số dư: **{before_bal:,}** → **{after_bal:,} xu {COIN_ICON}** | Lý do: *{reason}*"
+    )
+    return True
+
 
 async def handle_lookup_commands(message, content: str, low_cmd: str, bot, ref_user) -> bool:
     if low_cmd == "svaitro" or low_cmd.startswith("svaitro "):

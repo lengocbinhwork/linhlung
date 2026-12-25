@@ -86,17 +86,30 @@ if __name__ == "__main__":
 
 class TestSelectiveSilentLearningAndAudit(unittest.TestCase):
     def test_chat_chung_selective_learning_before_return(self):
+        """Chat chung: ghi hóng chuyện + học có chọn lọc TRƯỚC khi dừng pipeline.
+
+        Sau Giai đoạn 2 logic được gom vào `_record_main_chat_activity`, nên test
+        kiểm tra cả điểm gọi (trước `return`) lẫn thân helper.
+        """
         with open("core/bot_message_service.py", encoding="utf-8") as f:
             src = f.read()
-        idx_main = src.index("if is_main_chat:")
+        idx_main = src.index("    if is_main_chat:\n        # Học có chọn lọc")
         block = src[idx_main:src.index("return", idx_main) + 6]
-        self.assertIn("should_attempt_learning(learn_source_text)", block)
-        self.assertIn("learn_from_message_bg(sender, learn_source_text, roles_str)", block)
-        self.assertNotIn("if media_ctx or should_attempt_learning", block)
+        self.assertIn("_record_main_chat_activity(ctx, learn_source_text)", block)
         self.assertLess(
-            block.index("learn_from_message_bg"),
+            block.index("_record_main_chat_activity"),
             block.index("return"),
         )
+
+        helper_start = src.index("async def _record_main_chat_activity(")
+        helper = src[helper_start:src.index("async def _collect_knowledge_context", helper_start)]
+        self.assertIn("should_attempt_learning", helper)
+        self.assertIn("learn_from_message_bg", helper)
+        self.assertLess(
+            helper.index("should_attempt_learning"),
+            helper.index("learn_from_message_bg"),
+        )
+        self.assertIn('"Chat chung"', helper)
 
     def test_startup_sqlite_has_timeout(self):
         with open("core/bot.py", encoding="utf-8") as f:

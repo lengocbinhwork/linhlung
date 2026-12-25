@@ -3,6 +3,10 @@ from __future__ import annotations
 
 from typing import Any
 
+from shared.logger_setup import get_logger
+
+_log = get_logger("commands_slash_service")
+
 try:
     import discord
     from discord import app_commands
@@ -177,7 +181,6 @@ def _register_info_and_ai(cmd_mod: Any, tree: Any) -> None:
 
 
 def _register_wallet_and_gathering(cmd_mod: Any, tree: Any) -> None:
-    discord = getattr(cmd_mod, 'discord')
     app_commands = getattr(cmd_mod, 'app_commands')
     asyncio = getattr(cmd_mod, 'asyncio')
     @tree.command(name="diem_danh", description="Điểm danh nhận xu hằng ngày (có thưởng chuỗi liên tiếp)")
@@ -343,7 +346,6 @@ def _register_shop_and_bank(cmd_mod: Any, tree: Any) -> None:
 
 def _register_admin_slash(cmd_mod: Any, tree: Any) -> None:
     discord = getattr(cmd_mod, 'discord')
-    app_commands = getattr(cmd_mod, 'app_commands')
     REGISTER_CHANNEL_ID = getattr(cmd_mod, 'REGISTER_CHANNEL_ID')
     _parse_ingame_registration = getattr(cmd_mod, '_parse_ingame_registration')
     asyncio = getattr(cmd_mod, 'asyncio')
@@ -481,7 +483,7 @@ def autocomplete_stock_symbols(current: str = "", limit: int = 25) -> list[str]:
                     if len(results) >= limit:
                         return results
     except sqlite3.Error:
-        pass
+        _log.debug("Không đọc được stock_market để autocomplete, dùng STOCK_CATALOG", exc_info=True)
     if not results:
         try:
             from economy.stock_ui import STOCK_CATALOG
@@ -492,7 +494,7 @@ def autocomplete_stock_symbols(current: str = "", limit: int = 25) -> list[str]:
                 if len(results) >= limit:
                     break
         except ImportError:
-            pass
+            _log.debug("Không import được economy.stock_ui.STOCK_CATALOG", exc_info=True)
     return results
 
 
@@ -511,7 +513,7 @@ def autocomplete_job_companies(current: str = "", limit: int = 25) -> list[str]:
             if len(results) >= limit:
                 break
     except ImportError:
-        pass
+        _log.debug("Không import được economy.job_ui.CORPORATIONS", exc_info=True)
     return results
 
 

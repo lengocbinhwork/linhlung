@@ -1,4 +1,6 @@
 from core.logger_setup import get_logger
+from shared.app_state import get_state
+from shared.errors import JSON_ERRORS
 _log = get_logger("memory_engine")
 
 import json
@@ -44,7 +46,6 @@ from services.utils import (
     write_daily_log,
 )
 
-_ROLLING_SUMMARY_CACHE: str = ""
 _RECENT_TOPICS: list[str] = []
 
 
@@ -138,7 +139,7 @@ def upsert_knowledge_item(
                     conn=conn,
                 )
             except sqlite3.Error:
-                pass
+                _log.debug("Đồng bộ FTS knowledge thất bại (bỏ qua, dữ liệu chính đã ghi)", exc_info=True)
             conn.commit()
             return True
 
@@ -245,7 +246,7 @@ def export_knowledge_snapshot(filepath: str = KNOWLEDGE_SNAPSHOT_FILE) -> str:
                 loaded = json.load(f)
             if isinstance(loaded, list):
                 existing_items = [x for x in loaded if isinstance(x, dict)]
-        except Exception as exc:
+        except JSON_ERRORS as exc:
             _snap_log.warning("[SNAPSHOT] Không đọc được snapshot cũ %s: %s", filepath, exc)
 
     def _entry_key(item: dict[str, Any]) -> tuple[str, str]:
@@ -454,7 +455,6 @@ def get_member_profiles(query: str = "", limit: int = 10) -> list[dict[str, Any]
 # SHORT MEMORY + ROLLING SUMMARY (~450-600 KÝ TỰ)
 # ==============================================================================
 def _refresh_rolling_summary_sync() -> str:
-    global _ROLLING_SUMMARY_CACHE
     with _DB_LOCK:
         with _connect() as conn:
             rows = conn.execute(
@@ -466,7 +466,7 @@ def _refresh_rolling_summary_sync() -> str:
                 """
             ).fetchall()
     if not rows:
-        _ROLLING_SUMMARY_CACHE = ""
+        get_state().rolling_summary_cache = ""
         return ""
 
     parts: list[str] = []
@@ -486,14 +486,15 @@ def _refresh_rolling_summary_sync() -> str:
         first_sep = summary.find(" | ")
         if 0 <= first_sep < 120:
             summary = summary[first_sep + 3:]
-    _ROLLING_SUMMARY_CACHE = summary.strip()
-    return _ROLLING_SUMMARY_CACHE
+    get_state().rolling_summary_cache = summary.strip()
+    return get_state().rolling_summary_cache
 
 
 def get_rolling_summary() -> str:
-    if not _ROLLING_SUMMARY_CACHE:
+    cache = get_state().rolling_summary_cache
+    if not cache:
         return _refresh_rolling_summary_sync()
-    return _ROLLING_SUMMARY_CACHE
+    return cache
 
 
 def append_memory(speaker: str, text: str, log_tag: str = "CHAT", write_log: bool = True):
@@ -749,7 +750,6 @@ def migrate_legacy_data(
     return stats
 
 import time as _time
-import unicodedata
 from collections import deque as _deque
 
 _GOSSIP_LOCK = threading.Lock()

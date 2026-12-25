@@ -8,6 +8,14 @@ import sqlite3
 import time
 
 from core.logger_setup import get_logger
+from shared.app_state import get_state
+from shared.errors import (
+    DB_ERRORS,
+    DB_IO_ERRORS,
+    DISCORD_ERRORS,
+    DISCORD_VIEW_ERRORS,
+    JSON_ERRORS,
+)
 
 _log = get_logger("bot")
 _BG_BOT_TASKS: set[asyncio.Task] = set()
@@ -23,8 +31,8 @@ try:
     import discord
     from discord import app_commands
 except ImportError:
-    discord = None
-    app_commands = None
+    discord = None  # type: ignore[assignment]
+    app_commands = None  # type: ignore[assignment]
 
 from services.discord_sender import send_bot_log
 from community.community_features import (
@@ -157,7 +165,6 @@ from services.utils import (
     resolve_target_date_from_query,
 )
 
-last_random_chat_ts = 0.0
 _MANAGED_BOT_IDS: set[int] = set()
 _GUIDE_AUTHOR_COOLDOWN: dict[int, float] = {}
 
@@ -193,7 +200,7 @@ async def _maybe_react_to_message(message, content: str):
                 try:
                     pm = bot_cli.get_partial_messageable(message.channel.id).get_partial_message(message.id)
                     await pm.add_reaction(random.choice(pool))
-                except Exception as _re:
+                except DISCORD_ERRORS as _re:
                     _log.info("%s", f'[REACT] Không thể thả reaction: {_re}')
             return
 
@@ -227,19 +234,18 @@ def _is_history_lookup_needed(text: str) -> bool:
 
 
 def _should_catch_random_chat(text: str, has_media: bool = False) -> bool:
-    global last_random_chat_ts
     clean = (text or "").strip()
     em_chk = extract_emoji_info(clean)
     if not has_media and not em_chk["has_emoji"] and (len(clean) < 4 or clean.startswith(("+", "/", "!", "."))):
         return False
     now = time.time()
-    if (now - last_random_chat_ts) < RANDOM_CHAT_COOLDOWN_SEC:
+    if (now - get_state().last_random_chat_ts) < RANDOM_CHAT_COOLDOWN_SEC:
         return False
     chance = max(UNMENTIONED_REPLY_CHANCE, RANDOM_CHAT_CHANCE) if (now - get_last_ai_spoke_ts()) <= FOLLOWUP_WINDOW_SEC else RANDOM_CHAT_CHANCE
     has_gif_txt = (".gif" in clean.lower()) or ("tenor.com" in clean.lower()) or ("giphy.com" in clean.lower())
     eff_chance = min(0.98, max(chance + 0.40, 0.85)) if (em_chk["has_emoji"] or has_gif_txt) else chance
     if random.random() < eff_chance:
-        last_random_chat_ts = now
+        get_state().last_random_chat_ts = now
         return True
     return False
 
@@ -251,7 +257,7 @@ async def _extract_reply_context(message) -> tuple[str, str | None, object | Non
     if discord is None or not isinstance(ref_msg, discord.Message):
         try:
             ref_msg = await message.channel.fetch_message(message.reference.message_id)
-        except Exception:
+        except DISCORD_ERRORS:
             return "", None, None
     ref_author = getattr(ref_msg.author, "display_name", None) or ref_msg.author.name
     ref_roles = get_member_roles(ref_msg.author)
@@ -376,7 +382,7 @@ def _build_full_startup_report(synced_count: int = 0) -> str:
     pragma = {}
     try:
         pragma = get_pragma_status()
-    except Exception as _pe:
+    except DB_ERRORS as _pe:
         _log.info("%s", f'[STARTUP-REPORT] Không đọc được PRAGMA status: {_pe}')
         pragma = {}
 
@@ -391,10 +397,10 @@ def _build_full_startup_report(synced_count: int = 0) -> str:
             for t in _allowed_report_tables:
                 try:
                     counts[t] = conn.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]
-                except Exception as _ce:
+                except DB_ERRORS as _ce:
                     _log.info("%s", f'[STARTUP-REPORT] Không đếm được bảng {t}: {_ce}')
                     counts[t] = 0
-    except Exception as _dbe:
+    except DB_ERRORS as _dbe:
         _log.info("%s", f'[STARTUP-REPORT] Không đọc được thống kê DB: {_dbe}')
 
     ch_cnt, sect_cnt, tier_cnt = 13, 8, 5
@@ -406,7 +412,7 @@ def _build_full_startup_report(synced_count: int = 0) -> str:
         sect_cnt = len(sect_cfg.get("sects", []))
         act_cfg = json.loads(Path(base_d, "activity_roles.json").read_text(encoding="utf-8"))
         tier_cnt = len(act_cfg.get("tiers", []))
-    except Exception as _cfg_e:
+    except JSON_ERRORS as _cfg_e:
         _log.info("%s", f'[STARTUP-REPORT] Không đọc được cấu hình đếm kênh/phái: {_cfg_e}')
 
     drive_st = "Đã cấu hình" if is_drive_configured() else "Chưa bật"
@@ -459,13 +465,13 @@ def create_bot(char_key: str = "char_1", is_primary: bool = True, handle_command
             from services.fts_search import index_json_knowledge_sources
             _fts_counts = await asyncio.to_thread(index_json_knowledge_sources)
             _log.info("[FTS5] Đã lập chỉ mục tự động: %s", _fts_counts)
-        except Exception as _fe:
+        except (sqlite3.Error, OSError, ValueError) as _fe:
             _log.warning("[FTS5] Lỗi lập chỉ mục tự động khi khởi động: %s", _fe)
         try:
             _refunded = await asyncio.to_thread(refund_stale_pending_bets, 120.0)
             if _refunded:
                 _log.warning("[RECOVERY] Đã tự động hoàn %d cược dở dang sau khi khởi động lại.", len(_refunded))
-        except Exception as _re:
+        except DB_ERRORS as _re:
             _log.warning("[RECOVERY] Lỗi hoàn cược dở dang khi khởi động: %s", _re)
         await asyncio.to_thread(restore_missing_logs_from_drive_sync)
         k_count = await asyncio.to_thread(count_knowledge)
@@ -488,7 +494,7 @@ def create_bot(char_key: str = "char_1", is_primary: bool = True, handle_command
             try:
                 bot.add_view(SectButtonPanelView())
                 _log.info("%s", '[UI] Đã kích hoạt Persistent View 8 Lưu Phái.')
-            except Exception as ve:
+            except DISCORD_VIEW_ERRORS as ve:
                 _log.info("%s", f'[UI] Lỗi đăng ký SectButtonPanelView: {ve}')
         if not getattr(bot, "auto_loop_started", False):
             bot.auto_loop_started = True
@@ -512,7 +518,7 @@ def create_bot(char_key: str = "char_1", is_primary: bool = True, handle_command
             try:
                 synced_cmds = await tree.sync()
                 _log.info("%s", f'[SLASH] Đã đồng bộ {len(synced_cmds)} lệnh Slash.')
-            except Exception as se:
+            except DISCORD_ERRORS as se:
                 _log.info("%s", f'[SLASH] Lỗi đồng bộ lệnh Slash: {se}')
 
     @bot.event
@@ -522,7 +528,7 @@ def create_bot(char_key: str = "char_1", is_primary: bool = True, handle_command
         if getattr(thread, "parent_id", 0) == LIBRARY_CHANNEL_ID:
             try:
                 await thread.join()
-            except Exception as te:
+            except DISCORD_ERRORS as te:
                 _log.info("%s", f"[THREAD] Không join được thread {getattr(thread, 'id', '?')}: {te}")
 
     @bot.event
@@ -541,7 +547,7 @@ def create_bot(char_key: str = "char_1", is_primary: bool = True, handle_command
             roles_str = format_member_roles_str(get_member_roles(after))
             dname = getattr(after, "display_name", None) or after.name
             await asyncio.to_thread(upsert_member_profile, dname, str(after.id), roles_str)
-        except Exception as me:
+        except DB_IO_ERRORS as me:
             _log.info("%s", f"[MEMBER_UPDATE] Lỗi đồng bộ role cho {getattr(after, 'id', '?')}: {me}")
 
     @bot.event
@@ -596,7 +602,7 @@ def create_command_bot(char_key: str = "cmd_bot"):
             try:
                 bot.add_view(SectButtonPanelView())
                 _log.info("%s", '[UI] Linh Lung đã kích hoạt Persistent View 8 Lưu Phái.')
-            except Exception as ve:
+            except DISCORD_VIEW_ERRORS as ve:
                 _log.info("%s", f'[UI] Lỗi đăng ký SectButtonPanelView trên bot lệnh: {ve}')
         synced_n = getattr(bot, "slash_synced_count", 0)
         if tree is not None and not getattr(bot, "slash_synced", False):
@@ -606,7 +612,7 @@ def create_command_bot(char_key: str = "cmd_bot"):
                 synced_n = len(synced_cmds)
                 bot.slash_synced_count = synced_n
                 _log.info("%s", f'[SLASH] Linh Lung đã đồng bộ {synced_n} lệnh Slash.')
-            except Exception as se:
+            except DISCORD_ERRORS as se:
                 _log.info("%s", f'[SLASH] Lỗi đồng bộ lệnh Slash trên bot lệnh: {se}')
         if not getattr(bot, "cmd_boot_logged", False):
             bot.cmd_boot_logged = True

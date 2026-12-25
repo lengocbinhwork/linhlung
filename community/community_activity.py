@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from shared.logger_setup import get_logger
+from shared.errors import DISCORD_ERRORS
 _log = get_logger("community_activity")
 
 
@@ -169,7 +170,7 @@ async def process_hall_of_fame_activity(message, bot) -> None:
             try:
                 await message.author.add_roles(role, reason=f"Đạt bậc {tier.get('title')} (Lv.{lvl})")
                 role_granted_txt = f" • Đã cấp vai trò **{role.name}**"
-            except Exception as re_err:
+            except DISCORD_ERRORS as re_err:
                 _log.info("%s", f'[HOF] Không cấp được role {role_id}: {re_err}')
 
     if HALL_OF_FAME_CHANNEL_ID:
@@ -177,7 +178,7 @@ async def process_hall_of_fame_activity(message, bot) -> None:
         if hof_ch is None:
             try:
                 hof_ch = await bot.fetch_channel(HALL_OF_FAME_CHANNEL_ID)
-            except Exception as _fe:
+            except DISCORD_ERRORS as _fe:
                 _log.info("%s", f'[HOF] Không tìm thấy kênh Đài Vinh Danh {HALL_OF_FAME_CHANNEL_ID}: {_fe}')
                 hof_ch = None
         if hof_ch is not None:
@@ -205,7 +206,7 @@ async def process_hall_of_fame_activity(message, bot) -> None:
                     await hof_ch.send(
                         f"{tier.get('emoji', '🌟')} **VINH DANH THĂNG CẤP ĐÀI VINH DANH** {tier.get('emoji', '🌟')}\n{desc}"
                     )
-            except Exception as hof_err:
+            except DISCORD_ERRORS as hof_err:
                 _log.info("%s", f'[HOF] Không gửi được thông báo thăng cấp vào kênh {HALL_OF_FAME_CHANNEL_ID}: {hof_err}')
 
 
@@ -246,7 +247,7 @@ if discord is not None:
                         if t_role is not None:
                             await member.add_roles(t_role, reason=f"Chọn lưu phái {sect_label}")
                             role_note = f" và đã gắn vai trò **{t_role.name}**"
-                except Exception as e:
+                except DISCORD_ERRORS as e:
                     _log.info("%s", f'[SECT-BTN] Lỗi cập nhật role: {e}')
 
             d_name = getattr(member, "display_name", None) or member.name

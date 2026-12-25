@@ -1,0 +1,84 @@
+"""Test core/memory_gossip_service.py: gossip buffer, suy nghĩ nhân vật, dọn tri thức cũ."""
+import os
+import tempfile
+import time
+import unittest
+from unittest.mock import patch
+
+import core.config as config
+import services.db_core as db_core
+import core.memory_gossip_service as mg
+
+
+class TestGossipBuffer(unittest.TestCase):
+    def setUp(self):
+        mg._GOSSIP_BUFFER.clear()
+
+    def test_ghi_va_lay_mot_lan(self):
+        mg.record_gossip_message("Lan", "Trưởng lão", "Tối nay trăng đẹp", ingame_name="LanNhi", sect="Thanh Vân")
+        first = mg.pop_unshared_gossip(limit=2)
+        self.assertEqual(len(first), 1)
+        self.assertEqual(first[0]["speaker"], "Lan")
+        self.assertEqual(first[0]["text"], "Tối nay trăng đẹp")
+        self.assertEqual(mg.pop_unshared_gossip(limit=2), [])
+
+    def test_bo_qua_tin_rong_va_gioi_han_do_dai(self):
+        mg.record_gossip_message("A", "", "   ")
+        self.assertEqual(mg.pop_unshared_gossip(), [])
+        mg.record_gossip_message("B", "", "x" * 500)
+        item = mg.pop_unshared_gossip()[0]
+        self.assertEqual(len(item["text"]), 280)
+
+    def test_loc_tin_qua_cu(self):
+        mg.record_gossip_message("C", "", "tin cũ")
+        with patch.object(mg._time, "time", return_value=time.time() + 10_000):
+            self.assertEqual(mg.pop_unshared_gossip(max_age_sec=10), [])
+
+    def test_context_rong_va_co_noi_dung(self):
+        self.assertEqual(mg.get_recent_gossip_context(), "")
+        mg.record_gossip_message("D", "Đệ tử", "Sắp đột phá")
+        ctx = mg.get_recent_gossip_context()
+        self.assertIn("D", ctx)
+        self.assertIn("Sắp đột phá", ctx)
+
+
+class TestCharacterThoughts(unittest.TestCase):
+    def setUp(self):
+        self.tmpdir = tempfile.TemporaryDirectory()
+        self.db_path = os.path.join(self.tmpdir.name, "gossip.db")
+        self._p1 = patch.object(config, "DB_PATH", self.db_path)
+        self._p2 = patch.object(db_core, "DB_PATH", self.db_path)
+        self._p1.start()
+        self._p2.start()
+        db_core.init_db()
+
+    def tearDown(self):
+        self._p1.stop()
+        self._p2.stop()
+        self.tmpdir.cleanup()
+
+    def test_append_va_format(self):
+        self.assertTrue(mg.append_character_thought("linh", "Hôm nay ta thấy lạ", mood="vui"))
+        txt = mg.format_character_thoughts("linh")
+        self.assertIn("Hôm nay ta thấy lạ", txt)
+        self.assertIn("vui", txt)
+
+    def test_tu_choi_du_lieu_rong(self):
+        self.assertFalse(mg.append_character_thought("", "abc"))
+        self.assertFalse(mg.append_character_thought("linh", "   "))
+        self.assertEqual(mg.format_character_thoughts(""), "")
+
+    def test_giu_toi_da_max_keep(self):
+        for i in range(5):
+            self.assertTrue(mg.append_character_thought("ayin", f"suy nghĩ {i}", max_keep=2))
+        txt = mg.format_character_thoughts("ayin", limit=10)
+        self.assertIn("suy nghĩ 4", txt)
+        self.assertIn("suy nghĩ 3", txt)
+        self.assertNotIn("suy nghĩ 0", txt)
+
+    def test_cleanup_tri_thuc_cu(self):
+        self.assertEqual(mg.cleanup_stale_unpinned_knowledge(days=21), 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

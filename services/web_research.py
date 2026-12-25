@@ -10,13 +10,14 @@ from urllib.parse import quote_plus
 try:
     import aiohttp
 except ImportError:
-    aiohttp = None
+    aiohttp = None  # type: ignore[assignment]
 
 try:
     from google.genai import types
 except ImportError:
-    types = None
+    types = None  # type: ignore[assignment]
 
+from shared.errors import NET_ERRORS
 from shared.config import (
     FALLBACK_MODELS,
     get_cached_gemini_clients,
@@ -182,7 +183,8 @@ async def _public_web_search_async(q: str) -> str:
                 snip = re.sub(r"\s+", " ", snip).strip()
                 if snip and len(snip) >= 15:
                     found.append(f"[{lang.upper()}] {title}: {snip}"[:240])
-        except Exception as e:
+        # NET_ERRORS + lỗi phân tích payload (API trả list/thiếu khóa) như hành vi cũ.
+        except NET_ERRORS + (AttributeError, TypeError) as e:
             _log.info("%s", f'[AUTO-LEARN-WEB] Wiki {lang} lỗi: {repr(e)[:120]}')
         return found
 
@@ -201,16 +203,21 @@ async def _public_web_search_async(q: str) -> str:
                 txt = re.sub(r"\s+", " ", txt).strip()
                 if len(txt) >= 15:
                     found.append(txt[:240])
-        except Exception as e:
+        except NET_ERRORS + (AttributeError, TypeError) as e:
             _log.info("%s", f'[AUTO-LEARN-WEB] DDG lỗi: {repr(e)[:120]}')
         return found
 
     async with aiohttp.ClientSession(timeout=timeout) as session:
+        # return_exceptions=True: một ngôn ngữ lỗi không được làm mất kết quả ngôn ngữ còn lại.
         wiki_results = await asyncio.gather(
             _fetch_wiki(session, "vi", "Nghịch Thủy Hàn"),
             _fetch_wiki(session, "zh", "逆水寒"),
+            return_exceptions=True,
         )
         for batch in wiki_results:
+            if isinstance(batch, BaseException):
+                _log.info("%s", f'[AUTO-LEARN-WEB] Bỏ qua 1 nguồn wiki lỗi: {batch!r}')
+                continue
             for line in batch:
                 if line not in out_lines:
                     out_lines.append(line)
@@ -295,7 +302,7 @@ async def auto_discover_knowledge_if_missing(
             context_text = snip[:1200]
         try:
             facts = await asyncio.wait_for(asyncio.to_thread(_web_search_and_extract), timeout=18.0)
-        except Exception:
+        except (asyncio.TimeoutError, OSError, ValueError):
             facts = []
 
         if not facts and snip:
@@ -320,7 +327,7 @@ async def auto_discover_knowledge_if_missing(
         if added > 0:
             try:
                 await asyncio.to_thread(sync_knowledge_to_drive_sync)
-            except Exception as e:
+            except (OSError, ValueError, RuntimeError) as e:
                 _log.info("%s", f'[AUTO-LEARN] Lỗi đồng bộ tri thức: {e}')
 
         stopwords = get_characters_config()["VN_STOPWORDS"]

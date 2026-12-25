@@ -119,14 +119,14 @@ class TestV5AuditPatches(unittest.TestCase):
         asyncio.run(_run())
 
     def test_f04_create_red_envelope_atomic_rollback(self):
-        ep.add_currency("u_lx", "LixiCreator", "xu", 500)
-        bal_before = ep.get_multi_wallet("u_lx", "LixiCreator")["xu"]
+        ep.add_currency("u_lx", "LixiCreator", "nganphieu", 500)
+        bal_before = ep.get_multi_wallet("u_lx", "LixiCreator")["nganphieu"]
 
         with patch.object(ep, "_gen_short_id", side_effect=RuntimeError("simulated insert failure")):
             with self.assertRaises(RuntimeError):
                 ep.create_red_envelope("u_lx", "LixiCreator", 200, slots=2)
 
-        bal_after = ep.get_multi_wallet("u_lx", "LixiCreator")["xu"]
+        bal_after = ep.get_multi_wallet("u_lx", "LixiCreator")["nganphieu"]
         self.assertEqual(bal_after, bal_before, "Balance must roll back when red_envelope insert fails")
 
     def test_f05_game_panel_cleans_active_round_on_error(self):

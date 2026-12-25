@@ -1,7 +1,9 @@
 from core.logger_setup import get_logger
+from shared.app_state import get_state
 _log = get_logger("ai_engine")
 
 import asyncio
+import random
 import re
 import threading
 from typing import Any
@@ -10,7 +12,7 @@ import time
 try:
     from google.genai import types
 except ImportError:
-    types = None
+    types = None  # type: ignore[assignment]
 
 from core.config import (
     FALLBACK_MODELS,
@@ -77,7 +79,6 @@ from services.ai_quota_store import (
 
 last_reply_time = {"char_1": 0.0, "char_2": 0.0}
 _API_KEY_COOLDOWN_UNTIL: dict[int, float] = {}
-_API_RR_CURSOR = 0
 _API_POOL_LOCK = threading.Lock()
 _API_COOLDOWN_SEC = 90.0
 _API_AUTH_COOLDOWN_SEC = 3600.0  # Khóa tạm 60 phút cho key lỗi 401/403
@@ -197,14 +198,47 @@ def _prepare_reply_context(
     return char, pool_entries, recent_hist, prompt, contents_payload, gen_params, budget
 
 
+_AI_BACKOFF_BASE_SEC = 0.6
+_AI_BACKOFF_CAP_SEC = 8.0
+_AI_MAX_RETRIES = 3
+_TRANSIENT_HINTS = ("503", "502", "500", "unavailable", "deadline", "timeout", "overloaded", "internal")
+
+
+def _retry_delay(attempt: int, err: Exception) -> float:
+    """Exponential backoff + jitter cho lỗi tạm thời; 0 nếu lỗi không nên thử lại."""
+    if not any(h in str(err).lower() for h in _TRANSIENT_HINTS):
+        return 0.0
+    delay = min(_AI_BACKOFF_CAP_SEC, _AI_BACKOFF_BASE_SEC * (2 ** max(0, attempt)))
+    return delay * random.uniform(0.8, 1.2)
+
+
+def _record_ai_metric(latency_ms: float, ok: bool = True) -> None:
+    st = get_state()
+    st.ai_calls_total += 1
+    if ok:
+        st.ai_latency_ms_sum += max(0.0, float(latency_ms))
+        st.ai_latency_ms_count += 1
+
+
+def get_ai_metrics() -> dict[str, float | int | bool]:
+    """Số liệu cho /metrics (không đụng DB)."""
+    st = get_state()
+    return {
+        "ai_calls_total": st.ai_calls_total,
+        "ai_latency_ms_sum": st.ai_latency_ms_sum,
+        "ai_latency_ms_count": st.ai_latency_ms_count,
+        "ai_circuit_open": st.ai_circuit_open,
+    }
+
+
 def _select_active_pool_entries(pool_entries: list) -> list[tuple[int, int, Any, str]]:
-    global _API_RR_CURSOR
     now_epoch = time.time()
     now_mono = time.monotonic()
     n_pool = len(pool_entries)
     with _API_POOL_LOCK:
-        start_idx = _API_RR_CURSOR % n_pool
-        _API_RR_CURSOR = (_API_RR_CURSOR + 1) % n_pool
+        _st = get_state()
+        start_idx = _st.api_rr_cursor % n_pool
+        _st.api_rr_cursor = (_st.api_rr_cursor + 1) % n_pool
         rotated = pool_entries[start_idx:] + pool_entries[:start_idx]
         tagged = [(idx, tot, cli, get_key_fingerprint(cli, idx)) for idx, tot, cli in rotated]
         active = []
@@ -219,8 +253,15 @@ def _select_active_pool_entries(pool_entries: list) -> list[tuple[int, int, Any,
             else:
                 cooling_scores.append((max(db_until - now_epoch, ram_until - now_mono), item))
         if not active:
+            _st.ai_circuit_open = True
+            _log.warning(
+                "[AI-BREAKER] Toàn bộ %d API key đang cooldown — tạm dùng key hết hạn sớm nhất",
+                len(cooling_scores),
+            )
             cooling_scores.sort(key=lambda pair: pair[0])
             active = [pair[1] for pair in cooling_scores]
+        else:
+            _st.ai_circuit_open = False
     return active
 
 
@@ -305,7 +346,9 @@ async def generate_reply_async(
         if gemini_client is None:
             continue
         aio_models = getattr(getattr(gemini_client, "aio", None), "models", None)
+        attempt = 0
         for model_name in FALLBACK_MODELS:
+            started = time.monotonic()
             try:
                 cfg_kwargs = {
                     "system_instruction": char["prompt"],
@@ -351,6 +394,7 @@ async def generate_reply_async(
                     char_key, raw_out, recent_hist, knowledge_context, archive_context, media_context, is_guide
                 )
                 if out_txt:
+                    _record_ai_metric((time.monotonic() - started) * 1000.0)
                     record_api_usage("reply", ok=True, input_chars=len(prompt or ""), output_chars=len(out_txt))
                     record_channel_token_usage(target_channel_id, estimate_tokens(prompt) + estimate_tokens(out_txt))
                     if cache_key:
@@ -360,6 +404,11 @@ async def generate_reply_async(
                 last_err = e
                 if _handle_gemini_error(e, char["name"], gemini_client, key_fp, len(prompt or "")):
                     break
+                delay = _retry_delay(attempt, e)
+                attempt += 1
+                if delay > 0 and attempt <= _AI_MAX_RETRIES:
+                    _log.info("[AI-RETRY] Lỗi tạm thời ở %s, chờ %.2fs (lần %d)", model_name, delay, attempt)
+                    await asyncio.sleep(delay)
                 continue
     raise RuntimeError(f"Tất cả model thất bại cho {char['name']}: {last_err}")
 
@@ -394,7 +443,9 @@ def generate_reply_sync(
     for _k_idx, _k_tot, gemini_client, key_fp in active_entries:
         if gemini_client is None:
             continue
+        attempt = 0
         for model_name in FALLBACK_MODELS:
+            started = time.monotonic()
             try:
                 cfg_kwargs = {
                     "system_instruction": char["prompt"],
@@ -424,6 +475,7 @@ def generate_reply_sync(
                     char_key, raw_out, recent_hist, knowledge_context, archive_context, media_context, is_guide
                 )
                 if out_txt:
+                    _record_ai_metric((time.monotonic() - started) * 1000.0)
                     record_api_usage("reply", ok=True, input_chars=len(prompt or ""), output_chars=len(out_txt))
                     record_channel_token_usage(target_channel_id, estimate_tokens(prompt) + estimate_tokens(out_txt))
                     if cache_key:
@@ -433,6 +485,11 @@ def generate_reply_sync(
                 last_err = e
                 if _handle_gemini_error(e, char["name"], gemini_client, key_fp, len(prompt or "")):
                     break
+                delay = _retry_delay(attempt, e)
+                attempt += 1
+                if delay > 0 and attempt <= _AI_MAX_RETRIES:
+                    _log.info("[AI-RETRY] Lỗi tạm thời ở %s, chờ %.2fs (lần %d)", model_name, delay, attempt)
+                    time.sleep(delay)
                 continue
     raise RuntimeError(f"Tất cả model thất bại cho {char['name']}: {last_err}")
 

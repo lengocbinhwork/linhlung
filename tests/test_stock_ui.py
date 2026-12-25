@@ -41,7 +41,7 @@ class TestStockUI(unittest.TestCase):
             self.assertGreater(len(png), 5000)
 
     def test_buy_sell_with_10pct_tax_and_5pct_cap(self):
-        ep.add_currency("u1", "Alice", "xu", 50_000_000)
+        ep.add_currency("u1", "Alice", "nganphieu", 50_000_000)
         # Bankrupt stock cannot be bought
         ok_n, msg_n = stock_ui.buy_stock_v2("u1", "Alice", "NOOD", 1)
         self.assertFalse(ok_n)
@@ -60,24 +60,25 @@ class TestStockUI(unittest.TestCase):
         info, _ = stock_ui.get_stock_history("VAPH", "1d")
         price = int(info["price"])
         expected_cost = price * 10 + int(round(price * 10 * 0.10))
-        bal_before = ep.get_multi_wallet("u1")["xu"]
+        bal_before = ep.get_multi_wallet("u1")["nganphieu"]
         ok_b, _ = stock_ui.buy_stock_v2("u1", "Alice", "VAPH", 10)
         self.assertTrue(ok_b)
-        self.assertEqual(ep.get_multi_wallet("u1")["xu"], bal_before - expected_cost)
+        self.assertEqual(ep.get_multi_wallet("u1")["nganphieu"], bal_before - expected_cost)
         self.assertEqual(stock_ui.get_user_holding("u1", "VAPH"), 10)
 
         # Sell 10 VAPH: credits gross * 0.90
         expected_net = price * 10 - int(round(price * 10 * 0.10))
-        bal_mid = ep.get_multi_wallet("u1")["xu"]
+        bal_mid = ep.get_multi_wallet("u1")["nganphieu"]
         ok_s, _ = stock_ui.sell_stock_v2("u1", "Alice", "VAPH", 10)
         self.assertTrue(ok_s)
-        self.assertEqual(ep.get_multi_wallet("u1")["xu"], bal_mid + expected_net)
+        self.assertEqual(ep.get_multi_wallet("u1")["nganphieu"], bal_mid + expected_net)
         self.assertEqual(stock_ui.get_user_holding("u1", "VAPH"), 0)
 
 
 
     def test_stub_discord_without_modal_safe(self):
-        import types, importlib
+        import importlib
+        import types
         fake = types.ModuleType("discord")
         fake.ui = types.ModuleType("discord.ui")
         with patch.object(stock_ui, "discord", fake):

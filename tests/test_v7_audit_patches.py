@@ -30,7 +30,7 @@ class TestV7AuditPatches(unittest.TestCase):
             test_db = os.path.join(tmp, "v7_panels.db")
             with patch.object(db_core, "DB_PATH", test_db), patch.object(ep, "DB_PATH", test_db, create=True):
                 db_core.init_db()
-                ep.add_currency("u_race", "Tester", "xu", 1000)
+                ep.add_currency("u_race", "Tester", "nganphieu", 1000)
                 round_state = {
                     "active": True,
                     "round_id": "v7r001",
@@ -61,12 +61,13 @@ class TestV7AuditPatches(unittest.TestCase):
                 self.assertEqual(len(lines), 1)
                 self.assertIn("+360", lines[0])
 
-    def test_v7_04_refund_stale_preserves_non_xu_pending_bet(self):
+    def test_v7_04_refund_stale_covers_all_currencies(self):
+        """T06 thay đổi hành vi: pending_bet loại tiền khác cũng được hoàn (trước chỉ xu/kct)."""
         with tempfile.TemporaryDirectory() as tmp:
             test_db = os.path.join(tmp, "v7_non_xu.db")
             with patch.object(db_core, "DB_PATH", test_db):
                 db_core.init_db()
-                db_core.record_pending_bet("r_kct", "custom", "u_kct", 5, "Alice", currency="gem")
+                db_core.record_pending_bet("r_gem", "custom", "u_gem", 5, "Alice", currency="vanngocmay")
                 conn = sqlite3.connect(test_db)
                 try:
                     conn.execute("UPDATE pending_bets SET created_ts = ?", (time.time() - 300.0,))
@@ -75,11 +76,16 @@ class TestV7AuditPatches(unittest.TestCase):
                     conn.close()
 
                 refunded = db_core.refund_stale_pending_bets(max_age_sec=60.0)
-                self.assertEqual(refunded, [])
+                self.assertEqual(len(refunded), 1)
+                self.assertEqual(refunded[0]["currency"], "vanngocmay")
                 conn = sqlite3.connect(test_db)
                 try:
-                    left = conn.execute("SELECT COUNT(*) FROM pending_bets WHERE round_id = 'r_kct'").fetchone()[0]
-                    self.assertEqual(left, 1)
+                    left = conn.execute("SELECT COUNT(*) FROM pending_bets WHERE round_id = 'r_gem'").fetchone()[0]
+                    rubies = conn.execute(
+                        "SELECT rubies FROM economy_wallets WHERE discord_id = 'u_gem'"
+                    ).fetchone()[0]
+                    self.assertEqual(left, 0)
+                    self.assertEqual(int(rubies), 5)
                 finally:
                     conn.close()
 

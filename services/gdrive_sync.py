@@ -18,12 +18,14 @@ try:
     from googleapiclient.discovery import build
     from googleapiclient.http import MediaFileUpload, MediaIoBaseDownload
 except ImportError:
-    Request = None
-    service_account = None
-    Credentials = None
+    Request = None  # type: ignore[assignment,misc]
+    service_account = None  # type: ignore[assignment]
+    Credentials = None  # type: ignore[assignment,misc]
     build = None
     MediaFileUpload = None
     MediaIoBaseDownload = None
+
+from shared.errors import JSON_ERRORS
 
 from shared.config import (
     BASE_DIR,
@@ -46,6 +48,18 @@ from shared.config import (
 from services.db_core import create_db_backup
 from shared.runtime_hooks import export_knowledge_snapshot
 from services.utils import get_today_log_path, vn_now, write_daily_log
+
+try:
+    from google.auth.exceptions import GoogleAuthError
+    from googleapiclient.errors import HttpError
+except ImportError:  # pragma: no cover - thiếu thư viện Google
+    GoogleAuthError = None  # type: ignore[assignment,misc]
+    HttpError = None
+
+#: Lỗi Google Drive/Auth + I/O tệp cục bộ khi upload/download.
+_DRIVE_ERRORS: tuple[type[BaseException], ...] = tuple(
+    t for t in (HttpError, GoogleAuthError, OSError, ValueError, RuntimeError) if t is not None
+)
 
 GDRIVE_SCOPES = ["https://www.googleapis.com/auth/drive.file"]
 _GDRIVE_SERVICE = None
@@ -209,10 +223,10 @@ def upload_or_update_drive_file(
             supportsAllDrives=True,
         ).execute()
         return True, f"Đã tải mới lên Drive: {drive_filename}"
-    except Exception as e:
+    except _DRIVE_ERRORS as e:
         try:
             get_gdrive_service(force_refresh=True)
-        except Exception as re_exc:
+        except _DRIVE_ERRORS as re_exc:
             _log.info("%s", f'[GDRIVE-REFRESH] Không làm mới được kết nối: {re_exc}')
         return False, f"Lỗi Drive ({drive_filename}): {e}"
 
@@ -242,7 +256,7 @@ def download_drive_file_if_exists(drive_filename: str, local_filepath: str) -> b
         with open(local_filepath, "wb") as f:
             f.write(fh.getvalue())
         return True
-    except Exception as e:
+    except _DRIVE_ERRORS as e:
         _log.info("%s", f'[GDRIVE-RESTORE] Không tải được {drive_filename}: {e}')
         return False
 
@@ -346,7 +360,7 @@ def load_last_synced_file_hashes() -> dict[str, str]:
         if isinstance(data, dict) and isinstance(data.get("files"), dict):
             return {str(k): str(v) for k, v in data["files"].items()}
         return {}
-    except Exception:
+    except JSON_ERRORS:
         return {}
 
 
@@ -361,7 +375,7 @@ def save_last_synced_file_hashes(file_hashes: dict[str, str]):
                 indent=2,
             )
         os.replace(tmp_state, CODE_SYNC_STATE_FILE)
-    except Exception as e:
+    except (OSError, ValueError, TypeError) as e:
         _log.warning("%s", f'[GDRIVE-CODE] Lỗi lưu trạng thái hash: {e}')
 
 
@@ -421,7 +435,7 @@ def sync_code_if_changed_sync(force: bool = False) -> tuple[bool, str]:
                 return True, f"Đã đồng bộ: {joined} | Lỗi: {'; '.join(errors)}"
             return True, f"Đã đồng bộ lên Drive: {joined}"
         return False, "; ".join(errors)
-    except Exception as e:
+    except _DRIVE_ERRORS as e:
         return False, f"Lỗi kiểm tra/đồng bộ code: {e}"
 
 

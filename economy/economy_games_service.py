@@ -5,6 +5,7 @@ import asyncio
 import random
 import time
 from typing import Any
+from shared.errors import JSON_ERRORS
 
 import economy.economy_plus as ep
 from services.db_core import _DB_LOCK, _connect
@@ -64,25 +65,25 @@ def play_baucua(discord_id: str, display_name: str, pick_raw: str, amount: int) 
         return False, "Chọn cửa hợp lệ: `bau`, `cua`, `tom`, `ca`, `ga`, `nai`."
     bet = min(_MAX_BET_DEFAULT, int(amount))
     if bet <= 0:
-        return False, "Số Xu cược phải lớn hơn 0."
-    ok, bal_after = atomic_spend_currency(discord_id, display_name, "xu", bet)
+        return False, "Số Ngân phiếu cược phải lớn hơn 0."
+    ok, bal_after = atomic_spend_currency(discord_id, display_name, "nganphieu", bet)
     if not ok:
-        return False, f"Ví bạn không đủ **{bet:,} Xu** (hiện có **{bal_after:,} Xu**)."
+        return False, f"Ví bạn không đủ **{bet:,} Ngân phiếu** (hiện có **{bal_after:,} Ngân phiếu**)."
     rolls = random.choices(list(BAUCUA_ITEMS.keys()), k=3)
     matches = rolls.count(pick)
     r_str = " | ".join(f"{BAUCUA_ITEMS[x][0]} {BAUCUA_ITEMS[x][1]}" for x in rolls)
     p_em, p_lbl = BAUCUA_ITEMS[pick]
     if matches > 0:
         payout = bet * (matches + 1)
-        new_bal = add_currency(discord_id, display_name, "xu", payout)
+        new_bal = add_currency(discord_id, display_name, "nganphieu", payout)
         with _DB_LOCK:
             with _connect() as conn:
                 _record_tx_locked(conn, str(discord_id), "baucua_win", payout - bet, new_bal, f"Bầu cua trúng x{matches+1} ({pick})")
-        return True, f"🎲 **BẦU CUA:** {r_str}\n🎉 Cửa {p_em} **{p_lbl}** về **{matches} lần**! Bạn thắng **+{payout - bet:,} Xu** (nhận {payout:,} Xu). Ví: **{new_bal:,} Xu**"
+        return True, f"🎲 **BẦU CUA:** {r_str}\n🎉 Cửa {p_em} **{p_lbl}** về **{matches} lần**! Bạn thắng **+{payout - bet:,} Ngân phiếu** (nhận {payout:,} Ngân phiếu). Ví: **{new_bal:,} Ngân phiếu**"
     with _DB_LOCK:
         with _connect() as conn:
             _record_tx_locked(conn, str(discord_id), "baucua_lose", -bet, bal_after, f"Bầu cua thua ({pick})")
-    return True, f"🎲 **BẦU CUA:** {r_str}\n💨 Cửa {p_em} **{p_lbl}** không về. Bạn mất **-{bet:,} Xu**. Ví: **{bal_after:,} Xu**"
+    return True, f"🎲 **BẦU CUA:** {r_str}\n💨 Cửa {p_em} **{p_lbl}** không về. Bạn mất **-{bet:,} Ngân phiếu**. Ví: **{bal_after:,} Ngân phiếu**"
 
 
 def play_coinflip(discord_id: str, display_name: str, side_raw: str, amount: int) -> tuple[bool, str]:
@@ -95,23 +96,23 @@ def play_coinflip(discord_id: str, display_name: str, side_raw: str, amount: int
         return False, "Chọn mặt hợp lệ: `h` (ngửa) hoặc `t` (sấp). Ví dụ: `scf h 100`."
     bet = min(_MAX_BET_DEFAULT, int(amount))
     if bet <= 0:
-        return False, "Số Xu cược phải lớn hơn 0."
-    ok, bal_after = atomic_spend_currency(discord_id, display_name, "xu", bet)
+        return False, "Số Ngân phiếu cược phải lớn hơn 0."
+    ok, bal_after = atomic_spend_currency(discord_id, display_name, "nganphieu", bet)
     if not ok:
-        return False, f"Ví bạn không đủ **{bet:,} Xu** (hiện có **{bal_after:,} Xu**)."
+        return False, f"Ví bạn không đủ **{bet:,} Ngân phiếu** (hiện có **{bal_after:,} Ngân phiếu**)."
     res = random.choice(["h", "t"])
     lbl = "Ngửa (H)" if res == "h" else "Sấp (T)"
     if res == pick:
         payout = bet * 2
-        new_bal = add_currency(discord_id, display_name, "xu", payout)
+        new_bal = add_currency(discord_id, display_name, "nganphieu", payout)
         with _DB_LOCK:
             with _connect() as conn:
                 _record_tx_locked(conn, str(discord_id), "coinflip_win", bet, new_bal, f"Tung xu thắng ({lbl})")
-        return True, f"{COIN_ICON} Đồng xu ra **{lbl}**! 🎉 Bạn thắng **+{bet:,} Xu**. Ví: **{new_bal:,} Xu**"
+        return True, f"{COIN_ICON} Đồng xu ra **{lbl}**! 🎉 Bạn thắng **+{bet:,} Ngân phiếu**. Ví: **{new_bal:,} Ngân phiếu**"
     with _DB_LOCK:
         with _connect() as conn:
             _record_tx_locked(conn, str(discord_id), "coinflip_lose", -bet, bal_after, f"Tung xu thua ({lbl})")
-    return True, f"{COIN_ICON} Đồng xu ra **{lbl}**! 💨 Bạn thua **-{bet:,} Xu**. Ví: **{bal_after:,} Xu**"
+    return True, f"{COIN_ICON} Đồng xu ra **{lbl}**! 💨 Bạn thua **-{bet:,} Ngân phiếu**. Ví: **{bal_after:,} Ngân phiếu**"
 
 
 def play_dice(discord_id: str, display_name: str, face: int, amount: int) -> tuple[bool, str]:
@@ -119,22 +120,22 @@ def play_dice(discord_id: str, display_name: str, face: int, amount: int) -> tup
         return False, "Chọn mặt xúc xắc từ **1 đến 6**. Ví dụ: `sdice 6 100`."
     bet = min(_MAX_BET_DEFAULT, int(amount))
     if bet <= 0:
-        return False, "Số Xu cược phải lớn hơn 0."
-    ok, bal_after = atomic_spend_currency(discord_id, display_name, "xu", bet)
+        return False, "Số Ngân phiếu cược phải lớn hơn 0."
+    ok, bal_after = atomic_spend_currency(discord_id, display_name, "nganphieu", bet)
     if not ok:
-        return False, f"Ví bạn không đủ **{bet:,} Xu** (hiện có **{bal_after:,} Xu**)."
+        return False, f"Ví bạn không đủ **{bet:,} Ngân phiếu** (hiện có **{bal_after:,} Ngân phiếu**)."
     rolled = random.randint(1, 6)
     if rolled == face:
         payout = bet * 6
-        new_bal = add_currency(discord_id, display_name, "xu", payout)
+        new_bal = add_currency(discord_id, display_name, "nganphieu", payout)
         with _DB_LOCK:
             with _connect() as conn:
                 _record_tx_locked(conn, str(discord_id), "dice_win", payout - bet, new_bal, f"Xúc xắc trúng mặt {rolled}")
-        return True, f"🎲 Xúc xắc lăn ra **{rolled}**! Trúng đậm **×6**: **+{payout - bet:,} Xu** (nhận {payout:,} Xu). Ví: **{new_bal:,} Xu**"
+        return True, f"🎲 Xúc xắc lăn ra **{rolled}**! Trúng đậm **×6**: **+{payout - bet:,} Ngân phiếu** (nhận {payout:,} Ngân phiếu). Ví: **{new_bal:,} Ngân phiếu**"
     with _DB_LOCK:
         with _connect() as conn:
             _record_tx_locked(conn, str(discord_id), "dice_lose", -bet, bal_after, f"Xúc xắc trượt ({face} vs {rolled})")
-    return True, f"🎲 Xúc xắc lăn ra **{rolled}** (bạn chọn {face}). Mất **-{bet:,} Xu**. Ví: **{bal_after:,} Xu**"
+    return True, f"🎲 Xúc xắc lăn ra **{rolled}** (bạn chọn {face}). Mất **-{bet:,} Ngân phiếu**. Ví: **{bal_after:,} Ngân phiếu**"
 
 
 def play_hilo(discord_id: str, display_name: str, pick_raw: str, amount: int) -> tuple[bool, str]:
@@ -147,68 +148,68 @@ def play_hilo(discord_id: str, display_name: str, pick_raw: str, amount: int) ->
         return False, "Chọn `cao` hoặc `thap`. Ví dụ: `sct cao 100`."
     bet = min(_MAX_BET_DEFAULT, int(amount))
     if bet <= 0:
-        return False, "Số Xu cược phải lớn hơn 0."
-    ok, bal_after = atomic_spend_currency(discord_id, display_name, "xu", bet)
+        return False, "Số Ngân phiếu cược phải lớn hơn 0."
+    ok, bal_after = atomic_spend_currency(discord_id, display_name, "nganphieu", bet)
     if not ok:
-        return False, f"Ví bạn không đủ **{bet:,} Xu** (hiện có **{bal_after:,} Xu**)."
+        return False, f"Ví bạn không đủ **{bet:,} Ngân phiếu** (hiện có **{bal_after:,} Ngân phiếu**)."
     base = random.randint(20, 80)
     nxt = random.randint(1, 100)
     won = (pick == "cao" and nxt > base) or (pick == "thap" and nxt < base)
     if nxt == base:
-        new_bal = add_currency(discord_id, display_name, "xu", bet)
-        return True, f"🃏 Số mốc **{base}** → rút ra **{nxt}** (Hòa!). Hoàn lại **{bet:,} Xu**. Ví: **{new_bal:,} Xu**"
+        new_bal = add_currency(discord_id, display_name, "nganphieu", bet)
+        return True, f"🃏 Số mốc **{base}** → rút ra **{nxt}** (Hòa!). Hoàn lại **{bet:,} Ngân phiếu**. Ví: **{new_bal:,} Ngân phiếu**"
     if won:
         payout = bet * 2
-        new_bal = add_currency(discord_id, display_name, "xu", payout)
+        new_bal = add_currency(discord_id, display_name, "nganphieu", payout)
         with _DB_LOCK:
             with _connect() as conn:
                 _record_tx_locked(conn, str(discord_id), "hilo_win", bet, new_bal, f"Cao thấp thắng ({base}->{nxt})")
-        return True, f"🃏 Số mốc **{base}** → rút ra **{nxt}**! 🎉 Bạn thắng **+{bet:,} Xu**. Ví: **{new_bal:,} Xu**"
+        return True, f"🃏 Số mốc **{base}** → rút ra **{nxt}**! 🎉 Bạn thắng **+{bet:,} Ngân phiếu**. Ví: **{new_bal:,} Ngân phiếu**"
     with _DB_LOCK:
         with _connect() as conn:
             _record_tx_locked(conn, str(discord_id), "hilo_lose", -bet, bal_after, f"Cao thấp thua ({base}->{nxt})")
-    return True, f"🃏 Số mốc **{base}** → rút ra **{nxt}**! 💨 Bạn thua **-{bet:,} Xu**. Ví: **{bal_after:,} Xu**"
+    return True, f"🃏 Số mốc **{base}** → rút ra **{nxt}**! 💨 Bạn thua **-{bet:,} Ngân phiếu**. Ví: **{bal_after:,} Ngân phiếu**"
 
 
-def play_lucky_wheel(discord_id: str, display_name: str, mode: str = "xu") -> tuple[bool, str]:
-    m = (mode or "xu").strip().lower()
-    if m in ("orb", "orbs"):
-        ok, rem = atomic_spend_currency(discord_id, display_name, "orbs", 10)
+def play_lucky_wheel(discord_id: str, display_name: str, mode: str = "nganphieu") -> tuple[bool, str]:
+    m = (mode or "nganphieu").strip().lower()
+    if m in ("orb", "vanngockhoa"):
+        ok, rem = atomic_spend_currency(discord_id, display_name, "vanngockhoa", 10)
         if not ok:
-            return False, f"🔮 **Vòng Quay Orbs** cần **10 {ORBS_ICON} Orbs** (bạn đang có **{rem}** Orbs)."
+            return False, f"🔮 **Vòng Quay Văn ngọc khóa** cần **10 {ORBS_ICON} Văn ngọc khóa** (bạn đang có **{rem}** Văn ngọc khóa)."
         roll = random.random()
         if roll < 0.03:
-            add_currency(discord_id, display_name, "ruby", 1)
-            return True, f"🔮 **VÒNG QUAY ORBS** (-10 Orbs): ✨ **JACKPOT!** Trúng **+1 {RUBY_ICON} Ngọc Hồng (Ruby)**!"
+            add_currency(discord_id, display_name, "vanngocmay", 1)
+            return True, f"🔮 **VÒNG QUAY ORBS** (-10 Văn ngọc khóa): ✨ **JACKPOT!** Trúng **+1 {RUBY_ICON} Văn ngọc mây (Văn ngọc mây)**!"
         if roll < 0.18:
-            add_currency(discord_id, display_name, "kct", 3)
-            return True, f"🔮 **VÒNG QUAY ORBS** (-10 Orbs): Trúng **+3 {KCT_ICON} Kim Cương Tím**!"
+            add_currency(discord_id, display_name, "vanngocnap", 3)
+            return True, f"🔮 **VÒNG QUAY ORBS** (-10 Văn ngọc khóa): Trúng **+3 {KCT_ICON} Văn ngọc nạp**!"
         if roll < 0.45:
-            add_currency(discord_id, display_name, "ticket", 2)
-            return True, f"🔮 **VÒNG QUAY ORBS** (-10 Orbs): Trúng **+2 {TICKET_ICON} Vé**!"
+            add_currency(discord_id, display_name, "xu", 2)
+            return True, f"🔮 **VÒNG QUAY ORBS** (-10 Văn ngọc khóa): Trúng **+2 {TICKET_ICON} Xu**!"
         xu = random.randint(400, 1800)
-        bal = add_currency(discord_id, display_name, "xu", xu)
-        return True, f"🔮 **VÒNG QUAY ORBS** (-10 Orbs): Trúng **+{xu:,} {COIN_ICON} Xu**! Ví: **{bal:,} Xu**"
+        bal = add_currency(discord_id, display_name, "nganphieu", xu)
+        return True, f"🔮 **VÒNG QUAY ORBS** (-10 Văn ngọc khóa): Trúng **+{xu:,} {COIN_ICON} Ngân phiếu**! Ví: **{bal:,} Ngân phiếu**"
 
-    # Default: Xu wheel (500 Xu)
-    ok, rem = atomic_spend_currency(discord_id, display_name, "xu", 500)
+    # Default: Ngân phiếu wheel (500 Ngân phiếu)
+    ok, rem = atomic_spend_currency(discord_id, display_name, "nganphieu", 500)
     if not ok:
-        return False, f"🎡 **Vòng Quay May Mắn** cần **500 {COIN_ICON} Xu** (bạn đang có **{rem:,}** Xu)."
+        return False, f"🎡 **Vòng Quay May Mắn** cần **500 {COIN_ICON} Ngân phiếu** (bạn đang có **{rem:,}** Ngân phiếu)."
     roll = random.random()
     if roll < 0.06:
-        add_currency(discord_id, display_name, "kct", 2)
-        return True, f"🎡 **VÒNG QUAY XU** (-500 Xu): Trúng **+2 {KCT_ICON} Kim Cương Tím**!"
+        add_currency(discord_id, display_name, "vanngocnap", 2)
+        return True, f"🎡 **VÒNG QUAY XU** (-500 Ngân phiếu): Trúng **+2 {KCT_ICON} Văn ngọc nạp**!"
     if roll < 0.22:
-        add_currency(discord_id, display_name, "orbs", 8)
-        return True, f"🎡 **VÒNG QUAY XU** (-500 Xu): Trúng **+8 {ORBS_ICON} Orbs**!"
+        add_currency(discord_id, display_name, "vanngockhoa", 8)
+        return True, f"🎡 **VÒNG QUAY XU** (-500 Ngân phiếu): Trúng **+8 {ORBS_ICON} Văn ngọc khóa**!"
     if roll < 0.42:
-        add_currency(discord_id, display_name, "ticket", 1)
-        return True, f"🎡 **VÒNG QUAY XU** (-500 Xu): Trúng **+1 {TICKET_ICON} Vé**!"
+        add_currency(discord_id, display_name, "xu", 1)
+        return True, f"🎡 **VÒNG QUAY XU** (-500 Ngân phiếu): Trúng **+1 {TICKET_ICON} Xu**!"
     if roll < 0.80:
         xu = random.choice([250, 500, 750, 1000, 1500])
-        bal = add_currency(discord_id, display_name, "xu", xu)
-        return True, f"🎡 **VÒNG QUAY XU** (-500 Xu): Trúng **+{xu:,} {COIN_ICON} Xu**! Ví: **{bal:,} Xu**"
-    return True, f"🎡 **VÒNG QUAY XU** (-500 Xu): Ôi trượt rồi, chúc may mắn lần sau! Ví: **{rem:,} Xu**"
+        bal = add_currency(discord_id, display_name, "nganphieu", xu)
+        return True, f"🎡 **VÒNG QUAY XU** (-500 Ngân phiếu): Trúng **+{xu:,} {COIN_ICON} Ngân phiếu**! Ví: **{bal:,} Ngân phiếu**"
+    return True, f"🎡 **VÒNG QUAY XU** (-500 Ngân phiếu): Ôi trượt rồi, chúc may mắn lần sau! Ví: **{rem:,} Ngân phiếu**"
 
 
 def play_guess_number(discord_id: str, display_name: str, guess: int) -> tuple[bool, str]:
@@ -222,9 +223,9 @@ def play_guess_number(discord_id: str, display_name: str, guess: int) -> tuple[b
                 return False, f"⏳ Bạn vừa đoán số xong, thử lại sau **{_fmt_wait(wait)}**."
     target = random.randint(1, 20)
     if guess == target:
-        bal = add_currency(uid, display_name, "xu", 500)
-        add_currency(uid, display_name, "orbs", 3)
-        return True, f"🎯 **CHÍNH XÁC!** Số bí ẩn là **{target}**! Thưởng **+500 {COIN_ICON} Xu** và **+3 {ORBS_ICON} Orbs**. Ví: **{bal:,} Xu**"
+        bal = add_currency(uid, display_name, "nganphieu", 500)
+        add_currency(uid, display_name, "vanngockhoa", 3)
+        return True, f"🎯 **CHÍNH XÁC!** Số bí ẩn là **{target}**! Thưởng **+500 {COIN_ICON} Ngân phiếu** và **+3 {ORBS_ICON} Văn ngọc khóa**. Ví: **{bal:,} Ngân phiếu**"
     return True, f"🔢 Số bí ẩn là **{target}** (bạn đoán {guess}). Chưa trúng — thử lại sau 3 phút nhé!"
 
 
@@ -235,7 +236,7 @@ def create_red_envelope(creator_id: str, creator_name: str, total_amount: int, s
     amt = int(total_amount)
     n_slots = max(2, min(20, int(slots)))
     if amt < n_slots * 10:
-        return False, f"Số Xu lì xì tối thiểu cho {n_slots} suất là **{n_slots * 10:,} Xu**.", ""
+        return False, f"Số Ngân phiếu lì xì tối thiểu cho {n_slots} suất là **{n_slots * 10:,} Ngân phiếu**.", ""
     uid = str(creator_id)
     now_iso = _now_iso()
     with _DB_LOCK:
@@ -248,7 +249,7 @@ def create_red_envelope(creator_id: str, creator_name: str, total_amount: int, s
             if cur.rowcount != 1:
                 row = conn.execute("SELECT balance FROM economy_wallets WHERE discord_id = ?", (uid,)).fetchone()
                 have = int(row["balance"]) if row else 0
-                return False, f"Bạn không đủ **{amt:,} Xu** để phát lì xì (hiện có **{have:,} Xu**).", ""
+                return False, f"Bạn không đủ **{amt:,} Ngân phiếu** để phát lì xì (hiện có **{have:,} Ngân phiếu**).", ""
             bal_row = conn.execute("SELECT balance FROM economy_wallets WHERE discord_id = ?", (uid,)).fetchone()
             bal_after = int(bal_row["balance"]) if bal_row else 0
             eid = _gen_short_id("lx", 6)
@@ -259,7 +260,7 @@ def create_red_envelope(creator_id: str, creator_name: str, total_amount: int, s
             )
             _record_tx_locked(conn, uid, "lixi_send", -amt, bal_after, f"Phát lì xì {eid} ({n_slots} suất)")
     msg = (
-        f"🧧 **{creator_name}** vừa tung phong bao lì xì **{amt:,} {COIN_ICON} Xu** ({n_slots} suất)!\n"
+        f"🧧 **{creator_name}** vừa tung phong bao lì xì **{amt:,} {COIN_ICON} Ngân phiếu** ({n_slots} suất)!\n"
         f"• Bấm nút bên dưới hoặc gõ `snhanlixi {eid}` để nhận lộc!"
     )
     return True, msg, eid
@@ -279,10 +280,10 @@ def claim_red_envelope(envelope_id: str, user_id: str, user_name: str) -> tuple[
                 return False, "Bao lì xì này đã được nhận hết rồi!"
             try:
                 claims = json.loads(row["claims_json"] or "{}")
-            except Exception:
+            except (ValueError, TypeError):
                 claims = {}
             if uid in claims:
-                return False, f"Bạn đã nhận lì xì này rồi (**+{claims[uid]:,} Xu**)."
+                return False, f"Bạn đã nhận lì xì này rồi (**+{claims[uid]:,} Ngân phiếu**)."
             if rem_slots == 1:
                 got = rem_amt
             else:
@@ -304,7 +305,7 @@ def claim_red_envelope(envelope_id: str, user_id: str, user_name: str) -> tuple[
             bal_row = conn.execute("SELECT balance FROM economy_wallets WHERE discord_id = ?", (uid,)).fetchone()
             new_bal = int(bal_row["balance"]) if bal_row else got
             _record_tx_locked(conn, uid, "lixi_claim", got, new_bal, f"Nhận lì xì {eid}")
-    return True, f"🧧 **{user_name}** đã bốc được **+{got:,} {COIN_ICON} Xu** từ lì xì của **{row['creator_name']}**! (Còn {new_rem_slots} suất)"
+    return True, f"🧧 **{user_name}** đã bốc được **+{got:,} {COIN_ICON} Ngân phiếu** từ lì xì của **{row['creator_name']}**! (Còn {new_rem_slots} suất)"
 
 
 # ==============================================================================
@@ -376,24 +377,24 @@ def get_extended_leaderboard(board: str, limit: int = 10) -> tuple[str, list[tup
     lim = max(1, min(20, int(limit)))
     with _DB_LOCK:
         with _connect() as conn:
-            if board == "kct":
+            if board == "vanngocnap":
                 rows = conn.execute(
                     "SELECT display_name, kct AS val FROM economy_wallets WHERE kct > 0 ORDER BY kct DESC LIMIT ?",
                     (lim,),
                 ).fetchall()
-                return f"{KCT_ICON} **BXH Kim Cương Tím (KCT):**", [(str(r["display_name"]), f"**{int(r['val']):,} KCT**") for r in rows]
-            if board == "orbs":
+                return f"{KCT_ICON} **BXH Văn ngọc nạp (Văn ngọc nạp):**", [(str(r["display_name"]), f"**{int(r['val']):,} Văn ngọc nạp**") for r in rows]
+            if board == "vanngockhoa":
                 rows = conn.execute(
                     "SELECT display_name, orbs AS val FROM economy_wallets WHERE orbs > 0 ORDER BY orbs DESC LIMIT ?",
                     (lim,),
                 ).fetchall()
-                return f"{ORBS_ICON} **BXH Orbs:**", [(str(r["display_name"]), f"**{int(r['val']):,} Orbs**") for r in rows]
-            if board == "ruby":
+                return f"{ORBS_ICON} **BXH Văn ngọc khóa:**", [(str(r["display_name"]), f"**{int(r['val']):,} Văn ngọc khóa**") for r in rows]
+            if board == "vanngocmay":
                 rows = conn.execute(
                     "SELECT display_name, rubies AS val FROM economy_wallets WHERE rubies > 0 ORDER BY rubies DESC LIMIT ?",
                     (lim,),
                 ).fetchall()
-                return f"{RUBY_ICON} **BXH Ngọc Hồng (Ruby):**", [(str(r["display_name"]), f"**{int(r['val']):,} Ruby**") for r in rows]
+                return f"{RUBY_ICON} **BXH Văn ngọc mây (Văn ngọc mây):**", [(str(r["display_name"]), f"**{int(r['val']):,} Văn ngọc mây**") for r in rows]
             if board == "cp":
                 stocks = {s["symbol"]: int(s["price"]) for s in _seed_and_drift_stocks_locked(conn)}
                 rows = conn.execute("SELECT discord_id, symbol, qty FROM stock_holdings WHERE qty > 0").fetchall()
@@ -405,7 +406,7 @@ def get_extended_leaderboard(board: str, limit: int = 10) -> tuple[str, list[tup
                 out = []
                 for uid, val in top:
                     nr = conn.execute("SELECT display_name FROM economy_wallets WHERE discord_id = ?", (uid,)).fetchone()
-                    out.append((str(nr["display_name"]) if nr else uid, f"**{val:,} Xu**"))
+                    out.append((str(nr["display_name"]) if nr else uid, f"**{val:,} Ngân phiếu**"))
                 return "📈 **BXH Cổ Đông (Giá trị Cổ Phiếu):**", out
     return "🏆 **BXH:**", []
 

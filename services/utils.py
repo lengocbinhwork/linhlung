@@ -1,5 +1,6 @@
 import json
 from shared.logger_setup import get_logger
+from shared.errors import JSON_ERRORS
 _log = get_logger("utils")
 
 import os
@@ -11,7 +12,7 @@ from zoneinfo import ZoneInfo
 try:
     import discord
 except ImportError:
-    discord = None
+    discord = None  # type: ignore[assignment]
 
 from shared.config import (
     ADMIN_USER_IDS,
@@ -185,7 +186,7 @@ def write_daily_log(speaker: str, text: str, tag: str = "CHAT"):
             fpath, _ = get_today_log_path()
             with open(fpath, "a", encoding="utf-8") as f:
                 f.write(f"[{vn_now().strftime('%Y-%m-%d %H:%M:%S')}] [{tag}] {speaker}: {clean}\n")
-        except Exception as e:
+        except (OSError, ValueError) as e:
             _log.info("%s", f'[LOG] Lỗi ghi file nhật ký: {e}')
 
 

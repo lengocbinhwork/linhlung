@@ -1,6 +1,9 @@
 import asyncio
+import atexit
 
 from core.bot import create_bot, create_command_bot
+from shared import bot_lock
+from shared.errors import DISCORD_ERRORS
 from core.config import AYIN_BOT_TOKEN, DISCORD_BOT_TOKEN, JESSICA_BOT_TOKEN, LINHLUNG_BOT_TOKEN
 from core.memory_engine import init_db
 
@@ -23,7 +26,7 @@ async def _run_bot_with_backoff(label: str, bot_factory, token: str, max_backoff
             if bot is not None:
                 try:
                     await bot.close()
-                except Exception as close_exc:
+                except DISCORD_ERRORS as close_exc:
                     _log.debug("[MULTI-BOT] Lỗi đóng bot %s khi hủy tác vụ: %s", label, close_exc)
             raise
         except Exception as exc:
@@ -31,7 +34,7 @@ async def _run_bot_with_backoff(label: str, bot_factory, token: str, max_backoff
             if bot is not None:
                 try:
                     await bot.close()
-                except Exception as close_exc:
+                except DISCORD_ERRORS as close_exc:
                     _log.debug("[MULTI-BOT] Lỗi đóng bot %s trước khi thử lại: %s", label, close_exc)
             await asyncio.sleep(delay)
             delay = min(max_backoff, delay * 2)
@@ -53,7 +56,7 @@ async def _run_multi_bots(jessica_token: str, ayin_token: str, linhlung_token: s
     await asyncio.gather(*tasks, return_exceptions=True)
 
 
-def main():
+def _run_bots() -> None:
     has_j = _is_valid_token(JESSICA_BOT_TOKEN)
     has_a = _is_valid_token(AYIN_BOT_TOKEN)
     has_l = _is_valid_token(LINHLUNG_BOT_TOKEN)
@@ -91,6 +94,16 @@ def main():
     init_db()
     char_key = "char_2" if (has_a and DISCORD_BOT_TOKEN == AYIN_BOT_TOKEN) else "char_1"
     create_bot(char_key=char_key, is_primary=True, handle_commands=True).run(DISCORD_BOT_TOKEN)
+
+
+def main() -> None:
+    """Khởi chạy bot kèm tệp cờ ``bot_running.lock`` cho Dashboard biết bot đang chạy."""
+    flag = bot_lock.acquire()
+    atexit.register(bot_lock.release, flag)
+    try:
+        _run_bots()
+    finally:
+        bot_lock.release(flag)
 
 
 if __name__ == "__main__":
