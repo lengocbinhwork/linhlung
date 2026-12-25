@@ -382,7 +382,7 @@ def get_extended_leaderboard(board: str, limit: int = 10) -> tuple[str, list[tup
                     "SELECT display_name, kct AS val FROM economy_wallets WHERE kct > 0 ORDER BY kct DESC LIMIT ?",
                     (lim,),
                 ).fetchall()
-                return f"{KCT_ICON} **BXH Văn ngọc nạp (Văn ngọc nạp):**", [(str(r["display_name"]), f"**{int(r['val']):,} Văn ngọc nạp**") for r in rows]
+                return f"{KCT_ICON} **BXH Văn ngọc nạp:**", [(str(r["display_name"]), f"**{int(r['val']):,} Văn ngọc nạp**") for r in rows]
             if board == "vanngockhoa":
                 rows = conn.execute(
                     "SELECT display_name, orbs AS val FROM economy_wallets WHERE orbs > 0 ORDER BY orbs DESC LIMIT ?",

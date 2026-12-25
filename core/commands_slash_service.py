@@ -402,6 +402,18 @@ def _register_admin_slash(cmd_mod: Any, tree: Any) -> None:
                 cnt += 1
         await interaction.followup.send(f"📝 Đã đồng bộ **{cnt}** tên ingame từ <#{reg_ch.id}>.")
 
+    @tree.command(name="setup_admin_panel", description="[Admin] Đăng/làm mới Bảng Điều Khiển Admin (Persistent View) tại kênh #cmd")
+    async def slash_setup_admin_panel(interaction, lam_moi: bool = False):
+        from core.admin_panel import is_admin_user, panel_status_text, publish_admin_panel, register_admin_panel_view
+        if not is_admin_user(interaction.user):
+            await interaction.response.send_message("⛔ Chỉ quản trị viên (ADMIN_USER_IDS) mới được đăng bảng điều khiển.", ephemeral=True)
+            return
+        await interaction.response.defer(ephemeral=True)
+        client = getattr(interaction, "client", None)
+        register_admin_panel_view(client)
+        result = await publish_admin_panel(client, rebuild=bool(lam_moi))
+        await interaction.followup.send(panel_status_text(result), ephemeral=True)
+
 
 
 def register_all_slash_commands(cmd_mod: Any, tree: Any) -> None:

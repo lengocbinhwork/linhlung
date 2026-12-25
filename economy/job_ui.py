@@ -424,7 +424,7 @@ def build_company_detail_embed(code: str, staff_count: int):
     if info["weekly_kct"]:
         benefits.append(f"• **{info['weekly_kct']:,} {ep.ORBS_ICON} Văn ngọc khóa** cố định/tuần")
     if info["weekly_ticket"]:
-        benefits.append(f"• **{info['weekly_ticket']:,} {ep.TICKET_ICON} Xu** cố định/tuần")
+        benefits.append(f"• **{info['weekly_ticket']:,} {ep.XU_ICON} Xu** cố định/tuần")
     if info["weekly_xu"]:
         benefits.append(f"• **{info['weekly_xu']:,} {ep.COIN_ICON} Ngân phiếu** cố định/tuần")
     benefits.append("• Có lương thưởng vào các dịp đặc biệt")

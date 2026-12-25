@@ -7,6 +7,7 @@ import re
 import sqlite3
 import time
 
+from core.admin_panel import ensure_admin_panel, register_admin_panel_view
 from core.logger_setup import get_logger
 from shared.app_state import get_state
 from shared.errors import (
@@ -496,6 +497,11 @@ def create_bot(char_key: str = "char_1", is_primary: bool = True, handle_command
                 _log.info("%s", '[UI] Đã kích hoạt Persistent View 8 Lưu Phái.')
             except DISCORD_VIEW_ERRORS as ve:
                 _log.info("%s", f'[UI] Lỗi đăng ký SectButtonPanelView: {ve}')
+        if handle_commands and not getattr(bot, "admin_panel_registered", False):
+            bot.admin_panel_registered = True
+            if register_admin_panel_view(bot):
+                _log.info("%s", '[UI] Đã đăng ký Persistent View Bảng Điều Khiển Admin.')
+            _spawn_bot_task(ensure_admin_panel(bot))
         if not getattr(bot, "auto_loop_started", False):
             bot.auto_loop_started = True
             for _lname, _lfn in (
@@ -604,6 +610,11 @@ def create_command_bot(char_key: str = "cmd_bot"):
                 _log.info("%s", '[UI] Linh Lung đã kích hoạt Persistent View 8 Lưu Phái.')
             except DISCORD_VIEW_ERRORS as ve:
                 _log.info("%s", f'[UI] Lỗi đăng ký SectButtonPanelView trên bot lệnh: {ve}')
+        if not getattr(bot, "admin_panel_registered", False):
+            bot.admin_panel_registered = True
+            if register_admin_panel_view(bot):
+                _log.info("%s", '[UI] Linh Lung đã kích hoạt Persistent View Bảng Điều Khiển Admin.')
+            _spawn_bot_task(ensure_admin_panel(bot))
         synced_n = getattr(bot, "slash_synced_count", 0)
         if tree is not None and not getattr(bot, "slash_synced", False):
             bot.slash_synced = True
@@ -662,7 +673,7 @@ def create_command_bot(char_key: str = "cmd_bot"):
             if await handle_economy_command(message, content, low_cmd):
                 return
 
-        if await handle_admin_commands(message, content, low_cmd):
+        if await handle_admin_commands(message, content, low_cmd, bot):
             return
 
         if _is_admin_or_lookup_cmd_text(content):

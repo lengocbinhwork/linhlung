@@ -160,6 +160,9 @@ _GUESS_COOLDOWN_SEC = 180.0
 _STOCK_DRIFT_INTERVAL_SEC = 1800.0
 _MAX_BET_DEFAULT = 500_000
 
+# Ví có discord_id thuộc danh sách này bị coi là rác, không nhận quà all.
+_INVALID_WALLET_IDS = frozenset({"0", "none", "null", "nan", "undefined", "-1"})
+
 
 def _now_iso() -> str:
     return datetime.now(_VN_TZ).strftime("%Y-%m-%d %H:%M:%S")
@@ -337,6 +340,155 @@ def atomic_spend_currency(discord_id: str, display_name: str, currency: str, amo
                 )
             row = conn.execute(f"SELECT {col} AS v FROM economy_wallets WHERE discord_id = ?", (uid,)).fetchone()
             return True, int(row["v"]) if row else 0
+
+
+def _wallet_before_locked(conn, uid: str, ckey: str) -> int:
+    """Số dư *hiệu dụng* trước khi admin điều chỉnh (Xu lấy max ví/game_stats như ``get_multi_wallet``)."""
+    col = CURRENCY_META[ckey]["col"]
+    row = conn.execute(f"SELECT {col} AS v FROM economy_wallets WHERE discord_id = ?", (uid,)).fetchone()
+    before = int(row["v"] or 0) if row else 0
+    if ckey == "xu":
+        st = conn.execute("SELECT tickets FROM game_stats WHERE discord_id = ?", (uid,)).fetchone()
+        if st:
+            before = max(before, int(st["tickets"] or 0))
+    return before
+
+
+def _sync_game_stats_tickets_locked(conn, uid: str, display_name: str, value: int, *, absolute: bool) -> None:
+    """Đồng bộ cột ``game_stats.tickets`` theo đúng cột ``tickets`` của ví (Xu)."""
+    now_s = _now_iso()
+    if absolute:
+        conn.execute(
+            "INSERT INTO game_stats (discord_id, display_name, tickets, updated_at) VALUES (?, ?, ?, ?) "
+            "ON CONFLICT(discord_id) DO UPDATE SET tickets = ?, updated_at = excluded.updated_at",
+            (uid, (display_name or uid)[:80], max(0, int(value)), now_s, max(0, int(value))),
+        )
+        return
+    conn.execute(
+        "INSERT INTO game_stats (discord_id, display_name, tickets, updated_at) VALUES (?, ?, ?, ?) "
+        "ON CONFLICT(discord_id) DO UPDATE SET tickets = MAX(0, tickets + ?), updated_at = excluded.updated_at",
+        (uid, (display_name or uid)[:80], max(0, int(value)), now_s, int(value)),
+    )
+
+
+def admin_adjust_currency(
+    discord_id: str,
+    display_name: str,
+    currency_key: str,
+    delta: int,
+    reason: str = "",
+) -> tuple[int, int, int]:
+    """Cộng/trừ **một loại tiền bất kỳ** cho admin trong 1 transaction SQLite nguyên tử.
+
+    * Không cho số dư âm: ``delta`` vượt quá số dư chỉ trừ tới 0 (``actual_delta`` phản ánh đúng).
+    * Đồng bộ ``game_stats.tickets`` khi điều chỉnh **Xu**.
+    * Ghi lịch sử giao dịch (``game_transactions``) ngay trong cùng transaction.
+
+    Trả về ``(before, actual_delta, after)``.
+    """
+    ckey = normalize_currency(currency_key)
+    if not ckey:
+        raise ValueError(f"Loại tiền tệ không hợp lệ: {currency_key!r}")
+    col = CURRENCY_META[ckey]["col"]
+    label = CURRENCY_META[ckey]["label"]
+    uid = str(discord_id).strip()
+    if not uid:
+        raise ValueError("discord_id rỗng.")
+    d = int(delta)
+    note = (reason or "").strip()[:120] or "Admin điều chỉnh"
+    now_s = _now_iso()
+    with _DB_LOCK:
+        with _connect() as conn:
+            exists = conn.execute("SELECT discord_id FROM economy_wallets WHERE discord_id = ?", (uid,)).fetchone()
+            if not exists:
+                conn.execute(
+                    "INSERT INTO economy_wallets "
+                    "(discord_id, display_name, balance, tickets, orbs, rubies, kct, last_daily_date, streak, updated_at, title, province) "
+                    "VALUES (?, ?, 0, 0, 0, 0, 0, '', 0, ?, '', '')",
+                    (uid, (display_name or uid)[:80], now_s),
+                )
+            before = _wallet_before_locked(conn, uid, ckey)
+            after = max(0, before + d)
+            actual_delta = after - before
+            conn.execute(
+                f"UPDATE economy_wallets SET {col} = ?, display_name = COALESCE(NULLIF(?, ''), display_name), updated_at = ? "
+                "WHERE discord_id = ?",
+                (after, (display_name or "")[:80], now_s, uid),
+            )
+            if ckey == "xu":
+                _sync_game_stats_tickets_locked(conn, uid, display_name, after, absolute=True)
+            _record_tx_locked(
+                conn,
+                uid,
+                "admin_add" if actual_delta >= 0 else "admin_sub",
+                actual_delta,
+                after,
+                f"{note} ({label})",
+            )
+            return before, actual_delta, after
+
+
+def admin_gift_all(
+    currency_key: str,
+    amount: int,
+    reason: str = "",
+    exclude_ids=None,
+) -> tuple[int, int]:
+    """Phát **miễn phí** một loại tiền cho toàn bộ ví hợp lệ trong ``economy_wallets``.
+
+    * Không trừ ví của admin (tiền được phát thêm, không lấy từ ai).
+    * Bỏ qua ``exclude_ids`` (bot IDs, ID không hợp lệ...).
+    * Chỉ nhận ví có ``discord_id`` khác rỗng (bỏ ví rác kiểu ``0``/``none``).
+
+    Trả về ``(số người nhận, tổng số tiền đã phát)``.
+    """
+    ckey = normalize_currency(currency_key)
+    if not ckey:
+        raise ValueError(f"Loại tiền tệ không hợp lệ: {currency_key!r}")
+    amt = int(amount)
+    if amt <= 0:
+        raise ValueError("Số lượng phát phải lớn hơn 0.")
+    col = CURRENCY_META[ckey]["col"]
+    label = CURRENCY_META[ckey]["label"]
+    note = (reason or "").strip()[:120] or "Tặng quà toàn server"
+    excluded = {str(x).strip() for x in (exclude_ids or ()) if str(x).strip()}
+    # Tự loại trừ tài khoản bot của hệ thống (char_1/char_2/cmd_bot) nếu đã đăng nhập.
+    from services.discord_sender import get_bot_client
+
+    for _char_key in ("char_1", "char_2", "cmd_bot"):
+        _bot_user = getattr(get_bot_client(_char_key), "user", None)
+        _bot_id = getattr(_bot_user, "id", None)
+        if _bot_id is not None:
+            excluded.add(str(_bot_id))
+    now_s = _now_iso()
+    recipients = 0
+    total = 0
+    tx_rows: list[tuple[str, str, int, int, str, str]] = []
+    with _DB_LOCK:
+        with _connect() as conn:
+            rows = conn.execute("SELECT discord_id FROM economy_wallets").fetchall()
+            for r in rows:
+                uid = str(r["discord_id"] or "").strip()
+                if not uid or uid.lower() in _INVALID_WALLET_IDS or uid in excluded:
+                    continue
+                before = _wallet_before_locked(conn, uid, ckey)
+                after = before + amt
+                conn.execute(
+                    f"UPDATE economy_wallets SET {col} = {col} + ?, updated_at = ? WHERE discord_id = ?",
+                    (amt, now_s, uid),
+                )
+                if ckey == "xu":
+                    _sync_game_stats_tickets_locked(conn, uid, "", amt, absolute=False)
+                tx_rows.append((uid, "admin_gift", amt, after, f"{note} ({label})", now_s))
+                recipients += 1
+                total += amt
+            if tx_rows:
+                conn.executemany(
+                    "INSERT INTO game_transactions (discord_id, tx_type, amount, balance_after, note, created_at) "
+                    "VALUES (?, ?, ?, ?, ?, ?)",
+                    tx_rows,
+                )
+    return recipients, total
 
 
 def transfer_currency(

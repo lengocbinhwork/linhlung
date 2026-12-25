@@ -18,6 +18,14 @@ Hệ thống Discord bot đa nhân vật (**Jessica**, **AYin**, **Linh Lung**) 
 - **Dashboard ghi có xác thực**: `POST /api/admin/shop`, `POST /api/admin/stickers/approve`, `POST /api/admin/restore`, `GET /api/admin/stickers`; bắt buộc `DASHBOARD_ADMIN_TOKEN` (header `X-Admin-Token` hoặc Bearer) và chỉ bind loopback (trừ khi đặt `DASHBOARD_ALLOW_ANY_BIND=1` cho container đã map cổng `127.0.0.1:8080`).
 - **Drill triển khai**: thêm healthcheck cho `dashboard` trong `docker-compose.yml`, test cấu hình compose/volume/loopback (`tests/test_docker_compose.py`), test cảnh báo RAM/bot lỗi qua webhook (`tests/test_health_alerts.py`), và đã chạy thử `scripts/backup_split.py`, `scripts/optimize_gifs.py --dry-run` cùng healthcheck/dashboard ở chế độ tiến trình thật.
 
+## Quản trị tiền tệ & Bảng Điều Khiển Admin (v62)
+
+- **5 loại tiền tệ thống nhất** (`shared/currency.py`): `np` Ngân phiếu → `balance`, `xu` Xu → `tickets`, `vnk` Văn ngọc khóa → `orbs`, `vnm` Văn ngọc mây → `rubies`, `vnn` Văn ngọc nạp → `kct`. Tên cột SQLite **giữ nguyên 100%**.
+- **Lệnh gõ tay**: `sadmintien <+|-> @tên <số> <np|xu|vnk|vnm|vnn> [lý do]` và `sadminquall <số> <np|xu|vnk|vnm|vnn> [lý do]` (phát quà all, tự bỏ tài khoản bot). Hai lệnh cũ `scongxu` / `struxu` / `sadminxu` vẫn hoạt động.
+- **Nguyên tử & an toàn**: `admin_adjust_currency()` / `admin_gift_all()` trong `economy/economy_plus.py` chạy trong một transaction SQLite, không cho số dư âm, đồng bộ `game_stats.tickets` khi là Xu, ghi `game_transactions`, và ghi audit `audit_logs` + kênh `BOT_LOG_CHANNEL_ID`.
+- **Bảng Điều Khiển Admin** (`core/admin_panel.py`): Persistent View (`timeout=None`, `custom_id` cố định) đăng tại `ADMIN_CMD_CHANNEL_ID`, tự ghim, làm mới bằng cách **edit** tin cũ (state ở `data/admin_panel_state.json`), mọi phản hồi `ephemeral`, chỉ `ADMIN_USER_IDS` điều khiển. Có 4 menu: cộng/trừ 5 tiền tệ (modal), tặng quà all (modal + xác nhận 2 bước), hệ thống & đồng bộ, tri thức & cấu hình.
+- **Đăng/làm mới bảng**: slash `/setup_admin_panel` hoặc prefix `ssetupadmin` (bảng cũng tự đăng/ghim lại trong `on_ready`).
+
 ## Cấu trúc thư mục (v8 — Organized Packages)
 
 - `main.py` — điểm khởi chạy đa bot (`python3 main.py`).

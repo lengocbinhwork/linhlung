@@ -167,23 +167,34 @@ def register_slash_commands(tree) -> None:
 ADMIN_GROUP_CMDS = frozenset({
     "ssynclog", "ssynccode", "ssyncknowledge", "ssyncevents", "smediastats", "sgossip",
     "shealth", "susage", "ssetuptable", "sbxhchat", "stopchat", "schannels",
-    "scongxu", "struxu", "sadminxu",
+    "scongxu", "struxu", "sadminxu", "ssetupadmin",
 })
-ADMIN_GROUP_PREFIXES = ("sghim ", "ssetrate ", "sforget ", "scongxu ", "struxu ", "sadminxu ")
+ADMIN_GROUP_PREFIXES = (
+    "sghim ", "ssetrate ", "sforget ", "scongxu ", "struxu ", "sadminxu ",
+    "sadmintien ", "sadminquall ",
+)
+ADMIN_GROUP_EXACT_CURRENCY = frozenset({"sadmintien", "sadminquall"})
 
 
-async def handle_admin_commands(message, content: str, low_cmd: str) -> bool:
+async def handle_admin_commands(message, content: str, low_cmd: str, bot=None) -> bool:
 
     low_cmd = content.lower()
-    is_admin_group = low_cmd in ADMIN_GROUP_CMDS or low_cmd.startswith(ADMIN_GROUP_PREFIXES)
+    is_admin_group = (
+        low_cmd in ADMIN_GROUP_CMDS
+        or low_cmd.startswith(ADMIN_GROUP_PREFIXES)
+        or (low_cmd.split() or [""])[0] in ADMIN_GROUP_EXACT_CURRENCY
+    )
     if not is_admin_group:
         return False
     if not has_admin_sync_permission(message.author):
         await message.channel.send("⚠️ Lệnh quản trị chỉ dành cho ban quản trị / lãnh đạo bang.")
         return True
-    for handler in (_admin_status_commands, _admin_sync_commands, _admin_content_commands, _admin_coin_commands):
+    for handler in (_admin_status_commands, _admin_sync_commands, _admin_content_commands,
+                    _admin_currency_commands, _admin_coin_commands):
         if await handler(message, content, low_cmd):
             return True
+    if await _admin_panel_commands(message, content, low_cmd, bot):
+        return True
     return True
 
 
@@ -375,6 +386,140 @@ async def _admin_content_commands(message, content: str, low_cmd: str) -> bool:
         return True
 
     return False
+
+
+def _message_bot_client(message):
+    """Lấy client Discord từ message (fallback khi handler không nhận tham số bot)."""
+    state = getattr(message, "_state", None)
+    getter = getattr(state, "_get_client", None)
+    if getter is not None:
+        try:
+            return getter()
+        except (AttributeError, RuntimeError, TypeError):
+            return None
+    return getattr(message, "client", None)
+
+
+def _admin_currency_syntax() -> str:
+    return (
+        "⚠️ Cú pháp:\n"
+        "• `sadmintien <+|-> @tên <số> <np|xu|vnk|vnm|vnn> [lý do]`\n"
+        "• `sadminquall <số> <np|xu|vnk|vnm|vnn> [lý do]`\n"
+        "Loại tiền: `np` Ngân phiếu · `xu` Xu · `vnk` Văn ngọc khóa · `vnm` Văn ngọc mây · `vnn` Văn ngọc nạp"
+    )
+
+
+async def _admin_currency_commands(message, content: str, low_cmd: str) -> bool:
+    """sadmintien / sadminquall — cộng/trừ & tặng quà all cho cả 5 loại tiền tệ."""
+    if not low_cmd.startswith(("sadmintien", "sadminquall")):
+        return False
+    parts = content.split()
+    cmd_head = parts[0].lower() if parts else ""
+    if cmd_head not in ADMIN_GROUP_EXACT_CURRENCY:
+        return False
+    from core.admin_ops import MAX_ADJUST_AMOUNT, MAX_GIFT_AMOUNT, adjust_currency, gift_all
+    from economy.economy_plus import normalize_currency, parse_amount_token
+
+    mention_re = re.compile(r"<@!?(\d+)>")
+    is_gift = cmd_head == "sadminquall"
+    rest = parts[1:]
+    sign = 1
+    if not is_gift:
+        if not rest or rest[0].lower() not in ("+", "-", "cong", "tru", "add", "sub"):
+            await message.channel.send(_admin_currency_syntax())
+            return True
+        sign = 1 if rest[0].lower() in ("+", "cong", "add") else -1
+        rest = rest[1:]
+
+    mentions = getattr(message, "mentions", None) or []
+    target = None if is_gift else (mentions[0] if mentions else None)
+    raw_target_id = ""
+    if not is_gift and target is None:
+        for tok in rest:
+            if re.fullmatch(r"\d{15,25}", tok):
+                raw_target_id = tok
+                break
+        if not raw_target_id:
+            await message.channel.send("⚠️ Vui lòng `@tag` người nhận (hoặc nhập `user_id`).")
+            return True
+
+    skip_tokens = {raw_target_id} if raw_target_id else set()
+    amt_idx = None
+    for i, tok in enumerate(rest):
+        if mention_re.search(tok) or tok in skip_tokens:
+            continue
+        if parse_amount_token(tok) is not None:
+            amt_idx = i
+            break
+    if amt_idx is None:
+        await message.channel.send(_admin_currency_syntax())
+        return True
+    amount = parse_amount_token(rest[amt_idx])
+    cur_key = None
+    cur_idx = None
+    for i in range(amt_idx + 1, len(rest)):
+        if mention_re.search(rest[i]):
+            continue
+        if normalize_currency(rest[i]):
+            cur_key, cur_idx = normalize_currency(rest[i]), i
+            break
+    if cur_key is None:
+        await message.channel.send(_admin_currency_syntax())
+        return True
+    reason = " ".join(rest[cur_idx + 1:]).strip()[:120]
+
+    if amount is None or amount <= 0:
+        await message.channel.send("⚠️ Số lượng phải là số dương (hỗ trợ `10k`, `1m`).")
+        return True
+
+    try:
+        if is_gift:
+            if amount > MAX_GIFT_AMOUNT:
+                await message.channel.send(f"⚠️ Số lượng phát tối đa **{MAX_GIFT_AMOUNT:,}** mỗi ví.")
+                return True
+            ok, text = await gift_all(
+                message.author, cur_key, int(amount), reason,
+                channel_id=getattr(getattr(message, "channel", None), "id", 0) or 0,
+            )
+            await message.channel.send(text)
+            return True
+
+        if amount > MAX_ADJUST_AMOUNT:
+            await message.channel.send(f"⚠️ Số lượng điều chỉnh tối đa **{MAX_ADJUST_AMOUNT:,}** mỗi lần.")
+            return True
+        if target is not None:
+            t_id = str(getattr(target, "id", "") or "")
+            t_name = getattr(target, "display_name", None) or getattr(target, "name", None) or t_id
+            if getattr(target, "bot", False):
+                await message.channel.send("⚠️ Không thể cộng hoặc trừ tiền cho tài khoản bot.")
+                return True
+        else:
+            t_id = raw_target_id
+            t_name = t_id
+        ok, text = await adjust_currency(
+            message.author, t_id, t_name, cur_key, sign * int(amount), reason,
+            channel_id=getattr(getattr(message, "channel", None), "id", 0) or 0,
+        )
+        await message.channel.send(text)
+    except (OSError, RuntimeError, ValueError, KeyError) as err:
+        await message.channel.send(f"⚠️ Lỗi khi xử lý quản trị tiền tệ: {err}")
+    return True
+
+
+async def _admin_panel_commands(message, content: str, low_cmd: str, bot=None) -> bool:
+    """ssetupadmin — đăng hoặc làm mới Bảng Điều Khiển Admin tại kênh #cmd."""
+    if (low_cmd.split() or [""])[0] != "ssetupadmin":
+        return False
+    from core.admin_panel import panel_status_text, publish_admin_panel, register_admin_panel_view
+
+    client = bot or _message_bot_client(message)
+    if client is None:
+        await message.channel.send("⚠️ Không xác định được bot để đăng bảng điều khiển.")
+        return True
+    register_admin_panel_view(client)
+    result = await publish_admin_panel(client, rebuild=False)
+    await message.channel.send(panel_status_text(result))
+    return True
 
 
 async def _admin_coin_commands(message, content: str, low_cmd: str) -> bool:
