@@ -180,16 +180,16 @@ def play_lucky_wheel(discord_id: str, display_name: str, mode: str = "nganphieu"
         roll = random.random()
         if roll < 0.03:
             add_currency(discord_id, display_name, "vanngocmay", 1)
-            return True, f"🔮 **VÒNG QUAY ORBS** (-10 Văn ngọc khóa): ✨ **JACKPOT!** Trúng **+1 {RUBY_ICON} Văn ngọc mây (Văn ngọc mây)**!"
+            return True, f"{ORBS_ICON} **VÒNG QUAY VĂN NGỌC KHÓA** (-10 Văn ngọc khóa): ✨ **JACKPOT!** Trúng **+1 {RUBY_ICON} Văn ngọc mây**!"
         if roll < 0.18:
             add_currency(discord_id, display_name, "vanngocnap", 3)
-            return True, f"🔮 **VÒNG QUAY ORBS** (-10 Văn ngọc khóa): Trúng **+3 {KCT_ICON} Văn ngọc nạp**!"
+            return True, f"{ORBS_ICON} **VÒNG QUAY VĂN NGỌC KHÓA** (-10 Văn ngọc khóa): Trúng **+3 {KCT_ICON} Văn ngọc nạp**!"
         if roll < 0.45:
             add_currency(discord_id, display_name, "xu", 2)
-            return True, f"🔮 **VÒNG QUAY ORBS** (-10 Văn ngọc khóa): Trúng **+2 {TICKET_ICON} Xu**!"
+            return True, f"{ORBS_ICON} **VÒNG QUAY VĂN NGỌC KHÓA** (-10 Văn ngọc khóa): Trúng **+2 {TICKET_ICON} Xu**!"
         xu = random.randint(400, 1800)
         bal = add_currency(discord_id, display_name, "nganphieu", xu)
-        return True, f"🔮 **VÒNG QUAY ORBS** (-10 Văn ngọc khóa): Trúng **+{xu:,} {COIN_ICON} Ngân phiếu**! Ví: **{bal:,} Ngân phiếu**"
+        return True, f"{ORBS_ICON} **VÒNG QUAY VĂN NGỌC KHÓA** (-10 Văn ngọc khóa): Trúng **+{xu:,} {COIN_ICON} Ngân phiếu**! Ví: **{bal:,} Ngân phiếu**"
 
     # Default: Ngân phiếu wheel (500 Ngân phiếu)
     ok, rem = atomic_spend_currency(discord_id, display_name, "nganphieu", 500)
@@ -198,18 +198,18 @@ def play_lucky_wheel(discord_id: str, display_name: str, mode: str = "nganphieu"
     roll = random.random()
     if roll < 0.06:
         add_currency(discord_id, display_name, "vanngocnap", 2)
-        return True, f"🎡 **VÒNG QUAY XU** (-500 Ngân phiếu): Trúng **+2 {KCT_ICON} Văn ngọc nạp**!"
+        return True, f"🎡 **VÒNG QUAY NGÂN PHIẾU** (-500 Ngân phiếu): Trúng **+2 {KCT_ICON} Văn ngọc nạp**!"
     if roll < 0.22:
         add_currency(discord_id, display_name, "vanngockhoa", 8)
-        return True, f"🎡 **VÒNG QUAY XU** (-500 Ngân phiếu): Trúng **+8 {ORBS_ICON} Văn ngọc khóa**!"
+        return True, f"🎡 **VÒNG QUAY NGÂN PHIẾU** (-500 Ngân phiếu): Trúng **+8 {ORBS_ICON} Văn ngọc khóa**!"
     if roll < 0.42:
         add_currency(discord_id, display_name, "xu", 1)
-        return True, f"🎡 **VÒNG QUAY XU** (-500 Ngân phiếu): Trúng **+1 {TICKET_ICON} Xu**!"
+        return True, f"🎡 **VÒNG QUAY NGÂN PHIẾU** (-500 Ngân phiếu): Trúng **+1 {TICKET_ICON} Xu**!"
     if roll < 0.80:
         xu = random.choice([250, 500, 750, 1000, 1500])
         bal = add_currency(discord_id, display_name, "nganphieu", xu)
-        return True, f"🎡 **VÒNG QUAY XU** (-500 Ngân phiếu): Trúng **+{xu:,} {COIN_ICON} Ngân phiếu**! Ví: **{bal:,} Ngân phiếu**"
-    return True, f"🎡 **VÒNG QUAY XU** (-500 Ngân phiếu): Ôi trượt rồi, chúc may mắn lần sau! Ví: **{rem:,} Ngân phiếu**"
+        return True, f"🎡 **VÒNG QUAY NGÂN PHIẾU** (-500 Ngân phiếu): Trúng **+{xu:,} {COIN_ICON} Ngân phiếu**! Ví: **{bal:,} Ngân phiếu**"
+    return True, f"🎡 **VÒNG QUAY NGÂN PHIẾU** (-500 Ngân phiếu): Ôi trượt rồi, chúc may mắn lần sau! Ví: **{rem:,} Ngân phiếu**"
 
 
 def play_guess_number(discord_id: str, display_name: str, guess: int) -> tuple[bool, str]:
@@ -394,7 +394,7 @@ def get_extended_leaderboard(board: str, limit: int = 10) -> tuple[str, list[tup
                     "SELECT display_name, rubies AS val FROM economy_wallets WHERE rubies > 0 ORDER BY rubies DESC LIMIT ?",
                     (lim,),
                 ).fetchall()
-                return f"{RUBY_ICON} **BXH Văn ngọc mây (Văn ngọc mây):**", [(str(r["display_name"]), f"**{int(r['val']):,} Văn ngọc mây**") for r in rows]
+                return f"{RUBY_ICON} **BXH Văn ngọc mây:**", [(str(r["display_name"]), f"**{int(r['val']):,} Văn ngọc mây**") for r in rows]
             if board == "cp":
                 stocks = {s["symbol"]: int(s["price"]) for s in _seed_and_drift_stocks_locked(conn)}
                 rows = conn.execute("SELECT discord_id, symbol, qty FROM stock_holdings WHERE qty > 0").fetchall()

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from typing import Any, Awaitable, Callable
 from shared.errors import DISCORD_ERRORS
+from economy.economy_plus import VANNGOCNAP_ICON, XU_ICON
 
 try:
     import discord
@@ -52,12 +53,12 @@ async def _handle_wallet_and_quests(cf: Any, message: Any, cmd: str, args: list[
         if ev_ok:
             await message.channel.send(
                 f"🎉 **EVENT ĐĂNG NHẬP LẦN ĐẦU — QUÀ TÂN THỦ!**\n"
-                f"Chào mừng **{uname}**! Bạn nhận ngay **+{ev_amt:,} xu {COIN_ICON}** → Tổng số dư: **{ev_bal:,} xu {COIN_ICON}**!\n"
+                f"Chào mừng **{uname}**! Bạn nhận ngay **+{ev_amt:,} Ngân phiếu {COIN_ICON}** → Tổng số dư: **{ev_bal:,} Ngân phiếu {COIN_ICON}**!\n"
                 f"*(Mỗi tài khoản chỉ nhận 1 lần duy nhất • Gõ `shelp` để xem toàn bộ lệnh trò chơi)*"
             )
         else:
             await message.channel.send(
-                f"✅ **{uname}** đã nhận quà Event đăng nhập lần đầu (**10.000 xu**) rồi! Số dư hiện tại: **{ev_bal:,} xu {COIN_ICON}**."
+                f"✅ **{uname}** đã nhận quà Event đăng nhập lần đầu (**10.000 Ngân phiếu**) rồi! Số dư hiện tại: **{ev_bal:,} Ngân phiếu {COIN_ICON}**."
             )
         return True
 
@@ -65,25 +66,25 @@ async def _handle_wallet_and_quests(cf: Any, message: Any, cmd: str, args: list[
         ev_ok, ev_amt, ev_bal_after_ev = await asyncio.to_thread(claim_first_login_event, uid, uname)
         ok, reward, new_bal, streak = await asyncio.to_thread(claim_daily, uid, uname)
         ev_banner = (
-            f"\n🎊 **BONUS EVENT ĐĂNG NHẬP LẦN ĐẦU:** Nhận thêm **+{ev_amt:,} xu {COIN_ICON}**!"
+            f"\n🎊 **BONUS EVENT ĐĂNG NHẬP LẦN ĐẦU:** Nhận thêm **+{ev_amt:,} Ngân phiếu {COIN_ICON}**!"
             if ev_ok else ""
         )
         if not ok:
             if ev_ok:
                 await message.channel.send(
-                    f"🎉 **{uname}** đã nhận **+{ev_amt:,} xu {COIN_ICON}** từ **Event Đăng Nhập Lần Đầu**! "
-                    f"Số dư mới: **{ev_bal_after_ev:,} xu {COIN_ICON}** (hôm nay bạn đã điểm danh rồi)."
+                    f"🎉 **{uname}** đã nhận **+{ev_amt:,} Ngân phiếu {COIN_ICON}** từ **Event Đăng Nhập Lần Đầu**! "
+                    f"Số dư mới: **{ev_bal_after_ev:,} Ngân phiếu {COIN_ICON}** (hôm nay bạn đã điểm danh rồi)."
                 )
             else:
-                await message.channel.send(f"⏰ **{uname}** hôm nay đã điểm danh rồi! Số dư hiện tại: **{new_bal:,} xu {COIN_ICON}**.")
+                await message.channel.send(f"⏰ **{uname}** hôm nay đã điểm danh rồi! Số dư hiện tại: **{new_bal:,} Ngân phiếu {COIN_ICON}**.")
         else:
             from economy.economy_plus import award_daily_bonus_currencies
             bonus_parts = await asyncio.to_thread(award_daily_bonus_currencies, uid, uname, streak)
             bonus_note = (" + " + ", ".join(f"**{x}**" for x in bonus_parts)) if bonus_parts else ""
             await asyncio.to_thread(record_tx, uid, "daily", reward, new_bal, f"Điểm danh ngày (streak {streak})")
             await message.channel.send(
-                f"🎁 **{uname}** điểm danh thành công! Nhận **+{reward:,} xu {COIN_ICON}**{bonus_note} "
-                f"(chuỗi **{streak} ngày**) → Tổng: **{new_bal:,} xu {COIN_ICON}**."
+                f"🎁 **{uname}** điểm danh thành công! Nhận **+{reward:,} Ngân phiếu {COIN_ICON}**{bonus_note} "
+                f"(chuỗi **{streak} ngày**) → Tổng: **{new_bal:,} Ngân phiếu {COIN_ICON}**."
                 f"{ev_banner}"
             )
         return True
@@ -93,7 +94,7 @@ async def _handle_wallet_and_quests(cf: Any, message: Any, cmd: str, args: list[
         act = await asyncio.to_thread(get_user_activity, uid)
         tier = _resolve_tier_for_level(int(act["level"]))
         await message.channel.send(
-            f"💰 Ví của **{uname}**: **{int(w['balance']):,} xu {COIN_ICON}** | Chuỗi điểm danh: **{int(w['streak'])} ngày**\n"
+            f"💰 Ví của **{uname}**: **{int(w['balance']):,} Ngân phiếu {COIN_ICON}** | Chuỗi điểm danh: **{int(w['streak'])} ngày**\n"
             f"{tier['emoji']} Cấp độ: **Lv.{act['level']}** ({tier['title']})"
         )
         return True
@@ -105,7 +106,7 @@ async def _handle_wallet_and_quests(cf: Any, message: Any, cmd: str, args: list[
 
     if cmd == "sticket":
         st = await asyncio.to_thread(get_game_stats, uid, uname)
-        await message.channel.send(f"🎫 **{uname}** đang có **{int(st.get('tickets', 0))} Xu** sự kiện.")
+        await message.channel.send(f"{XU_ICON} **{uname}** đang có **{int(st.get('tickets', 0))} Xu** sự kiện.")
         return True
 
     if cmd in ("sls", "slichsu"):
@@ -117,7 +118,7 @@ async def _handle_wallet_and_quests(cf: Any, message: Any, cmd: str, args: list[
         for r in rows:
             amt = int(r["amount"])
             sign = f"+{amt:,}" if amt >= 0 else f"{amt:,}"
-            lines.append(f"• `{r['created_at']}` | **{sign} xu** ({r['tx_type']}) — {r['note']}")
+            lines.append(f"• `{r['created_at']}` | **{sign} Ngân phiếu** ({r['tx_type']}) — {r['note']}")
         await message.channel.send("\n".join(lines)[:1900])
         return True
 
@@ -137,7 +138,7 @@ async def _handle_wallet_and_quests(cf: Any, message: Any, cmd: str, args: list[
             f"• {_mark(q.get('fish_done'))} Câu cá (`scauca`) • {_mark(q.get('mine_done'))} Đào mỏ (`sdaomo`)\n"
             f"• {_mark(q.get('hunt_done'))} Săn thú (`ssanthu`) • {_mark(q.get('chop_done'))} Chặt cây (`schatcay`)\n"
             f"• {_mark(q.get('bet_done'))} Cược Tài Xỉu (`staixiu`)\n"
-            f"• *Thưởng hoàn thành 3/5 hoạt động:* **+150 xu {COIN_ICON}** & **+1 Xu 🎫**."
+            f"• *Thưởng hoàn thành 3/5 hoạt động:* **+150 Ngân phiếu {COIN_ICON}** & **+1 Xu {XU_ICON}**."
         )
         return True
 
@@ -151,8 +152,8 @@ async def _handle_gathering_and_collection(cf: Any, message: Any, cmd: str, args
     asyncio = getattr(cf, 'asyncio')
     if cmd == "sanxin":
         beg_lines = [
-            f"🥣 <@{message.author.id}> đang chìa bát xin xu ngoài cổng Tiên Phủ!",
-            f"Ai hảo tâm bấm nút tặng nhanh bên dưới hoặc gõ **`stangxu <@{message.author.id}> <số_xu>`** để tiếp sức nhé!",
+            f"🥣 <@{message.author.id}> đang chìa bát xin Ngân phiếu ngoài cổng Tiên Phủ!",
+            f"Ai hảo tâm bấm nút tặng nhanh bên dưới hoặc gõ **`stangxu <@{message.author.id}> <số>`** để tiếp sức nhé!",
         ]
         if discord is not None:
             await message.channel.send("\n".join(beg_lines), view=BegDonateView(message.author.id, uname))
@@ -285,7 +286,7 @@ async def _handle_gear_shop_and_inv(cf: Any, message: Any, cmd: str, args: list[
         cfg = get_shop_items_config()
         lines = ["⚔️ **VŨ KHÍ SĂN THÚ (`smua <mã>`):**"]
         for x in cfg.get("weapons") or []:
-            lines.append(f"• {x['emoji']} **{x['name']}** (`{x['id']}`) — **{int(x['price']):,} xu {COIN_ICON}** — {x['desc']}")
+            lines.append(f"• {x['emoji']} **{x['name']}** (`{x['id']}`) — **{int(x['price']):,} Ngân phiếu {COIN_ICON}** — {x['desc']}")
         await message.channel.send("\n".join(lines))
         return True
 
@@ -293,7 +294,7 @@ async def _handle_gear_shop_and_inv(cf: Any, message: Any, cmd: str, args: list[
         cfg = get_shop_items_config()
         lines = ["🪓 **RÌU CHẶT CÂY (`smua <mã>`):**"]
         for x in cfg.get("axes") or []:
-            lines.append(f"• {x['emoji']} **{x['name']}** (`{x['id']}`) — **{int(x['price']):,} xu {COIN_ICON}** — {x['desc']}")
+            lines.append(f"• {x['emoji']} **{x['name']}** (`{x['id']}`) — **{int(x['price']):,} Ngân phiếu {COIN_ICON}** — {x['desc']}")
         await message.channel.send("\n".join(lines))
         return True
 
@@ -302,14 +303,14 @@ async def _handle_gear_shop_and_inv(cf: Any, message: Any, cmd: str, args: list[
         pets = get_shop_items_config().get("pets") or []
         lines = [f"🐾 **Thú Cưng của {uname} (mua bằng `smua <mã>`):**"]
         for x in pets:
-            mark = "✅ Đang nuôi" if inv.get(x["id"], 0) > 0 else f"**{int(x['price']):,} xu {COIN_ICON}**"
+            mark = "✅ Đang nuôi" if inv.get(x["id"], 0) > 0 else f"**{int(x['price']):,} Ngân phiếu {COIN_ICON}**"
             lines.append(f"• {x['emoji']} **{x['name']}** (`{x['id']}`) — {mark} — {x['desc']}")
         await message.channel.send("\n".join(lines))
         return True
 
     if cmd == "sitem":
         cfg = get_shop_items_config()
-        ing_str = " | ".join(f"{x['emoji']} `{x['id']}` ({x['recipe_qty']} `{x['recipe_from']}` → {x['sell_price']} xu)" for x in (cfg.get("ingots") or []))
+        ing_str = " | ".join(f"{x['emoji']} `{x['id']}` ({x['recipe_qty']} `{x['recipe_from']}` → {x['sell_price']} Ngân phiếu)" for x in (cfg.get("ingots") or []))
         await message.channel.send(
             "📦 **VẬT PHẨM HIẾM & CÔNG THỨC LUYỆN KIM:**\n"
             f"• Thỏi kim loại (`sluyenkim`): {ing_str}\n"
@@ -321,9 +322,9 @@ async def _handle_gear_shop_and_inv(cf: Any, message: Any, cmd: str, args: list[
         cfg = get_shop_items_config()
         lines = ["🏪 **CỬA HÀNG GIẢI TRÍ ĐƯỜNG (`smua <mã>`):**"]
         for t in cfg.get("tools") or []:
-            lines.append(f"• {t['emoji']} **{t['name']}** (`{t['id']}`) — **{int(t['price']):,} xu {COIN_ICON}**")
+            lines.append(f"• {t['emoji']} **{t['name']}** (`{t['id']}`) — **{int(t['price']):,} Ngân phiếu {COIN_ICON}**")
         lines.append("• *Xem thêm:* `svukhi` (kiếm) • `sriu` (rìu) • `spet` (thú cưng) • `sluyenkim` (luyện thỏi)")
-        lines.append("\n💎 **Bảng giá thu mua (`sban <mã|all>` — không thu mua rác 0 xu):**")
+        lines.append(f"\n{VANNGOCNAP_ICON} **Bảng giá thu mua (`sban <mã|all>` — không thu mua rác 0 Ngân phiếu):**")
         fish_str = " | ".join(f"{x['emoji']}`{x['id']}`:{x['sell_price']}" for x in (cfg.get("fish") or []) if str(x.get("rarity", "")).lower() != "trash")
         ore_str = " | ".join(f"{x['emoji']}`{x['id']}`:{x['sell_price']}" for x in (cfg.get("ores") or []) if str(x.get("rarity", "")).lower() != "trash")
         beast_str = " | ".join(f"{x['emoji']}`{x['id']}`:{x['sell_price']}" for x in (cfg.get("beasts") or []) if str(x.get("rarity", "")).lower() != "trash")
@@ -336,7 +337,7 @@ async def _handle_gear_shop_and_inv(cf: Any, message: Any, cmd: str, args: list[
         if forest_items:
             f_min = min(int(x["sell_price"]) for x in forest_items)
             f_max = max(int(x["sell_price"]) for x in forest_items)
-            lines.append(f"• Rừng xanh ({len(forest_items)} loài chim/thú/ong/lan): **{f_min}–{f_max} xu** (`sbosuutam rung`)")
+            lines.append(f"• Rừng xanh ({len(forest_items)} loài chim/thú/ong/lan): **{f_min}–{f_max} Ngân phiếu** (`sbosuutam rung`)")
         await message.channel.send("\n".join(lines)[:1950])
         return True
 
@@ -400,7 +401,7 @@ async def _handle_social_and_minigames(cf: Any, message: Any, cmd: str, args: li
         amt_str = next((p for p in reversed(args) if _parse_bet_token(p) is not None), "")
         amt_val = _parse_bet_token(amt_str) if amt_str else None
         if not mentions or not amt_val:
-            await message.channel.send("⚠️ Cú pháp: `stangxu @người_nhận <số_xu>`.")
+            await message.channel.send("⚠️ Cú pháp: `stangxu @người_nhận <số>`.")
             return True
         target = mentions[0]
         t_name = getattr(target, "display_name", None) or target.name
@@ -416,22 +417,22 @@ async def _handle_social_and_minigames(cf: Any, message: Any, cmd: str, args: li
     if cmd == "stungxu":
         bet_val = _parse_bet_token(args[1]) if len(args) >= 2 else None
         if len(args) < 2 or args[0].lower() not in ("ngua", "sap", "ngửa", "sấp") or not bet_val:
-            await message.channel.send("⚠️ Cú pháp: `stungxu <ngua|sap> <số_xu>`.")
+            await message.channel.send("⚠️ Cú pháp: `stungxu <ngua|sap> <số>`.")
             return True
         pick = "ngua" if args[0].lower() in ("ngua", "ngửa") else "sap"
         ok_spend, bal = await asyncio.to_thread(atomic_spend_coins, uid, bet_val, uname)
         if not ok_spend:
-            await message.channel.send(f"⚠️ Tiền cược không hợp lệ (số dư: **{bal:,} xu {COIN_ICON}**).")
+            await message.channel.send(f"⚠️ Tiền cược không hợp lệ (số dư: **{bal:,} Ngân phiếu {COIN_ICON}**).")
             return True
         res = random.choice(["ngua", "sap"])
         label = "Ngửa" if res == "ngua" else "Sấp"
         if pick == res:
             bal = await asyncio.to_thread(add_coins, uid, bet_val * 2, uname)
             await asyncio.to_thread(record_tx, uid, "win", bet_val, bal, f"Thắng tung xu ({label})")
-            await message.channel.send(f"🪙 Đồng xu ra **{label}**! **{uname}** thắng **+{bet_val:,} xu {COIN_ICON}** → **{bal:,} xu {COIN_ICON}**.")
+            await message.channel.send(f"{COIN_ICON} Đồng xu ra **{label}**! **{uname}** thắng **+{bet_val:,} Ngân phiếu {COIN_ICON}** → **{bal:,} Ngân phiếu {COIN_ICON}**.")
         else:
             await asyncio.to_thread(record_tx, uid, "bet", -bet_val, bal, f"Thua tung xu ({label})")
-            await message.channel.send(f"🪙 Đồng xu ra **{label}**! **{uname}** thua **-{bet_val:,} xu {COIN_ICON}** → **{bal:,} xu {COIN_ICON}**.")
+            await message.channel.send(f"{COIN_ICON} Đồng xu ra **{label}**! **{uname}** thua **-{bet_val:,} Ngân phiếu {COIN_ICON}** → **{bal:,} Ngân phiếu {COIN_ICON}**.")
         return True
 
     if cmd == "staixiu":
@@ -449,7 +450,7 @@ async def _handle_social_and_minigames(cf: Any, message: Any, cmd: str, args: li
         bet_val = _parse_bet_token(args[1]) if len(args) >= 2 else None
         if pick is None or not bet_val:
             await message.channel.send(
-                "⚠️ Cú pháp: `staixiu` (mở bảng bấm nút) hoặc `staixiu <tai|xiu|chan|le|3..18> <số_xu>`."
+                "⚠️ Cú pháp: `staixiu` (mở bảng bấm nút) hoặc `staixiu <tai|xiu|chan|le|3..18> <số>`."
             )
             return True
         _ok, msg, rs = await _place_taixiu_bet(message.channel, uid, uname, pick, bet_val)
@@ -479,7 +480,7 @@ async def _handle_social_and_minigames(cf: Any, message: Any, cmd: str, args: li
             f"• Người tham gia ({len(bets)}):",
         ]
         for b in list(bets.values())[:10]:
-            lines.append(f"  - **{b.get('name', '?')}**: {_pick_label(b.get('pick', ''))} ({int(b.get('amount', 0)):,} xu)")
+            lines.append(f"  - **{b.get('name', '?')}**: {_pick_label(b.get('pick', ''))} ({int(b.get('amount', 0)):,} Ngân phiếu)")
         await message.channel.send("\n".join(lines)[:1900])
         return True
 
@@ -509,7 +510,7 @@ async def _handle_bank_and_rankings(cf: Any, message: Any, cmd: str, args: list[
 
     if cmd in ("sgui", "sguitien", "sdeposit"):
         if not args:
-            await message.channel.send("⚠️ Cú pháp: `sgui <số_xu|all>`.")
+            await message.channel.send("⚠️ Cú pháp: `sgui <số|all>`.")
             return True
         _, reply = await asyncio.to_thread(bank_deposit, uid, uname, args[0])
         await message.channel.send(reply)
@@ -517,7 +518,7 @@ async def _handle_bank_and_rankings(cf: Any, message: Any, cmd: str, args: list[
 
     if cmd in ("srut", "sruttien", "swithdraw"):
         if not args:
-            await message.channel.send("⚠️ Cú pháp: `srut <số_xu|all>`.")
+            await message.channel.send("⚠️ Cú pháp: `srut <số|all>`.")
             return True
         _, reply = await asyncio.to_thread(bank_withdraw, uid, uname, args[0])
         await message.channel.send(reply)
@@ -525,7 +526,7 @@ async def _handle_bank_and_rankings(cf: Any, message: Any, cmd: str, args: list[
 
     if cmd in ("svay", "svaytien", "sborrow"):
         if not args:
-            await message.channel.send("⚠️ Cú pháp: `svay <số_xu>`.")
+            await message.channel.send("⚠️ Cú pháp: `svay <số>`.")
             return True
         _, reply = await asyncio.to_thread(bank_borrow, uid, uname, args[0])
         await message.channel.send(reply)
@@ -533,7 +534,7 @@ async def _handle_bank_and_rankings(cf: Any, message: Any, cmd: str, args: list[
 
     if cmd in ("strano", "stra", "srepay"):
         if not args:
-            await message.channel.send("⚠️ Cú pháp: `strano <số_xu|all>`.")
+            await message.channel.send("⚠️ Cú pháp: `strano <số|all>`.")
             return True
         _, reply = await asyncio.to_thread(bank_repay, uid, uname, args[0])
         await message.channel.send(reply)

@@ -81,10 +81,10 @@ def render_stock_chart_png(symbol: str, timeframe: str = "1d") -> bytes:
     name_txt = f"Mã: {sym} - {info['name']}"
     draw.text((28, 24), name_txt[:54], fill=(241, 245, 249, 255), font=f_title)
     if info.get("bankrupt"):
-        price_txt = "0 Xu (ĐÃ PHÁ SẢN - NGỪNG GIAO DỊCH)"
+        price_txt = "0 Ngân phiếu (ĐÃ PHÁ SẢN - NGỪNG GIAO DỊCH)"
         line_rgb = (148, 163, 184)
     else:
-        price_txt = f"{p_last:,.0f} Xu ({pct:+.2f}%)"
+        price_txt = f"{p_last:,.0f} Ngân phiếu ({pct:+.2f}%)"
     draw.text((28, 58), price_txt, fill=line_rgb + (255,), font=f_price)
 
     # Nhãn khung thời gian góc phải

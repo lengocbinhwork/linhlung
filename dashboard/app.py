@@ -451,7 +451,7 @@ def render_dashboard_html(data: dict[str, Any], search_q: str = "", search_hits:
     stock_rows = "".join(
         f"<tr><td><strong>{html.escape(s['symbol'])}</strong></td>"
         f"<td>{html.escape(s['name'])}</td>"
-        f"<td>{s['price']:,.0f} Xu</td>"
+        f"<td>{s['price']:,.0f} Ngân phiếu</td>"
         f"<td style='color:{'#16a34a' if s['change_pct'] >= 0 else '#dc2626'}'>{s['change_pct']:+.2f}%</td>"
         f"<td><a href='/chart/{html.escape(s['symbol'])}.png' target='_blank'>PNG tuần</a></td></tr>"
         for s in stocks
@@ -494,8 +494,8 @@ def render_dashboard_html(data: dict[str, Any], search_q: str = "", search_hits:
   <div class="cards">
     <div class="card"><div class="v">{'OK' if health['healthy'] else 'CẢNH BÁO'}</div><div class="k">Schema v{health['schema_version']} · {health['rss_mb']} MB RAM</div></div>
     <div class="card"><div class="v">{eco['wallets']}</div><div class="k">Ví thành viên</div></div>
-    <div class="card"><div class="v">{eco['total_xu']:,}</div><div class="k">Tổng Xu lưu hành</div></div>
-    <div class="card"><div class="v">{eco['total_kct']:,}</div><div class="k">Tổng KCT lưu hành</div></div>
+    <div class="card"><div class="v">{eco['total_xu']:,}</div><div class="k">Tổng Ngân phiếu lưu hành</div></div>
+    <div class="card"><div class="v">{eco['total_kct']:,}</div><div class="k">Tổng Văn ngọc nạp lưu hành</div></div>
     <div class="card"><div class="v">{fts['total']}</div><div class="k">Chỉ mục FTS5</div></div>
   </div>
 

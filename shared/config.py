@@ -191,8 +191,8 @@ for _m in _raw_fallback_models:
     if _m_clean and _m_clean not in FALLBACK_MODELS:
         FALLBACK_MODELS.append(_m_clean)
 
-HOLIDAY_STATE_FILE = os.getenv("HOLIDAY_STATE_FILE", os.path.join(BASE_DIR, "holiday_sent.json"))
-REMINDER_STATE_FILE = os.getenv("REMINDER_STATE_FILE", os.path.join(BASE_DIR, "reminder_sent.json"))
+HOLIDAY_STATE_FILE = (os.getenv("HOLIDAY_STATE_FILE") or "").strip() or os.path.join(BASE_DIR, "holiday_sent.json")
+REMINDER_STATE_FILE = (os.getenv("REMINDER_STATE_FILE") or "").strip() or os.path.join(BASE_DIR, "reminder_sent.json")
 
 # ==============================================================================
 # GEMINI CLIENT POOL

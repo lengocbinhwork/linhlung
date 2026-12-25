@@ -15,6 +15,7 @@ from shared.game_constants import gen_short_id
 from services.db_core import _DB_LOCK, _connect
 from community.community_activity import _resolve_tier_for_level, get_user_activity
 from economy.community_bank import get_bank_status
+from economy.economy_plus import XU_ICON
 from community.community_core import (
     COIN_ICON,
     TAIXIU_SUM_MULTIPLIERS,
@@ -231,9 +232,9 @@ def _render_quick_bet_panel(prefs: dict[str, Any]) -> str:
     return (
         "⚡ **Đặt Cược Nhanh — Tài Xỉu**\n"
         "Chọn mức cược lối tắt để dùng ngay khi bấm nút trên bảng Tài Xỉu!\n"
-        f"• Mức cược hiện tại: **{amt:,} xu {COIN_ICON}**\n"
+        f"• Mức cược hiện tại: **{amt:,} Ngân phiếu {COIN_ICON}**\n"
         f"• Chế độ **Tất Cả Game**: **{all_on}** • **Tài Xỉu**: **{tx_on}**\n"
-        f"• Giới hạn cược: **1 – {_TAIXIU_MAX_BET:,} xu {COIN_ICON}**"
+        f"• Giới hạn cược: **1 – {_TAIXIU_MAX_BET:,} Ngân phiếu {COIN_ICON}**"
     )
 
 
@@ -306,7 +307,7 @@ def claim_daily_quest_reward(discord_id: str, display_name: str = "") -> tuple[b
     new_bal = add_coins(uid, 150, display_name)
     _bump_game_stat(uid, display_name, tickets=1)
     record_tx(uid, "quest", 150, new_bal, "Thưởng nhiệm vụ ngày (+1 Xu)")
-    return True, f"🎉 **{display_name}** hoàn thành nhiệm vụ ngày! Nhận **+150 xu {COIN_ICON}** và **+1 Xu 🎫** → Tổng: **{new_bal:,} xu {COIN_ICON}**."
+    return True, f"🎉 **{display_name}** hoàn thành nhiệm vụ ngày! Nhận **+150 Ngân phiếu {COIN_ICON}** và **+1 Xu {XU_ICON}** → Tổng: **{new_bal:,} Ngân phiếu {COIN_ICON}**."
 
 
 def _has_weapon(inv: dict[str, int]) -> bool:
@@ -383,7 +384,7 @@ def do_smelting(discord_id: str, display_name: str, target_raw: str = "") -> tup
         for ing in ingots:
             _, src_meta = _find_shop_item(ing["recipe_from"])
             src_name = src_meta["name"] if src_meta else ing["recipe_from"]
-            lines.append(f"• {ing['emoji']} **{ing['name']}** (`{ing['id']}`): **{ing['recipe_qty']} {src_name}** → bán **{ing['sell_price']} xu {COIN_ICON}**")
+            lines.append(f"• {ing['emoji']} **{ing['name']}** (`{ing['id']}`): **{ing['recipe_qty']} {src_name}** → bán **{ing['sell_price']} Ngân phiếu {COIN_ICON}**")
         return False, "\n".join(lines)
     ing_meta = next((x for x in ingots if str(x["id"]).lower() == resolved), None)
     if not ing_meta:
@@ -453,7 +454,7 @@ def sell_category(discord_id: str, display_name: str, section_name: str) -> tupl
             bal_row = conn.execute("SELECT balance FROM economy_wallets WHERE discord_id = ?", (uid,)).fetchone()
             new_bal = int(bal_row["balance"]) if bal_row else total_earn
     record_tx(uid, "sell", total_earn, new_bal, f"Bán nhanh ({' '.join(sold_parts)})")
-    return True, f"🏷️ **{display_name}** đã bán ({' '.join(sold_parts)}) thu về **+{total_earn:,} xu {COIN_ICON}**! Số dư mới: **{new_bal:,} xu {COIN_ICON}**."
+    return True, f"🏷️ **{display_name}** đã bán ({' '.join(sold_parts)}) thu về **+{total_earn:,} Ngân phiếu {COIN_ICON}**! Số dư mới: **{new_bal:,} Ngân phiếu {COIN_ICON}**."
 
 
 def get_cooldowns_status(discord_id: str, display_name: str = "") -> str:
@@ -507,12 +508,12 @@ def get_leaderboard_by_type(board_type: str, limit: int = 10) -> tuple[str, list
                     "SELECT display_name, tickets AS val FROM game_stats WHERE tickets > 0 ORDER BY tickets DESC LIMIT ?",
                     (lim,),
                 ).fetchall()
-                return "🎫 **BXH Xu Sự Kiện:**", [(r["display_name"], f"**{int(r['val'])} Xu**") for r in rows]
+                return f"{XU_ICON} **BXH Xu Sự Kiện:**", [(r["display_name"], f"**{int(r['val'])} Xu**") for r in rows]
             rows = conn.execute(
                 "SELECT display_name, balance AS val FROM economy_wallets ORDER BY balance DESC LIMIT ?",
                 (lim,),
             ).fetchall()
-            return "🏆 **BXH Phú Hộ Giải Trí Đường:**", [(r["display_name"], f"**{int(r['val']):,} xu {COIN_ICON}**") for r in rows]
+            return "🏆 **BXH Phú Hộ Giải Trí Đường:**", [(r["display_name"], f"**{int(r['val']):,} Ngân phiếu {COIN_ICON}**") for r in rows]
 
 
 def get_user_rank_place(discord_id: str, display_name: str = "") -> str:
@@ -528,7 +529,7 @@ def get_user_rank_place(discord_id: str, display_name: str = "") -> str:
             ch_r = conn.execute("SELECT COUNT(*) + 1 AS rk FROM game_stats WHERE chop_count > ?", (int(st.get("chop_count", 0)),)).fetchone()["rk"]
     return (
         f"📍 **Thứ hạng của {display_name or uid}:**\n"
-        f"• Phú hộ (Ngân phiếu): **#{xu_r}** ({int(w['balance']):,} xu)\n"
+        f"• Phú hộ (Ngân phiếu): **#{xu_r}** ({int(w['balance']):,} Ngân phiếu)\n"
         f"• Streak điểm danh: **#{st_r}** ({int(w['streak'])} ngày)\n"
         f"• Cần thủ (Câu cá): **#{fi_r}** ({int(st.get('fish_count', 0))} lượt)\n"
         f"• Thợ săn (Săn thú): **#{hu_r}** ({int(st.get('hunt_count', 0))} lượt)\n"
@@ -560,12 +561,12 @@ def get_profile_card_text(discord_id: str, display_name: str = "") -> str:
     return (
         f"🪪 **THẺ HỒ SƠ — {display_name or uid}**\n"
         f"• {tier['emoji']} Cấp độ: **Lv.{act['level']}** ({tier['title']}) | Danh hiệu: **{t_label}** | 📍 {p_label}\n"
-        f"• Ví xu: **{int(w['balance']):,} xu {COIN_ICON}** | Ngân hàng: **{dep:,} xu** | Nợ: **{loan:,} xu**\n"
+        f"• Ví Ngân phiếu: **{int(w['balance']):,} Ngân phiếu {COIN_ICON}** | Ngân hàng: **{dep:,} Ngân phiếu** | Nợ: **{loan:,} Ngân phiếu**\n"
         f"• Đa tiền tệ: **{mw['xu']:,} {TICKET_ICON} Xu** | **{mw['vanngocnap']:,} {KCT_ICON} Văn ngọc nạp** | **{mw['vanngockhoa']:,} {ORBS_ICON} Văn ngọc khóa** | **{mw['vanngocmay']:,} {RUBY_ICON} Văn ngọc mây** | Streak: **{int(w['streak'])} ngày**\n"
         f"• Thú cưng: **{pet_str}**\n"
         f"• Hoạt động: 🎣 **{int(st.get('fish_count', 0))}** | ⛏️ **{int(st.get('mine_count', 0))}** | 🏹 **{int(st.get('hunt_count', 0))}** | 🪓 **{int(st.get('chop_count', 0))}** | 🔥 **{int(st.get('smelt_count', 0))}**\n"
         f"• Tài Xỉu: Thắng **{int(st.get('taixiu_wins', 0))}** / Thua **{int(st.get('taixiu_losses', 0))}** "
-        f"(+{int(st.get('total_won', 0)):,} / -{int(st.get('total_lost', 0)):,} xu)"
+        f"(+{int(st.get('total_won', 0)):,} / -{int(st.get('total_lost', 0)):,} Ngân phiếu)"
         f"{bio_line}"
     )
 

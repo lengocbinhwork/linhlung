@@ -45,7 +45,7 @@ def _currency_icon(new_env: str, legacy_env: str, default: str) -> str:
 
 NGANPHIEU_ICON = _currency_icon("NGANPHIEU_ICON", "COIN_ICON", "🪙")
 XU_ICON = _currency_icon("XU_ICON", "TICKET_ICON", "🎫")
-VANNGOCKHOA_ICON = _currency_icon("VANNGOCKHOA_ICON", "ORBS_ICON", "🔷")
+VANNGOCKHOA_ICON = _currency_icon("VANNGOCKHOA_ICON", "ORBS_ICON", "🔮")
 VANNGOCMAY_ICON = _currency_icon("VANNGOCMAY_ICON", "RUBY_ICON", "♦️")
 VANNGOCNAP_ICON = _currency_icon("VANNGOCNAP_ICON", "KCT_ICON", "💎")
 FISH_ICON = os.getenv("FISH_ICON", "🐟").strip() or "🐟"

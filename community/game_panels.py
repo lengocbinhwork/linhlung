@@ -261,7 +261,7 @@ def build_baucua_embed(round_state: dict[str, Any]):
     embed = discord.Embed(
         title="Bầu Cua Linh Lung — Nhà cái đến từ Việt Nam! 🔥🔥🔥",
         description=(
-            f"Chọn bầu, cua, tôm, cá, gà, hoặc nai để đặt cược. Sau khi chọn, hãy nhập số xu bạn muốn cược "
+            f"Chọn bầu, cua, tôm, cá, gà, hoặc nai để đặt cược. Sau khi chọn, hãy nhập số Ngân phiếu bạn muốn cược "
             f"(tối đa **500,000** {ep.COIN_ICON}). Trò chơi bắt đầu và đếm ngược **30 giây**.\n\n"
             f"ID phiên: `{rid}`"
         ),
@@ -380,7 +380,7 @@ if discord is not None and hasattr(discord, "ui") and hasattr(discord.ui, "Butto
                 is_cur = amt == cur_amt
                 btn = discord.ui.Button(
                     label=_fmt_short(amt),
-                    emoji="✅" if is_cur else "🪙",
+                    emoji="✅" if is_cur else ep.NGANPHIEU_ICON,
                     style=discord.ButtonStyle.success if is_cur else discord.ButtonStyle.secondary,
                     row=0,
                 )

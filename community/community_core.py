@@ -30,7 +30,7 @@ from services.db_core import _DB_LOCK, _connect
 from services.utils import format_member_roles_str, get_member_roles
 
 _VN_TZ = timezone(timedelta(hours=7))
-COIN_ICON = os.getenv("COIN_ICON", "🪙").strip() or "🪙"
+COIN_ICON = (os.getenv("NGANPHIEU_ICON") or os.getenv("COIN_ICON") or "🪙").strip() or "🪙"
 _FISH_COOLDOWN_SEC = 5 * 60.0   # 5 phút (300 giây)
 _MINE_COOLDOWN_SEC = 7 * 60.0   # 7 phút (420 giây)
 _HUNT_COOLDOWN_SEC = 4 * 60.0   # 4 phút (240 giây)
@@ -197,7 +197,7 @@ def claim_first_login_event(
             )
             row = conn.execute("SELECT balance FROM economy_wallets WHERE discord_id = ?", (uid,)).fetchone()
             new_bal = int(row["balance"]) if row else amt
-    record_tx(uid, "event", amt, new_bal, f"Event đăng nhập lần đầu (+{amt:,} xu)")
+    record_tx(uid, "event", amt, new_bal, f"Event đăng nhập lần đầu (+{amt:,} Ngân phiếu)")
     return True, amt, new_bal
 
 
@@ -233,9 +233,9 @@ def claim_daily(discord_id: str, display_name: str = "") -> tuple[bool, int, int
 
 def transfer_coins(from_id: str, from_name: str, to_id: str, to_name: str, amount: int) -> tuple[bool, str]:
     if amount <= 0:
-        return False, "Số xu phải lớn hơn 0."
+        return False, "Số Ngân phiếu phải lớn hơn 0."
     if str(from_id) == str(to_id):
-        return False, "Không thể tự tặng xu cho chính mình."
+        return False, "Không thể tự tặng Ngân phiếu cho chính mình."
     get_or_create_wallet(str(from_id), from_name)
     get_or_create_wallet(str(to_id), to_name)
     with _DB_LOCK:
@@ -248,9 +248,9 @@ def transfer_coins(from_id: str, from_name: str, to_id: str, to_name: str, amoun
             if cur.rowcount != 1:
                 row = conn.execute("SELECT balance FROM economy_wallets WHERE discord_id = ?", (str(from_id),)).fetchone()
                 cur_bal = int(row["balance"]) if row else 0
-                return False, f"Bạn chỉ còn **{cur_bal:,} xu {COIN_ICON}**, không đủ để tặng **{amount:,} xu {COIN_ICON}**."
+                return False, f"Bạn chỉ còn **{cur_bal:,} Ngân phiếu {COIN_ICON}**, không đủ để tặng **{amount:,} Ngân phiếu {COIN_ICON}**."
             conn.execute("UPDATE economy_wallets SET balance = balance + ?, updated_at = ? WHERE discord_id = ?", (amount, now_s, str(to_id)))
-    return True, f"💸 **{from_name}** đã tặng **{amount:,} xu {COIN_ICON}** cho **{to_name}**!"
+    return True, f"💸 **{from_name}** đã tặng **{amount:,} Ngân phiếu {COIN_ICON}** cho **{to_name}**!"
 
 
 def get_inventory(discord_id: str) -> dict[str, int]:
@@ -672,7 +672,7 @@ def buy_item(discord_id: str, display_name: str, item_id: str, qty: int = 1) -> 
             if cur.rowcount != 1:
                 row = conn.execute("SELECT balance FROM economy_wallets WHERE discord_id = ?", (uid,)).fetchone()
                 cur_bal = int(row["balance"]) if row else 0
-                return False, f"Bạn chỉ có **{cur_bal:,} xu {COIN_ICON}**, cần **{total_cost:,} xu {COIN_ICON}** để mua **{item['name']}** x{qty}."
+                return False, f"Bạn chỉ có **{cur_bal:,} Ngân phiếu {COIN_ICON}**, cần **{total_cost:,} Ngân phiếu {COIN_ICON}** để mua **{item['name']}** x{qty}."
             inv_row = conn.execute(
                 "SELECT qty FROM user_inventory WHERE discord_id = ? AND item_id = ?",
                 (uid, item["id"]),
@@ -692,8 +692,8 @@ def buy_item(discord_id: str, display_name: str, item_id: str, qty: int = 1) -> 
             new_bal = int(bal_row["balance"]) if bal_row else 0
     record_tx(uid, "buy", -total_cost, new_bal, f"Mua {item['name']} x{qty}")
     return True, (
-        f"🛍️ **{display_name}** đã mua {item['emoji']} **{item['name']}** x{qty} với giá **{total_cost:,} xu {COIN_ICON}**! "
-        f"Số dư còn: **{new_bal:,} xu {COIN_ICON}** | Sở hữu: **x{new_qty}**"
+        f"🛍️ **{display_name}** đã mua {item['emoji']} **{item['name']}** x{qty} với giá **{total_cost:,} Ngân phiếu {COIN_ICON}**! "
+        f"Số dư còn: **{new_bal:,} Ngân phiếu {COIN_ICON}** | Sở hữu: **x{new_qty}**"
     )
 
 
@@ -735,14 +735,14 @@ def sell_item(discord_id: str, display_name: str, item_id: str, qty: int | None 
                 bal_row = conn.execute("SELECT balance FROM economy_wallets WHERE discord_id = ?", (uid,)).fetchone()
                 new_bal = int(bal_row["balance"]) if bal_row else total_earn
         record_tx(uid, "sell", total_earn, new_bal, f"Bán hết ({' '.join(sold_parts)})")
-        return True, f"🏷️ **{display_name}** đã bán hết ({' '.join(sold_parts)}) thu về **+{total_earn:,} xu {COIN_ICON}**! Số dư mới: **{new_bal:,} xu {COIN_ICON}**."
+        return True, f"🏷️ **{display_name}** đã bán hết ({' '.join(sold_parts)}) thu về **+{total_earn:,} Ngân phiếu {COIN_ICON}**! Số dư mới: **{new_bal:,} Ngân phiếu {COIN_ICON}**."
 
     section, item = _find_shop_item(target)
     if section not in _SELLABLE_SECTIONS or item is None:
         return False, f"Vật phẩm `{item_id}` không nằm trong danh sách thu mua. Gõ `stui` hoặc `sban all`."
     price = max(0, int(item["sell_price"]))
     if str(item.get("rarity", "")).lower() == "trash" or price <= 0:
-        return False, f"🗑️ **{item['name']}** là rác (0 xu), cửa hàng không thu mua."
+        return False, f"🗑️ **{item['name']}** là rác (0 Ngân phiếu), cửa hàng không thu mua."
     with _DB_LOCK:
         with _connect() as conn:
             row = conn.execute(
@@ -767,7 +767,7 @@ def sell_item(discord_id: str, display_name: str, item_id: str, qty: int | None 
             bal_row = conn.execute("SELECT balance FROM economy_wallets WHERE discord_id = ?", (uid,)).fetchone()
             new_bal = int(bal_row["balance"]) if bal_row else earn
     record_tx(uid, "sell", earn, new_bal, f"Bán {item['name']} x{sell_q}")
-    return True, f"🏷️ **{display_name}** đã bán {item['emoji']} **{item['name']}** x{sell_q} nhận **+{earn:,} xu {COIN_ICON}**! Số dư: **{new_bal:,} xu {COIN_ICON}**."
+    return True, f"🏷️ **{display_name}** đã bán {item['emoji']} **{item['name']}** x{sell_q} nhận **+{earn:,} Ngân phiếu {COIN_ICON}**! Số dư: **{new_bal:,} Ngân phiếu {COIN_ICON}**."
 
 
 

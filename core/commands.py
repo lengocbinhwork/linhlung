@@ -378,7 +378,7 @@ async def _admin_content_commands(message, content: str, low_cmd: str) -> bool:
 
 
 async def _admin_coin_commands(message, content: str, low_cmd: str) -> bool:
-    """Cộng/trừ Xu thủ công: scongxu / struxu / sadminxu."""
+    """Cộng/trừ Ngân phiếu thủ công: scongxu / struxu / sadminxu."""
     if not low_cmd.startswith(("scongxu", "struxu", "sadminxu")):
         return False
     from community.community_features import COIN_ICON, _parse_bet_token, admin_adjust_coins, record_tx
@@ -392,32 +392,32 @@ async def _admin_coin_commands(message, content: str, low_cmd: str) -> bool:
         arg_slice = parts[1:]
     else:
         if len(parts) < 2 or parts[1] not in ("+", "-", "cong", "tru", "add", "sub"):
-            await message.channel.send("⚠️ Cú pháp: `scongxu @tên <xu> [lý do]` • `struxu @tên <xu> [lý do]` • `sadminxu <+|-> @tên <xu> [lý do]`")
+            await message.channel.send("⚠️ Cú pháp: `scongxu @tên <số> [lý do]` • `struxu @tên <số> [lý do]` • `sadminxu <+|-> @tên <số> [lý do]`")
             return True
         sign = 1 if parts[1] in ("+", "cong", "add") else -1
         arg_slice = parts[2:]
 
     mentions = getattr(message, "mentions", None) or []
     if not mentions:
-        await message.channel.send("⚠️ Vui lòng `@tag` thành viên cần cộng/trừ xu.")
+        await message.channel.send("⚠️ Vui lòng `@tag` thành viên cần cộng/trừ Ngân phiếu.")
         return True
     amt_idx = next((i for i, tok in enumerate(arg_slice) if _parse_bet_token(tok) is not None and not tok.startswith("<@")), None)
     if amt_idx is None:
-        await message.channel.send("⚠️ Vui lòng nhập số xu hợp lệ (hỗ trợ `10k`, `1m`).")
+        await message.channel.send("⚠️ Vui lòng nhập số Ngân phiếu hợp lệ (hỗ trợ `10k`, `1m`).")
         return True
     amt = _parse_bet_token(arg_slice[amt_idx])
     if amt is None or amt <= 0 or amt > 100_000_000:
-        await message.channel.send("⚠️ Số xu điều chỉnh phải từ **1** đến **100.000.000 xu**.")
+        await message.channel.send("⚠️ Số Ngân phiếu điều chỉnh phải từ **1** đến **100.000.000 Ngân phiếu**.")
         return True
 
     target = mentions[0]
     if getattr(target, "bot", False):
-        await message.channel.send("⚠️ Không thể cộng hoặc trừ xu cho tài khoản bot.")
+        await message.channel.send("⚠️ Không thể cộng hoặc trừ Ngân phiếu cho tài khoản bot.")
         return True
     t_id = str(target.id)
     t_name = getattr(target, "display_name", None) or target.name
     actor_name = getattr(message.author, "display_name", None) or message.author.name
-    reason = " ".join(arg_slice[amt_idx + 1:]).strip()[:100] or ("Admin cộng xu" if sign > 0 else "Admin trừ xu")
+    reason = " ".join(arg_slice[amt_idx + 1:]).strip()[:100] or ("Admin cộng Ngân phiếu" if sign > 0 else "Admin trừ Ngân phiếu")
     delta = amt if sign > 0 else -amt
 
     before_bal, actual_delta, after_bal = await asyncio.to_thread(admin_adjust_coins, t_id, t_name, delta)
@@ -434,8 +434,8 @@ async def _admin_coin_commands(message, content: str, low_cmd: str) -> bool:
     action_lbl = "cộng" if sign > 0 else "trừ"
     sign_str = f"+{actual_delta:,}" if actual_delta >= 0 else f"{actual_delta:,}"
     await message.channel.send(
-        f"🛡️ **Quản trị viên {actor_name}** đã **{action_lbl}** xu cho **{t_name}** ({sign_str} xu {COIN_ICON})\n"
-        f"• Số dư: **{before_bal:,}** → **{after_bal:,} xu {COIN_ICON}** | Lý do: *{reason}*"
+        f"🛡️ **Quản trị viên {actor_name}** đã **{action_lbl}** Ngân phiếu cho **{t_name}** ({sign_str} Ngân phiếu {COIN_ICON})\n"
+        f"• Số dư: **{before_bal:,}** → **{after_bal:,} Ngân phiếu {COIN_ICON}** | Lý do: *{reason}*"
     )
     return True
 

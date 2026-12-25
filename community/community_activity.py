@@ -23,7 +23,7 @@ from services.db_core import _DB_LOCK, _connect
 from shared.runtime_hooks import upsert_member_profile
 from services.utils import format_member_roles_str, get_member_roles
 
-COIN_ICON = os.getenv("COIN_ICON", "🪙").strip() or "🪙"
+COIN_ICON = (os.getenv("NGANPHIEU_ICON") or os.getenv("COIN_ICON") or "🪙").strip() or "🪙"
 
 try:
     import discord
@@ -182,7 +182,7 @@ async def process_hall_of_fame_activity(message, bot) -> None:
                 _log.info("%s", f'[HOF] Không tìm thấy kênh Đài Vinh Danh {HALL_OF_FAME_CHANNEL_ID}: {_fe}')
                 hof_ch = None
         if hof_ch is not None:
-            reward_txt = f" • Thưởng **+{reward:,} xu {COIN_ICON}**" if reward > 0 else ""
+            reward_txt = f" • Thưởng **+{reward:,} Ngân phiếu {COIN_ICON}**" if reward > 0 else ""
             try:
                 desc = (
                     f"Chúc mừng <@{message.author.id}> đã đạt **Level {lvl}** (**{msg_cnt} tin nhắn**) "

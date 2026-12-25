@@ -135,7 +135,7 @@ if discord is not None:
     class BegDonateButton(discord.ui.Button):
         def __init__(self, target_id: int, target_name: str, amount: int):
             super().__init__(
-                label=f"Tặng {amount} xu",
+                label=f"Tặng {amount} Ngân phiếu",
                 emoji=COIN_ICON,
                 style=discord.ButtonStyle.success if amount >= 50 else discord.ButtonStyle.secondary,
             )
@@ -175,7 +175,7 @@ def _build_taixiu_panel_text(round_state: dict[str, Any] | None, now_m: float | 
         return (
             "🎲 **SÒNG TÀI XỈU — GIẢI TRÍ ĐƯỜNG**\n"
             "• Chọn cửa đặt bên dưới (**Tài/Xỉu/Chẵn/Lẻ: x2** | **Tổng 3–18: x6 đến x150**)\n"
-            "• Đếm ngược **30 giây** • Giãn cách **15 giây** • Cược tối đa **500.000 xu**\n"
+            "• Đếm ngược **30 giây** • Giãn cách **15 giây** • Cược tối đa **500.000 Ngân phiếu**\n"
             "• Bấm **⚡ Đặt Cược Nhanh** để chọn/sửa 5 mức cược lối tắt trước khi bấm cửa!"
         )
     nm = time.monotonic() if now_m is None else now_m
@@ -185,13 +185,13 @@ def _build_taixiu_panel_text(round_state: dict[str, Any] | None, now_m: float | 
     total_pot = sum(int(b["amount"]) for b in bets.values())
     lines = [
         f"🎲 **PHIÊN TÀI XỈU `{rid}`** — Còn **{rem_s} giây** (xổ <t:{round_state['end_unix']}:R>)",
-        f"• Tổng quỹ cược: **{total_pot:,} xu {COIN_ICON}** ({len(bets)} người chơi)",
+        f"• Tổng quỹ cược: **{total_pot:,} Ngân phiếu {COIN_ICON}** ({len(bets)} người chơi)",
     ]
     for b in list(bets.values())[:8]:
-        lines.append(f"  - **{b['name']}**: {_pick_label(b['pick'])} (**{int(b['amount']):,} xu**)")
+        lines.append(f"  - **{b['name']}**: {_pick_label(b['pick'])} (**{int(b['amount']):,} Ngân phiếu**)")
     if len(bets) > 8:
         lines.append(f"  - ...và {len(bets) - 8} người chơi khác")
-    lines.append("• *Cược thêm bằng nút bên dưới hoặc `staixiu <tai|xiu|chan|le|3..18> <xu>`.*")
+    lines.append("• *Cược thêm bằng nút bên dưới hoặc `staixiu <tai|xiu|chan|le|3..18> <số>`.*")
     return "\n".join(lines)
 
 
@@ -220,7 +220,7 @@ async def _place_taixiu_bet(
 ) -> tuple[bool, str, dict[str, Any] | None]:
     """Đặt cược Tài Xỉu nguyên tử và mở phiên mới nếu chưa có (chống race condition)."""
     if bet <= 0 or bet > _TAIXIU_MAX_BET:
-        return False, f"⚠️ Mức cược phải từ **1** đến **{_TAIXIU_MAX_BET:,} xu {COIN_ICON}**.", None
+        return False, f"⚠️ Mức cược phải từ **1** đến **{_TAIXIU_MAX_BET:,} Ngân phiếu {COIN_ICON}**.", None
     cid = int(getattr(channel, "id", 0))
     async with _get_taixiu_channel_lock(cid):
         now_m = time.monotonic()
@@ -234,13 +234,13 @@ async def _place_taixiu_bet(
             prev = active_round["bets"][uid]
             rem_s = max(1, int(active_round["end_ts"] - now_m + 0.999))
             return False, (
-                f"⚠️ **{uname}**, bạn đã đặt **{_pick_label(prev['pick'])} {int(prev['amount']):,} xu {COIN_ICON}** "
+                f"⚠️ **{uname}**, bạn đã đặt **{_pick_label(prev['pick'])} {int(prev['amount']):,} Ngân phiếu {COIN_ICON}** "
                 f"ở phiên `{active_round['round_id']}` rồi! Chờ xổ sau **{rem_s} giây** nhé."
             ), active_round
 
         ok_spend, cur_bal = await asyncio.to_thread(atomic_spend_coins, uid, bet, uname)
         if not ok_spend:
-            return False, f"⚠️ Không đủ xu để cược **{bet:,} xu {COIN_ICON}** (số dư: **{cur_bal:,} xu {COIN_ICON}**).", active_round
+            return False, f"⚠️ Không đủ Ngân phiếu để cược **{bet:,} Ngân phiếu {COIN_ICON}** (số dư: **{cur_bal:,} Ngân phiếu {COIN_ICON}**).", active_round
 
         await asyncio.to_thread(record_tx, uid, "bet", -bet, cur_bal, f"Cược Tài Xỉu {_pick_label(pick)}")
         await asyncio.to_thread(_mark_daily_quest, uid, "bet_done")
@@ -272,7 +272,7 @@ async def _place_taixiu_bet(
             round_state["task"] = _tx_task
             return True, (
                 f"🎲 **MỞ PHIÊN TÀI XỈU `{rid}`** — Đếm ngược đặt cược **30 giây** (xổ <t:{end_unix}:R>)!\n"
-                f"• Mở sòng: **{uname}** đặt **{_pick_label(pick)}** (**{bet:,} xu {COIN_ICON}**)"
+                f"• Mở sòng: **{uname}** đặt **{_pick_label(pick)}** (**{bet:,} Ngân phiếu {COIN_ICON}**)"
             ), round_state
 
         from services.db_core import record_pending_bet
@@ -280,7 +280,7 @@ async def _place_taixiu_bet(
         active_round["bets"][uid] = {"name": uname, "pick": pick, "amount": bet}
         rem_s = max(1, int(active_round["end_ts"] - now_m + 0.999))
         return True, (
-            f"✅ **{uname}** đã đặt **{_pick_label(pick)}** (**{bet:,} xu {COIN_ICON}**) "
+            f"✅ **{uname}** đã đặt **{_pick_label(pick)}** (**{bet:,} Ngân phiếu {COIN_ICON}**) "
             f"vào phiên `{active_round['round_id']}`! Xổ sau **{rem_s} giây** (<t:{active_round['end_unix']}:R>)."
         ), active_round
 
@@ -383,11 +383,11 @@ async def _run_taixiu_round(channel, cid: int, round_no: int) -> None:
                 bal = await asyncio.to_thread(add_coins, p_uid, payout, p_name)
                 await asyncio.to_thread(_bump_game_stat, p_uid, p_name, taixiu_wins=1, total_won=profit)
                 await asyncio.to_thread(record_tx, p_uid, "win", payout, bal, f"Thắng Tài Xỉu {rid} ({_pick_label(p_pick)})")
-                lines.append(f"• 🏆 **{p_name}** ({_pick_label(p_pick)}) thắng **+{profit:,} xu {COIN_ICON}** → **{bal:,} xu {COIN_ICON}**")
+                lines.append(f"• 🏆 **{p_name}** ({_pick_label(p_pick)}) thắng **+{profit:,} Ngân phiếu {COIN_ICON}** → **{bal:,} Ngân phiếu {COIN_ICON}**")
             else:
                 w_after = await asyncio.to_thread(get_or_create_wallet, p_uid, p_name)
                 await asyncio.to_thread(_bump_game_stat, p_uid, p_name, taixiu_losses=1, total_lost=p_bet)
-                lines.append(f"• ❌ **{p_name}** ({_pick_label(p_pick)}) thua **-{p_bet:,} xu {COIN_ICON}** → **{int(w_after['balance']):,} xu {COIN_ICON}**")
+                lines.append(f"• ❌ **{p_name}** ({_pick_label(p_pick)}) thua **-{p_bet:,} Ngân phiếu {COIN_ICON}** → **{int(w_after['balance']):,} Ngân phiếu {COIN_ICON}**")
         lines.append(f"⏳ *Giãn cách **15 giây** trước khi mở phiên mới • Tra cứu lại: `sid {rid}`.*")
         await channel.send("\n".join(lines))
     except Exception as tx_round_err:

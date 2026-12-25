@@ -81,7 +81,7 @@ def _render_with_matplotlib(series: dict[str, Any]) -> bytes:
     ax.plot(range(len(ys)), ys, color=line_color, linewidth=2.2, marker="o", markersize=3.5)
     ax.fill_between(range(len(ys)), ys, min(ys), color=line_color, alpha=0.14)
     ax.set_title(
-        f"{series['symbol']} — Biểu đồ tuần ({ys[-1]:,.0f} Xu)",
+        f"{series['symbol']} — Biểu đồ tuần ({ys[-1]:,.0f} Ngân phiếu)",
         color="#f8fafc",
         fontsize=11,
         pad=10,
@@ -124,7 +124,7 @@ def _render_with_pillow(series: dict[str, Any]) -> bytes:
     if len(coords) >= 2:
         draw.line(coords, fill=color, width=3)
     draw.rectangle([pad_l, pad_t, w - pad_r, h - pad_b], outline=(71, 85, 105), width=1)
-    draw.text((pad_l, 16), f"{series['symbol']} - Weekly ({ys[-1]:,.0f} Xu)", fill=(248, 250, 252))
+    draw.text((pad_l, 16), f"{series['symbol']} - Weekly ({ys[-1]:,.0f} Ngân phiếu)", fill=(248, 250, 252))
 
     buf = io.BytesIO()
     img.save(buf, format="PNG")

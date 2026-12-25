@@ -525,4 +525,3 @@ def refund_stale_pending_bets(max_age_sec: float = 120.0) -> list[dict[str, Any]
             bet_id, rid, raw_curr, amt,
         )
     return refunded
-    return refunded

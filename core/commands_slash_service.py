@@ -135,7 +135,7 @@ def _register_info_and_ai(cmd_mod: Any, tree: Any) -> None:
                 "`/cau_ca` (`scauca`) • `/dao_mo` (`sdaomo`) • `/cua_hang` (`scuahang`)\n"
                 "`/mua` (`smua`) • `/ban` (`sban`) • `/tui` (`stui`) • `schatcay` • `sbosuutam` (`sbst`) • `/bxh_xu` (`sbxh`)\n"
                 "Ngân hàng: `/mo_tk` (`smotk`) • `/ngan_hang` (`snganhang`) • `/gui_tien` (`sgui`) • `/rut_tien` (`srut`) • `/vay_tien` (`svay`) • `/tra_no` (`strano`)\n"
-                "Minigame chat nhanh: `stungxu <ngua|sap> <xu>` • `staixiu <tai|xiu> <xu>`\n\n"
+                "Minigame chat nhanh: `stungxu <ngua|sap> <số>` • `staixiu <tai|xiu> <số>`\n\n"
                 "**Quản trị (yêu cầu quyền)**\n"
                 "`/setup_luu_phai` • `/channels` • `/sync_baodanh` • `sghim` • `sforget` • `ssynclog`"
             ),
@@ -183,40 +183,41 @@ def _register_info_and_ai(cmd_mod: Any, tree: Any) -> None:
 def _register_wallet_and_gathering(cmd_mod: Any, tree: Any) -> None:
     app_commands = getattr(cmd_mod, 'app_commands')
     asyncio = getattr(cmd_mod, 'asyncio')
-    @tree.command(name="diem_danh", description="Điểm danh nhận xu hằng ngày (có thưởng chuỗi liên tiếp)")
+    @tree.command(name="diem_danh", description="Điểm danh nhận Ngân phiếu hằng ngày (có thưởng chuỗi liên tiếp)")
     async def slash_diem_danh(interaction):
         from community.community_features import claim_daily
         uname = getattr(interaction.user, "display_name", None) or interaction.user.name
         ok, reward, new_bal, streak = await asyncio.to_thread(claim_daily, str(interaction.user.id), uname)
         if not ok:
-            await interaction.response.send_message(f"⏰ Hôm nay bạn đã điểm danh rồi! Số dư hiện tại: **{new_bal:,} xu**.", ephemeral=True)
+            await interaction.response.send_message(f"⏰ Hôm nay bạn đã điểm danh rồi! Số dư hiện tại: **{new_bal:,} Ngân phiếu**.", ephemeral=True)
         else:
-            await interaction.response.send_message(f"🎁 **{uname}** nhận **+{reward:,} xu** (chuỗi **{streak} ngày**) → Tổng: **{new_bal:,} xu**.")
+            await interaction.response.send_message(f"🎁 **{uname}** nhận **+{reward:,} Ngân phiếu** (chuỗi **{streak} ngày**) → Tổng: **{new_bal:,} Ngân phiếu**.")
 
-    @tree.command(name="vi", description="Xem số dư xu, chuỗi điểm danh và cấp độ của bạn")
+    @tree.command(name="vi", description="Xem số dư Ngân phiếu, chuỗi điểm danh và cấp độ của bạn")
     async def slash_vi(interaction):
         from community.community_features import _resolve_tier_for_level, get_or_create_wallet, get_user_activity
+        from economy.economy_plus import NGANPHIEU_ICON
         uname = getattr(interaction.user, "display_name", None) or interaction.user.name
         w = await asyncio.to_thread(get_or_create_wallet, str(interaction.user.id), uname)
         act = await asyncio.to_thread(get_user_activity, str(interaction.user.id))
         tier = _resolve_tier_for_level(int(act.get("level", 0)))
         await interaction.response.send_message(
-            f"💰 Ví của **{uname}**: **{int(w['balance']):,} xu** | Chuỗi điểm danh: **{int(w['streak'])} ngày**\n"
+            f"💰 Ví của **{uname}**: **{int(w['balance']):,} {NGANPHIEU_ICON} Ngân phiếu** | Chuỗi điểm danh: **{int(w['streak'])} ngày**\n"
             f"{tier.get('emoji', '🌱')} Cấp độ: **Lv.{act['level']}** ({tier.get('title')})"
         )
 
-    @tree.command(name="an_xin", description="Kêu gọi thành viên khác tặng xu (kèm nút tặng nhanh)")
+    @tree.command(name="an_xin", description="Kêu gọi thành viên khác tặng Ngân phiếu (kèm nút tặng nhanh)")
     async def slash_an_xin(interaction):
         from community.community_features import BegDonateView
         uname = getattr(interaction.user, "display_name", None) or interaction.user.name
         await interaction.response.send_message(
-            f"🥣 <@{interaction.user.id}> đang chìa bát xin xu ngoài cổng Tiên Phủ!\n"
-            f"Bấm nút bên dưới hoặc gõ `/tang_xu` (`stangxu <@{interaction.user.id}> <số_xu>`) để tiếp sức nhé!",
+            f"🥣 <@{interaction.user.id}> đang chìa bát xin Ngân phiếu ngoài cổng Tiên Phủ!\n"
+            f"Bấm nút bên dưới hoặc gõ `/tang_xu` (`stangxu <@{interaction.user.id}> <số>`) để tiếp sức nhé!",
             view=BegDonateView(interaction.user.id, uname),
         )
 
-    @tree.command(name="tang_xu", description="Tặng xu cho một thành viên khác")
-    @app_commands.describe(nguoi_nhan="Thành viên nhận xu", so_xu="Số xu muốn tặng")
+    @tree.command(name="tang_xu", description="Tặng Ngân phiếu cho một thành viên khác")
+    @app_commands.describe(nguoi_nhan="Thành viên nhận Ngân phiếu", so_xu="Số Ngân phiếu muốn tặng")
     async def slash_tang_xu(interaction, nguoi_nhan: discord.Member, so_xu: int):
         from community.community_features import transfer_coins
         from_name = getattr(interaction.user, "display_name", None) or interaction.user.name
@@ -224,7 +225,7 @@ def _register_wallet_and_gathering(cmd_mod: Any, tree: Any) -> None:
         _, msg = await asyncio.to_thread(transfer_coins, str(interaction.user.id), from_name, str(nguoi_nhan.id), to_name, int(so_xu))
         await interaction.response.send_message(msg)
 
-    @tree.command(name="cau_ca", description="Câu cá kiếm xu (giãn cách 5 phút, nâng cần câu trong /cua_hang)")
+    @tree.command(name="cau_ca", description="Câu cá kiếm Ngân phiếu (giãn cách 5 phút, nâng cần câu trong /cua_hang)")
     async def slash_cau_ca(interaction):
         from community.community_features import do_fishing
         uname = getattr(interaction.user, "display_name", None) or interaction.user.name
@@ -250,7 +251,7 @@ def _register_shop_and_bank(cmd_mod: Any, tree: Any) -> None:
         cfg = get_shop_items_config()
         lines = ["**Công cụ nâng cấp (`/mua <ma_vat_pham>`):**"]
         for t in cfg.get("tools") or []:
-            lines.append(f"• {t['emoji']} **{t['name']}** (`{t['id']}`) — **{int(t['price']):,} xu** — {t['desc']}")
+            lines.append(f"• {t['emoji']} **{t['name']}** (`{t['id']}`) — **{int(t['price']):,} Ngân phiếu** — {t['desc']}")
         lines.append("\n**Bảng giá thu mua (`/ban <ma|all>`):**")
         lines.append("• Cá: " + " | ".join(f"{x['emoji']} `{x['id']}`: **{x['sell_price']}**" for x in (cfg.get("fish") or [])))
         lines.append("• Quặng: " + " | ".join(f"{x['emoji']} `{x['id']}`: **{x['sell_price']}**" for x in (cfg.get("ores") or [])))
@@ -264,7 +265,7 @@ def _register_shop_and_bank(cmd_mod: Any, tree: Any) -> None:
         _, reply = await asyncio.to_thread(buy_item, str(interaction.user.id), uname, ma_vat_pham, max(1, int(so_luong)))
         await interaction.response.send_message(reply)
 
-    @tree.command(name="ban", description="Bán cá hoặc quặng trong túi đồ lấy xu (nhập 'all' để bán hết)")
+    @tree.command(name="ban", description="Bán cá hoặc quặng trong túi đồ lấy Ngân phiếu (nhập 'all' để bán hết)")
     @app_commands.describe(ma_vat_pham="Mã cá/quặng hoặc nhập all để bán hết", so_luong="Số lượng (để trống = bán hết loại đó)")
     async def slash_ban(interaction, ma_vat_pham: str, so_luong: int | None = None):
         from community.community_features import sell_item
@@ -286,7 +287,7 @@ def _register_shop_and_bank(cmd_mod: Any, tree: Any) -> None:
             lines.append(f"• {meta['emoji']} **{meta['name']}** (`{iid}`) × **{q}**" if meta else f"• `{iid}` × **{q}**")
         await interaction.response.send_message(embed=discord.Embed(title=f"🎒 Túi đồ của {uname}", description="\n".join(lines)[:4000], color=0x5865F2))
 
-    @tree.command(name="mo_tk", description="Mở tài khoản ngân hàng (lãi gửi 2%/ngày, hạn mức vay 1.000 xu)")
+    @tree.command(name="mo_tk", description="Mở tài khoản ngân hàng (lãi gửi 2%/ngày, hạn mức vay 1.000 Ngân phiếu)")
     async def slash_mo_tk(interaction):
         from community.community_features import open_bank_account
         uname = getattr(interaction.user, "display_name", None) or interaction.user.name
@@ -300,24 +301,24 @@ def _register_shop_and_bank(cmd_mod: Any, tree: Any) -> None:
         _, reply = await asyncio.to_thread(get_bank_status, str(interaction.user.id), uname)
         await interaction.response.send_message(reply)
 
-    @tree.command(name="gui_tien", description="Gửi xu vào ngân hàng hưởng lãi suất +2%/ngày")
-    @app_commands.describe(so_xu="Số xu cần gửi hoặc gõ 'all' để gửi hết")
+    @tree.command(name="gui_tien", description="Gửi Ngân phiếu vào ngân hàng hưởng lãi suất +2%/ngày")
+    @app_commands.describe(so_xu="Số Ngân phiếu cần gửi hoặc gõ 'all' để gửi hết")
     async def slash_gui_tien(interaction, so_xu: str):
         from community.community_features import bank_deposit
         uname = getattr(interaction.user, "display_name", None) or interaction.user.name
         ok, reply = await asyncio.to_thread(bank_deposit, str(interaction.user.id), uname, so_xu)
         await interaction.response.send_message(reply, ephemeral=not ok)
 
-    @tree.command(name="rut_tien", description="Rút xu từ ngân hàng về ví")
-    @app_commands.describe(so_xu="Số xu cần rút hoặc gõ 'all' để rút hết")
+    @tree.command(name="rut_tien", description="Rút Ngân phiếu từ ngân hàng về ví")
+    @app_commands.describe(so_xu="Số Ngân phiếu cần rút hoặc gõ 'all' để rút hết")
     async def slash_rut_tien(interaction, so_xu: str):
         from community.community_features import bank_withdraw
         uname = getattr(interaction.user, "display_name", None) or interaction.user.name
         ok, reply = await asyncio.to_thread(bank_withdraw, str(interaction.user.id), uname, so_xu)
         await interaction.response.send_message(reply, ephemeral=not ok)
 
-    @tree.command(name="vay_tien", description="Vay xu từ ngân hàng (tối đa 1.000 xu, lãi vay 5%/ngày)")
-    @app_commands.describe(so_xu="Số xu cần vay")
+    @tree.command(name="vay_tien", description="Vay Ngân phiếu từ ngân hàng (tối đa 1.000 Ngân phiếu, lãi vay 5%/ngày)")
+    @app_commands.describe(so_xu="Số Ngân phiếu cần vay")
     async def slash_vay_tien(interaction, so_xu: int):
         from community.community_features import bank_borrow
         uname = getattr(interaction.user, "display_name", None) or interaction.user.name
@@ -325,7 +326,7 @@ def _register_shop_and_bank(cmd_mod: Any, tree: Any) -> None:
         await interaction.response.send_message(reply, ephemeral=not ok)
 
     @tree.command(name="tra_no", description="Trả nợ vay ngân hàng")
-    @app_commands.describe(so_xu="Số xu trả nợ hoặc gõ 'all' để trả tối đa")
+    @app_commands.describe(so_xu="Số Ngân phiếu trả nợ hoặc gõ 'all' để trả tối đa")
     async def slash_tra_no(interaction, so_xu: str):
         from community.community_features import bank_repay
         uname = getattr(interaction.user, "display_name", None) or interaction.user.name
@@ -337,9 +338,9 @@ def _register_shop_and_bank(cmd_mod: Any, tree: Any) -> None:
         from community.community_features import get_economy_leaderboard
         rows = await asyncio.to_thread(get_economy_leaderboard, 10)
         if not rows:
-            await interaction.response.send_message("📊 Chưa có dữ liệu ví xu nào.", ephemeral=True)
+            await interaction.response.send_message("📊 Chưa có dữ liệu ví Ngân phiếu nào.", ephemeral=True)
             return
-        lines = [f"**{idx}.** **{r['display_name']}** — **{int(r['balance']):,} xu**" for idx, r in enumerate(rows, 1)]
+        lines = [f"**{idx}.** **{r['display_name']}** — **{int(r['balance']):,} Ngân phiếu**" for idx, r in enumerate(rows, 1)]
         await interaction.response.send_message(embed=discord.Embed(title="🏆 Phú Hộ Giải Trí Đường", description="\n".join(lines), color=0xF59E0B))
 
 
@@ -569,7 +570,7 @@ def _register_phase3_autocomplete_slash(cmd_mod: Any, tree: Any) -> None:
         from services.weekly_stock_chart import fetch_weekly_stock_series, render_weekly_stock_chart_png
         series = fetch_weekly_stock_series(ma_cp, days=7)
         png = render_weekly_stock_chart_png(ma_cp, days=7)
-        msg = f"📈 **{series['symbol']}** ({series['name']}) — Giá hiện tại: **{series['current_price']:,.0f} Xu**"
+        msg = f"📈 **{series['symbol']}** ({series['name']}) — Giá hiện tại: **{series['current_price']:,.0f} Ngân phiếu**"
         await interaction.followup.send(msg, file=discord.File(io.BytesIO(png), filename=f"{series['symbol']}_weekly.png"))
 
     @chungkhoan_cmd.autocomplete("ma_cp")

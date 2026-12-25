@@ -11,7 +11,7 @@ from typing import Any
 from services.db_core import _DB_LOCK, _connect
 
 _VN_TZ = timezone(timedelta(hours=7))
-COIN_ICON = os.getenv("COIN_ICON", "🪙").strip() or "🪙"
+COIN_ICON = (os.getenv("NGANPHIEU_ICON") or os.getenv("COIN_ICON") or "🪙").strip() or "🪙"
 _BANK_DEPOSIT_RATE = 0.02
 _BANK_LOAN_RATE = 0.05
 _BANK_MAX_LOAN = 1000
@@ -111,8 +111,8 @@ def open_bank_account(discord_id: str, display_name: str = "") -> tuple[bool, st
     return True, (
         f"🏦 **Mở tài khoản ngân hàng thành công** cho **{display_name or uid}**!\n"
         f"• Lãi suất gửi tiết kiệm: **+{int(_BANK_DEPOSIT_RATE * 100)}%/ngày** (lãi kép)\n"
-        f"• Hạn mức vay: **{_BANK_MAX_LOAN:,} xu {COIN_ICON}** (lãi vay **+{int(_BANK_LOAN_RATE * 100)}%/ngày**)\n"
-        f"• Dùng `sgui <xu>`, `srut <xu>`, `svay <xu>`, `strano <xu|all>`, `snganhang`."
+        f"• Hạn mức vay: **{_BANK_MAX_LOAN:,} Ngân phiếu {COIN_ICON}** (lãi vay **+{int(_BANK_LOAN_RATE * 100)}%/ngày**)\n"
+        f"• Dùng `sgui <số>`, `srut <số>`, `svay <số>`, `strano <số|all>`, `snganhang`."
     )
 
 
@@ -126,14 +126,14 @@ def get_bank_status(discord_id: str, display_name: str = "") -> tuple[bool, str]
         return False, "🏦 Bạn chưa mở tài khoản ngân hàng! Gõ `smotk` hoặc `/mo_tk` để mở miễn phí."
     int_note = ""
     if days > 0 and (earned > 0 or loan_fee > 0):
-        int_note = f"\n• ✨ Vừa chốt lãi **{days} ngày**: tiết kiệm **+{earned:,} xu {COIN_ICON}** | lãi vay **+{loan_fee:,} xu {COIN_ICON}**"
+        int_note = f"\n• ✨ Vừa chốt lãi **{days} ngày**: tiết kiệm **+{earned:,} Ngân phiếu {COIN_ICON}** | lãi vay **+{loan_fee:,} Ngân phiếu {COIN_ICON}**"
     avail_loan = max(0, _BANK_MAX_LOAN - int(acc["loan_balance"]))
     return True, (
         f"🏦 **Sổ Ngân Hàng — {display_name or acc['display_name']}**\n"
-        f"• Ví tiền mặt: **{int(w['balance']):,} xu {COIN_ICON}**\n"
-        f"• Tiền gửi tiết kiệm: **{int(acc['deposit_balance']):,} xu {COIN_ICON}** *(lãi +{int(_BANK_DEPOSIT_RATE*100)}%/ngày)*\n"
-        f"• Tổng lãi đã nhận: **+{int(acc['total_interest_earned']):,} xu {COIN_ICON}**\n"
-        f"• Dư nợ đang vay: **{int(acc['loan_balance']):,} xu {COIN_ICON}** *(lãi +{int(_BANK_LOAN_RATE*100)}%/ngày | còn vay được: **{avail_loan:,} xu {COIN_ICON}**)*"
+        f"• Ví tiền mặt: **{int(w['balance']):,} Ngân phiếu {COIN_ICON}**\n"
+        f"• Tiền gửi tiết kiệm: **{int(acc['deposit_balance']):,} Ngân phiếu {COIN_ICON}** *(lãi +{int(_BANK_DEPOSIT_RATE*100)}%/ngày)*\n"
+        f"• Tổng lãi đã nhận: **+{int(acc['total_interest_earned']):,} Ngân phiếu {COIN_ICON}**\n"
+        f"• Dư nợ đang vay: **{int(acc['loan_balance']):,} Ngân phiếu {COIN_ICON}** *(lãi +{int(_BANK_LOAN_RATE*100)}%/ngày | còn vay được: **{avail_loan:,} Ngân phiếu {COIN_ICON}**)*"
         f"{int_note}"
     )
 
@@ -147,9 +147,9 @@ def bank_deposit(discord_id: str, display_name: str, amount_raw: str | int) -> t
         try:
             amt = int(amount_raw)
         except (TypeError, ValueError):
-            return False, "⚠️ Số tiền gửi không hợp lệ. Cú pháp: `sgui <số_xu|all>`."
+            return False, "⚠️ Số tiền gửi không hợp lệ. Cú pháp: `sgui <số|all>`."
         if amt <= 0:
-            return False, "⚠️ Số xu gửi phải lớn hơn 0."
+            return False, "⚠️ Số Ngân phiếu gửi phải lớn hơn 0."
     with _DB_LOCK:
         with _connect() as conn:
             acc, _days, _earned, _fee = _sync_bank_interest_locked(conn, uid)
@@ -159,7 +159,7 @@ def bank_deposit(discord_id: str, display_name: str, amount_raw: str | int) -> t
                 bal_r = conn.execute("SELECT balance FROM economy_wallets WHERE discord_id = ?", (uid,)).fetchone()
                 amt = int(bal_r["balance"]) if bal_r else 0
                 if amt <= 0:
-                    return False, "⚠️ Số xu gửi phải lớn hơn 0."
+                    return False, "⚠️ Số Ngân phiếu gửi phải lớn hơn 0."
             cur = conn.execute(
                 "UPDATE economy_wallets SET balance = balance - ?, updated_at = ? WHERE discord_id = ? AND balance >= ?",
                 (amt, _now_iso(), uid, amt),
@@ -167,7 +167,7 @@ def bank_deposit(discord_id: str, display_name: str, amount_raw: str | int) -> t
             if cur.rowcount != 1:
                 row = conn.execute("SELECT balance FROM economy_wallets WHERE discord_id = ?", (uid,)).fetchone()
                 cur_bal = int(row["balance"]) if row else 0
-                return False, f"⚠️ Ví bạn chỉ còn **{cur_bal:,} xu {COIN_ICON}**, không đủ để gửi **{amt:,} xu {COIN_ICON}**."
+                return False, f"⚠️ Ví bạn chỉ còn **{cur_bal:,} Ngân phiếu {COIN_ICON}**, không đủ để gửi **{amt:,} Ngân phiếu {COIN_ICON}**."
             new_dep = int(acc["deposit_balance"]) + amt
             conn.execute(
                 "UPDATE bank_accounts SET deposit_balance = ?, display_name = ?, updated_at = ? WHERE discord_id = ?",
@@ -175,7 +175,7 @@ def bank_deposit(discord_id: str, display_name: str, amount_raw: str | int) -> t
             )
             w_row = conn.execute("SELECT balance FROM economy_wallets WHERE discord_id = ?", (uid,)).fetchone()
             new_wallet = int(w_row["balance"]) if w_row else 0
-    return True, f"🏦 **{display_name or uid}** đã gửi **+{amt:,} xu {COIN_ICON}** vào ngân hàng! Tiền gửi: **{new_dep:,} xu {COIN_ICON}** | Ví còn: **{new_wallet:,} xu {COIN_ICON}**."
+    return True, f"🏦 **{display_name or uid}** đã gửi **+{amt:,} Ngân phiếu {COIN_ICON}** vào ngân hàng! Tiền gửi: **{new_dep:,} Ngân phiếu {COIN_ICON}** | Ví còn: **{new_wallet:,} Ngân phiếu {COIN_ICON}**."
 
 
 def bank_withdraw(discord_id: str, display_name: str, amount_raw: str | int) -> tuple[bool, str]:
@@ -193,15 +193,15 @@ def bank_withdraw(discord_id: str, display_name: str, amount_raw: str | int) -> 
                 try:
                     amt = int(amount_raw)
                 except (TypeError, ValueError):
-                    return False, "⚠️ Số tiền rút không hợp lệ. Cú pháp: `srut <số_xu|all>`."
+                    return False, "⚠️ Số tiền rút không hợp lệ. Cú pháp: `srut <số|all>`."
             if amt <= 0:
-                return False, "⚠️ Số xu rút phải lớn hơn 0."
+                return False, "⚠️ Số Ngân phiếu rút phải lớn hơn 0."
             cur = conn.execute(
                 "UPDATE bank_accounts SET deposit_balance = deposit_balance - ?, updated_at = ? WHERE discord_id = ? AND deposit_balance >= ?",
                 (amt, _now_iso(), uid, amt),
             )
             if cur.rowcount != 1:
-                return False, f"⚠️ Tiền gửi của bạn chỉ có **{dep:,} xu {COIN_ICON}**, không đủ để rút **{amt:,} xu {COIN_ICON}**."
+                return False, f"⚠️ Tiền gửi của bạn chỉ có **{dep:,} Ngân phiếu {COIN_ICON}**, không đủ để rút **{amt:,} Ngân phiếu {COIN_ICON}**."
             conn.execute(
                 "UPDATE economy_wallets SET balance = balance + ?, updated_at = ? WHERE discord_id = ?",
                 (amt, _now_iso(), uid),
@@ -209,7 +209,7 @@ def bank_withdraw(discord_id: str, display_name: str, amount_raw: str | int) -> 
             new_dep = dep - amt
             w_row = conn.execute("SELECT balance FROM economy_wallets WHERE discord_id = ?", (uid,)).fetchone()
             new_wallet = int(w_row["balance"]) if w_row else 0
-    return True, f"🏧 **{display_name or uid}** đã rút **{amt:,} xu {COIN_ICON}** về ví! Tiền gửi còn: **{new_dep:,} xu {COIN_ICON}** | Ví hiện tại: **{new_wallet:,} xu {COIN_ICON}**."
+    return True, f"🏧 **{display_name or uid}** đã rút **{amt:,} Ngân phiếu {COIN_ICON}** về ví! Tiền gửi còn: **{new_dep:,} Ngân phiếu {COIN_ICON}** | Ví hiện tại: **{new_wallet:,} Ngân phiếu {COIN_ICON}**."
 
 
 def bank_borrow(discord_id: str, display_name: str, amount_raw: str | int) -> tuple[bool, str]:
@@ -217,9 +217,9 @@ def bank_borrow(discord_id: str, display_name: str, amount_raw: str | int) -> tu
     try:
         amt = int(amount_raw)
     except (TypeError, ValueError):
-        return False, "⚠️ Số tiền vay không hợp lệ. Cú pháp: `svay <số_xu>`."
+        return False, "⚠️ Số tiền vay không hợp lệ. Cú pháp: `svay <số>`."
     if amt <= 0:
-        return False, "⚠️ Số xu vay phải lớn hơn 0."
+        return False, "⚠️ Số Ngân phiếu vay phải lớn hơn 0."
     get_or_create_wallet(uid, display_name)
     with _DB_LOCK:
         with _connect() as conn:
@@ -229,7 +229,7 @@ def bank_borrow(discord_id: str, display_name: str, amount_raw: str | int) -> tu
             cur_loan = int(acc["loan_balance"])
             avail = max(0, _BANK_MAX_LOAN - cur_loan)
             if amt > avail:
-                return False, f"⚠️ Vượt hạn mức vay! Dư nợ hiện tại: **{cur_loan:,} xu {COIN_ICON}** | Chỉ còn vay được tối đa **{avail:,} xu {COIN_ICON}** (hạn mức {_BANK_MAX_LOAN:,} xu {COIN_ICON})."
+                return False, f"⚠️ Vượt hạn mức vay! Dư nợ hiện tại: **{cur_loan:,} Ngân phiếu {COIN_ICON}** | Chỉ còn vay được tối đa **{avail:,} Ngân phiếu {COIN_ICON}** (hạn mức {_BANK_MAX_LOAN:,} Ngân phiếu {COIN_ICON})."
             new_loan = cur_loan + amt
             conn.execute(
                 "UPDATE bank_accounts SET loan_balance = ?, display_name = ?, updated_at = ? WHERE discord_id = ?",
@@ -242,8 +242,8 @@ def bank_borrow(discord_id: str, display_name: str, amount_raw: str | int) -> tu
             w_row = conn.execute("SELECT balance FROM economy_wallets WHERE discord_id = ?", (uid,)).fetchone()
             new_wallet = int(w_row["balance"]) if w_row else 0
     return True, (
-        f"💳 **{display_name or uid}** đã vay **+{amt:,} xu {COIN_ICON}** (lãi **+{int(_BANK_LOAN_RATE*100)}%/ngày**)!\n"
-        f"• Dư nợ mới: **{new_loan:,}/{_BANK_MAX_LOAN:,} xu {COIN_ICON}** | Ví hiện tại: **{new_wallet:,} xu {COIN_ICON}**"
+        f"💳 **{display_name or uid}** đã vay **+{amt:,} Ngân phiếu {COIN_ICON}** (lãi **+{int(_BANK_LOAN_RATE*100)}%/ngày**)!\n"
+        f"• Dư nợ mới: **{new_loan:,}/{_BANK_MAX_LOAN:,} Ngân phiếu {COIN_ICON}** | Ví hiện tại: **{new_wallet:,} Ngân phiếu {COIN_ICON}**"
     )
 
 
@@ -265,10 +265,10 @@ def bank_repay(discord_id: str, display_name: str, amount_raw: str | int) -> tup
                 try:
                     amt = int(amount_raw)
                 except (TypeError, ValueError):
-                    return False, "⚠️ Số tiền trả không hợp lệ. Cú pháp: `strano <số_xu|all>`."
+                    return False, "⚠️ Số tiền trả không hợp lệ. Cú pháp: `strano <số|all>`."
                 amt = min(amt, cur_loan)
             if amt <= 0:
-                return False, "⚠️ Số xu trả nợ phải lớn hơn 0 (hoặc ví bạn không đủ xu)."
+                return False, "⚠️ Số Ngân phiếu trả nợ phải lớn hơn 0 (hoặc ví bạn không đủ Ngân phiếu)."
             cur = conn.execute(
                 "UPDATE economy_wallets SET balance = balance - ?, updated_at = ? WHERE discord_id = ? AND balance >= ?",
                 (amt, _now_iso(), uid, amt),
@@ -276,7 +276,7 @@ def bank_repay(discord_id: str, display_name: str, amount_raw: str | int) -> tup
             if cur.rowcount != 1:
                 row = conn.execute("SELECT balance FROM economy_wallets WHERE discord_id = ?", (uid,)).fetchone()
                 cur_bal = int(row["balance"]) if row else 0
-                return False, f"⚠️ Ví bạn chỉ còn **{cur_bal:,} xu {COIN_ICON}**, không đủ để trả **{amt:,} xu {COIN_ICON}**."
+                return False, f"⚠️ Ví bạn chỉ còn **{cur_bal:,} Ngân phiếu {COIN_ICON}**, không đủ để trả **{amt:,} Ngân phiếu {COIN_ICON}**."
             new_loan = cur_loan - amt
             conn.execute(
                 "UPDATE bank_accounts SET loan_balance = ?, updated_at = ? WHERE discord_id = ?",
@@ -284,7 +284,7 @@ def bank_repay(discord_id: str, display_name: str, amount_raw: str | int) -> tup
             )
             w_row = conn.execute("SELECT balance FROM economy_wallets WHERE discord_id = ?", (uid,)).fetchone()
             new_wallet = int(w_row["balance"]) if w_row else 0
-    return True, f"✅ **{display_name or uid}** đã trả nợ **-{amt:,} xu {COIN_ICON}**! Dư nợ còn lại: **{new_loan:,} xu {COIN_ICON}** | Ví còn: **{new_wallet:,} xu {COIN_ICON}**."
+    return True, f"✅ **{display_name or uid}** đã trả nợ **-{amt:,} Ngân phiếu {COIN_ICON}**! Dư nợ còn lại: **{new_loan:,} Ngân phiếu {COIN_ICON}** | Ví còn: **{new_wallet:,} Ngân phiếu {COIN_ICON}**."
 
 
 def get_economy_leaderboard(limit: int = 10) -> list[dict[str, Any]]:

@@ -110,7 +110,7 @@ async def _handle_wallet_commands(message, cmd: str, args, uid: str, uname: str,
         mentions = getattr(message, "mentions", None) or []
         non_mentions = [a for a in args if not (a.startswith("<@") and a.endswith(">"))]
         if not mentions or len(non_mentions) < 2:
-            await message.channel.send("⚠️ Cú pháp: `schuyen @user <số_lượng> <xu|ve|kct|orbs|ruby>`.")
+            await message.channel.send("⚠️ Cú pháp: `schuyen @user <số_lượng> <np|xu|vnk|vnm|vnn>`.")
             return True
         target = mentions[0]
         if getattr(target, "bot", False):
@@ -204,12 +204,12 @@ async def _handle_betting_commands(message, cmd: str, args, uid: str, uname: str
     if cmd in TRAFFIC_CMDS:
         return await _handle_traffic_light(message, args, uid, uname)
     if cmd in ("sbaucua", "sbc"):
-        return await _handle_simple_bet(message, args, uid, uname, play_baucua, "`sbc <bau|cua|tom|ca|ga|nai> <số_xu>`")
+        return await _handle_simple_bet(message, args, uid, uname, play_baucua, "`sbc <bau|cua|tom|ca|ga|nai> <số>`")
     if cmd in ("scf", "scoins"):
-        return await _handle_simple_bet(message, args, uid, uname, play_coinflip, "`scf <h|t|ngua|sap> <số_xu>`")
+        return await _handle_simple_bet(message, args, uid, uname, play_coinflip, "`scf <h|t|ngua|sap> <số>`")
     if cmd in ("sdice", "sxucxac"):
         if len(args) < 2 or not args[0].isdigit():
-            await message.channel.send("⚠️ Cú pháp: `sdice <1-6> <số_xu>`.")
+            await message.channel.send("⚠️ Cú pháp: `sdice <1-6> <số>`.")
             return True
         amt = parse_amount_token(args[1], _MAX_BET_DEFAULT)
         if amt is None:
@@ -219,7 +219,7 @@ async def _handle_betting_commands(message, cmd: str, args, uid: str, uname: str
         await message.channel.send(reply)
         return True
     if cmd in ("sct", "scaothap", "shilo"):
-        return await _handle_simple_bet(message, args, uid, uname, play_hilo, "`sct <cao|thap> <số_xu>`")
+        return await _handle_simple_bet(message, args, uid, uname, play_hilo, "`sct <cao|thap> <số>`")
     if cmd in ("svq", "squayso", "svongquay"):
         mode = args[0] if args else "nganphieu"
         _, reply = await asyncio.to_thread(play_lucky_wheel, uid, uname, mode)
@@ -245,7 +245,7 @@ async def _handle_betting_commands(message, cmd: str, args, uid: str, uname: str
 
 
 async def _handle_simple_bet(message, args, uid: str, uname: str, player, usage: str) -> bool:
-    """Cú pháp chung `<lựa_chọn> <số_xu>` cho bầu cua / đồng xu / cao thấp."""
+    """Cú pháp chung `<lựa_chọn> <số>` cho bầu cua / đồng xu / cao thấp."""
     if len(args) < 2:
         await message.channel.send(f"⚠️ Cú pháp: {usage}.")
         return True
@@ -266,7 +266,7 @@ async def _handle_traffic_light(message, args, uid: str, uname: str) -> bool:
     pk = TRAFFIC_PICK_MAP.get(pick_k)
     amt = parse_amount_token(args[1], _MAX_BET_DEFAULT)
     if not pk or amt is None:
-        await message.channel.send("⚠️ Cú pháp: `sgt` (mở bảng) hoặc `sgt <xanh|vang|do|no> <số_xu>`.")
+        await message.channel.send("⚠️ Cú pháp: `sgt` (mở bảng) hoặc `sgt <xanh|vang|do|no> <số>`.")
         return True
     ok, rem = await asyncio.to_thread(atomic_spend_currency, uid, uname, "nganphieu", amt)
     if not ok:

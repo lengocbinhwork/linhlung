@@ -233,8 +233,8 @@ class TestSourceInvariants(unittest.TestCase):
     def test_usage_lenh_cuoc_khong_bi_cham_doi(self):
         src = self._src("economy/economy_router.py")
         # 3 usage truyền vào _handle_simple_bet KHÔNG được tự thêm dấu chấm
-        # (helper đã thêm "."), tránh in ra "...<số_xu>.."
-        for tail in ("nai> <số_xu>`", "ngua|sap> <số_xu>`", "thap> <số_xu>`"):
+        # (helper đã thêm "."), tránh in ra "...<số>.."
+        for tail in ("nai> <số>`", "ngua|sap> <số>`", "thap> <số>`"):
             self.assertNotIn(tail + '."', src)
         self.assertEqual(src.count("_handle_simple_bet("), 4)
 

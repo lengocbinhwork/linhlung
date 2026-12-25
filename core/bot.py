@@ -417,7 +417,7 @@ def _build_full_startup_report(synced_count: int = 0) -> str:
 
     drive_st = "Đã cấu hình" if is_drive_configured() else "Chưa bật"
     key_cnt = len([k for k in (ALL_GEMINI_KEYS or []) if k])
-    coin_icon = os.getenv("COIN_ICON", "🪙").strip() or "🪙"
+    coin_icon = (os.getenv("NGANPHIEU_ICON") or os.getenv("COIN_ICON") or "🪙").strip() or "🪙"
 
     lines = [
         "📊 **BÁO CÁO KHỞI ĐỘNG TOÀN HỆ THỐNG — LINH LUNG BOT v5.2**",
@@ -426,12 +426,12 @@ def _build_full_startup_report(synced_count: int = 0) -> str:
         f"🗄️ **Database**: schema `v{pragma.get('user_version', '?')}` | mode `{pragma.get('journal_mode', '?')}`",
         (
             f"• Tri thức: **{counts.get('knowledge', 0)}** | Hồ sơ: **{counts.get('member_profiles', 0)}** | "
-            f"Ví xu: **{counts.get('economy_wallets', 0)}** | Ngân hàng: **{counts.get('bank_accounts', 0)}** | "
+            f"Ví Ngân phiếu: **{counts.get('economy_wallets', 0)}** | Ngân hàng: **{counts.get('bank_accounts', 0)}** | "
             f"Hoạt động: **{counts.get('member_activity', 0)}** | Túi đồ: **{counts.get('user_inventory', 0)}**"
         ),
         "",
         f"⚙️ **Cấu hình**: **{ch_cnt} kênh** | **{sect_cnt} Lưu Phái** | **{tier_cnt} bậc Level** | **{synced_count} lệnh Slash**",
-        f"🤖 **AI & Tích hợp**: Model `{MODEL_ID}` | Gemini Keys: **{key_cnt}** | Drive Sync: **{drive_st}** | Biểu tượng xu: {coin_icon}",
+        f"🤖 **AI & Tích hợp**: Model `{MODEL_ID}` | Gemini Keys: **{key_cnt}** | Drive Sync: **{drive_st}** | Biểu tượng Ngân phiếu: {coin_icon}",
         "🔄 **Loops nền**: auto_chat, drive_sync, code_watch, holiday, guild_reminder, bangchien",
     ]
     return "\n".join(lines)[:1900]
