@@ -8,6 +8,8 @@ import sqlite3
 import time
 
 from core.admin_panel import ensure_admin_panel, register_admin_panel_view
+from core.game_hub_panel import ensure_game_hub_panel, register_game_hub_view
+from core.lookup_hub_panel import ensure_lookup_hub_panel, register_lookup_hub_view
 from core.logger_setup import get_logger
 from shared.app_state import get_state
 from shared.errors import (
@@ -502,6 +504,14 @@ def create_bot(char_key: str = "char_1", is_primary: bool = True, handle_command
             if register_admin_panel_view(bot):
                 _log.info("%s", '[UI] Đã đăng ký Persistent View Bảng Điều Khiển Admin.')
             _spawn_bot_task(ensure_admin_panel(bot))
+        if handle_commands and not getattr(bot, "hubs_registered", False):
+            bot.hubs_registered = True
+            if register_game_hub_view(bot):
+                _log.info("%s", '[UI] Đã đăng ký Persistent View Bảng Giải Trí Đường.')
+            if register_lookup_hub_view(bot):
+                _log.info("%s", '[UI] Đã đăng ký Persistent View Bảng Tra Cứu.')
+            _spawn_bot_task(ensure_game_hub_panel(bot))
+            _spawn_bot_task(ensure_lookup_hub_panel(bot))
         if not getattr(bot, "auto_loop_started", False):
             bot.auto_loop_started = True
             for _lname, _lfn in (
@@ -615,6 +625,14 @@ def create_command_bot(char_key: str = "cmd_bot"):
             if register_admin_panel_view(bot):
                 _log.info("%s", '[UI] Linh Lung đã kích hoạt Persistent View Bảng Điều Khiển Admin.')
             _spawn_bot_task(ensure_admin_panel(bot))
+        if not getattr(bot, "hubs_registered", False):
+            bot.hubs_registered = True
+            if register_game_hub_view(bot):
+                _log.info("%s", '[UI] Linh Lung đã kích hoạt Persistent View Bảng Giải Trí Đường.')
+            if register_lookup_hub_view(bot):
+                _log.info("%s", '[UI] Linh Lung đã kích hoạt Persistent View Bảng Tra Cứu.')
+            _spawn_bot_task(ensure_game_hub_panel(bot))
+            _spawn_bot_task(ensure_lookup_hub_panel(bot))
         synced_n = getattr(bot, "slash_synced_count", 0)
         if tree is not None and not getattr(bot, "slash_synced", False):
             bot.slash_synced = True

@@ -12,8 +12,9 @@ def _default_base_dir() -> Path:
 
 
 BASE_DIR = str(_default_base_dir())
+_OUT_ENV = (os.getenv("BACKUP_OUT_DIR") or os.getenv("BACKUP_DIR") or "").strip()
 OUT_DIR = str(
-    Path(os.getenv("BACKUP_OUT_DIR") or (Path(BASE_DIR) / "backups")).expanduser().resolve()
+    (Path(_OUT_ENV).expanduser() if _OUT_ENV else Path(BASE_DIR) / "backups").resolve()
 )
 DRIVE_SUBFOLDER = "Backups ZIP"
 EXCLUDE_DIRS = {"venv", "backups", "os_backups", "chat_logs", "__pycache__", ".git", ".mypy_cache", ".ruff_cache"}

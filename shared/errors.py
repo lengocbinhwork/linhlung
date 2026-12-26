@@ -35,6 +35,12 @@ DB_IO_ERRORS: tuple[type[BaseException], ...] = DB_ERRORS + (OSError,)
 if aiohttp is not None:
     NET_ERRORS += (aiohttp.ClientError,)
 
+#: Lỗi có thể gặp ở luồng UI/panel (Discord + DB + mạng + dữ liệu JSON + kiểu).
+#: Dùng thay cho ``except Exception`` để không nuốt lỗi lập trình thật.
+UI_ERRORS: tuple[type[BaseException], ...] = (
+    NET_ERRORS + JSON_ERRORS + DB_ERRORS + (AttributeError, KeyError, IndexError, RuntimeError)
+)
+
 if discord is not None:
     DISCORD_ERRORS: tuple[type[BaseException], ...] = (discord.HTTPException, OSError, ValueError)
     #: Lỗi khi đăng ký/điều khiển View, nút bấm (Discord UI).
@@ -42,3 +48,5 @@ if discord is not None:
 else:  # pragma: no cover
     DISCORD_ERRORS = (OSError, ValueError)
     DISCORD_VIEW_ERRORS = (ValueError, TypeError) + DISCORD_ERRORS
+
+UI_ERRORS = UI_ERRORS + DISCORD_ERRORS + DISCORD_VIEW_ERRORS

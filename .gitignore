@@ -12,6 +12,9 @@ chat_logs/*
 backups/*
 !backups/.gitkeep
 
+# State runtime của bảng Persistent View (admin/gamehub/lookuphub) — không vào gói mã nguồn
+data/*_state.json
+
 # SQLite WAL runtime files
 *.db
 *.db-wal

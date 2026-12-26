@@ -1,5 +1,6 @@
 """community_features.py — UI tương tác, định tuyến lệnh kinh tế & re-export tương thích ngược."""
 from shared.logger_setup import get_logger
+from shared.win_announce import announce_big_win
 _log = get_logger("community_features")
 
 import asyncio
@@ -390,6 +391,15 @@ async def _run_taixiu_round(channel, cid: int, round_no: int) -> None:
                 lines.append(f"• ❌ **{p_name}** ({_pick_label(p_pick)}) thua **-{p_bet:,} Ngân phiếu {COIN_ICON}** → **{int(w_after['balance']):,} Ngân phiếu {COIN_ICON}**")
         lines.append(f"⏳ *Giãn cách **15 giây** trước khi mở phiên mới • Tra cứu lại: `sid {rid}`.*")
         await channel.send("\n".join(lines))
+        # Thắng lớn: ngoại lệ công khai (tự xoá sau 15 phút) — kể cả khi bảng là ephemeral.
+        ann_channel = getattr(channel, "public_channel", None) or channel
+        await announce_big_win(ann_channel, lines, game_label="Tài Xỉu", round_id=rid)
+    except asyncio.CancelledError:
+        # Tắt bot/huỷ task giữa phiên: phải nhả phiên + bật giãn cách, nếu không kênh bị treo
+        # ở trạng thái "đang có phiên" cho tới lần restart sau.
+        _TAIXIU_ROUNDS.pop(cid, None)
+        _TAIXIU_COOLDOWN_UNTIL[cid] = time.monotonic() + _TAIXIU_COOLDOWN_SEC
+        raise
     except Exception as tx_round_err:
         _log.info("%s", f'[TAIXIU] Lỗi phiên round={round_no} channel={cid}: {tx_round_err}')
         _TAIXIU_ROUNDS.pop(cid, None)

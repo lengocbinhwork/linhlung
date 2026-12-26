@@ -414,6 +414,54 @@ def _register_admin_slash(cmd_mod: Any, tree: Any) -> None:
         result = await publish_admin_panel(client, rebuild=bool(lam_moi))
         await interaction.followup.send(panel_status_text(result), ephemeral=True)
 
+    @tree.command(
+        name="setup_game_panel",
+        description="[Admin] Đăng/làm mới Bảng Giải Trí Đường (Persistent View) tại kênh #Giải trí đường",
+    )
+    async def slash_setup_game_panel(interaction, lam_moi: bool = False):
+        from core.admin_panel import is_admin_user
+
+        from core.game_hub_panel import game_panel_status_text, publish_game_panel, register_game_hub_view
+
+        if not is_admin_user(interaction.user):
+            await interaction.response.send_message(
+                "⛔ Chỉ quản trị viên mới được đăng bảng Giải Trí Đường.", ephemeral=True
+            )
+            return
+        await interaction.response.defer(ephemeral=True)
+        client = getattr(interaction, "client", None)
+        register_game_hub_view(client)
+        result = await publish_game_panel(client, rebuild=bool(lam_moi))
+        await interaction.followup.send(game_panel_status_text(result), ephemeral=True)
+
+    @tree.command(
+        name="setup_lookup_panel",
+        description="[Admin] Đăng/làm mới Bảng Tra Cứu (Persistent View) — mặc định LOOKUP_CHANNEL_ID",
+    )
+    async def slash_setup_lookup_panel(interaction, kenh: discord.TextChannel | None = None, lam_moi: bool = False):
+        from core.admin_panel import is_admin_user
+
+        from core.lookup_hub_panel import (
+            lookup_panel_status_text,
+            publish_lookup_panel,
+            register_lookup_hub_view,
+        )
+
+        if not is_admin_user(interaction.user):
+            await interaction.response.send_message(
+                "⛔ Chỉ quản trị viên mới được đăng bảng Tra Cứu.", ephemeral=True
+            )
+            return
+        await interaction.response.defer(ephemeral=True)
+        client = getattr(interaction, "client", None)
+        current_id = int(getattr(interaction, "channel_id", 0) or 0)
+        target = int(getattr(kenh, "id", 0) or 0) or current_id
+        register_lookup_hub_view(client)
+        result = await publish_lookup_panel(
+            client, channel_id=target, rebuild=bool(lam_moi), fallback_channel_id=current_id
+        )
+        await interaction.followup.send(lookup_panel_status_text(result), ephemeral=True)
+
 
 
 def register_all_slash_commands(cmd_mod: Any, tree: Any) -> None:

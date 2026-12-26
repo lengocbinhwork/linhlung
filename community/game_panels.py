@@ -13,6 +13,7 @@ from __future__ import annotations
 from shared.logger_setup import get_logger
 from shared.app_state import get_state
 from shared.errors import DB_ERRORS, DISCORD_ERRORS
+from shared.win_announce import announce_big_win
 _log = get_logger("game_panels")
 
 
@@ -35,6 +36,13 @@ import economy.economy_plus as ep
 from services.db_core import _DB_LOCK, _connect, clear_pending_round, record_pending_bet
 
 _VN_TZ = timezone(timedelta(hours=7))
+
+#: Nhãn hiển thị cho tin jackpot công khai.
+GAME_LABELS: dict[str, str] = {
+    "baucua": "Bầu Cua",
+    "giaothong": "Đèn Giao Thông",
+    "caothap": "Cao Thấp",
+}
 
 # ==============================================================================
 # 1. CẤU HÌNH TRÒ CHƠI & GIỚI HẠN CƯỢC
@@ -607,6 +615,13 @@ async def _launch_panel(channel, game_key: str) -> None:
                     f"Lá bài đầu tiên: **{state['base_rank']}** → Lá bài tiếp theo: **{n_rank}** ({lbl})\n\n"
                     f"**Tổng kết:**\n{body}\n\nKết thúc lúc: `{end_ts}`\nID phiên: `{rid}`"
                 )
+            # Thắng lớn: đăng công khai ở kênh thật (bảng riêng vẫn ephemeral).
+            await announce_big_win(
+                getattr(channel, "public_channel", None) or channel,
+                summary,
+                game_label=GAME_LABELS.get(game_key, game_key),
+                round_id=rid,
+            )
         except Exception as exc:
             _log.info("%s", f'[GAME-PANEL] Lỗi kết thúc phiên {game_key} ({rid}): {exc}')
         finally:

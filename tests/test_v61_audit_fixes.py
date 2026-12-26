@@ -252,5 +252,37 @@ class TestSourceInvariants(unittest.TestCase):
         self.assertIn("return_exceptions=True", block[:400])
 
 
+class TestV61Dot2Invariants(unittest.TestCase):
+    """Chốt các bản vá đợt 2 (rà soát V6.1 trên mã bảng nút + CI)."""
+
+    def _src(self, rel: str) -> str:
+        return (ROOT / rel).read_text(encoding="utf-8")
+
+    def test_khong_goi_taixiu_view_voi_tham_so_la(self):
+        # _make_taixiu_view(channel) chỉ nhận 1 tham số: thêm private=True là TypeError lúc bấm nút.
+        src = self._src("core/game_hub_panel.py")
+        self.assertNotIn("_make_taixiu_view(channel,", src)
+        self.assertIn("_make_taixiu_view(channel)", src)
+
+    def test_gitignore_phu_state_runtime_cua_bang(self):
+        gi = self._src(".gitignore")
+        self.assertIn("data/*_state.json", gi)
+
+    def test_script_backup_doc_ca_backup_dir(self):
+        for rel in ("scripts/backup_source_zip.py", "scripts/backup_and_upload_drive.py"):
+            src = self._src(rel)
+            self.assertIn('os.getenv("BACKUP_OUT_DIR")', src)
+            self.assertIn('os.getenv("BACKUP_DIR")', src)
+
+    def test_admin_panel_khong_con_snowflake_that_trong_placeholder(self):
+        src = self._src("core/admin_panel.py")
+        self.assertNotIn("1540727350851805184", src)
+
+    def test_deploy_panel_co_khoa_tuan_tu(self):
+        src = self._src("shared/panel_publisher.py")
+        self.assertIn("_deploy_lock(", src)
+        self.assertIn("async with _deploy_lock(", src)
+
+
 if __name__ == "__main__":
     unittest.main()

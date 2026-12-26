@@ -1,6 +1,6 @@
 # Linh Lung Bot (V7 — Patched, Sprint 2–3)
 
-Hệ thống Discord bot đa nhân vật (**Jessica**, **AYin**, **Linh Lung**) tích hợp AI Google Gemini, cơ sở dữ liệu SQLite (chế độ WAL, Schema v14 — 29 bảng + FTS5 knowledge_fts từ v13), hệ thống kinh tế ảo, chứng khoán, việc làm, minigame tương tác và đồng bộ Google Drive.
+Hệ thống Discord bot đa nhân vật (**Jessica**, **AYin**, **Linh Lung**) tích hợp AI Google Gemini, cơ sở dữ liệu SQLite (chế độ WAL, Schema v14 — 30 bảng (gồm `schema_migrations`) + bảng ảo FTS5 `knowledge_fts`, 13 chỉ mục), hệ thống kinh tế ảo, chứng khoán, việc làm, minigame tương tác và đồng bộ Google Drive.
 
 ## Cập nhật nổi bật ở bản V7 Patch (Sprint 2)
 
@@ -25,6 +25,17 @@ Hệ thống Discord bot đa nhân vật (**Jessica**, **AYin**, **Linh Lung**) 
 - **Nguyên tử & an toàn**: `admin_adjust_currency()` / `admin_gift_all()` trong `economy/economy_plus.py` chạy trong một transaction SQLite, không cho số dư âm, đồng bộ `game_stats.tickets` khi là Xu, ghi `game_transactions`, và ghi audit `audit_logs` + kênh `BOT_LOG_CHANNEL_ID`.
 - **Bảng Điều Khiển Admin** (`core/admin_panel.py`): Persistent View (`timeout=None`, `custom_id` cố định) đăng tại `ADMIN_CMD_CHANNEL_ID`, tự ghim, làm mới bằng cách **edit** tin cũ (state ở `data/admin_panel_state.json`), mọi phản hồi `ephemeral`, chỉ `ADMIN_USER_IDS` điều khiển. Có 4 menu: cộng/trừ 5 tiền tệ (modal), tặng quà all (modal + xác nhận 2 bước), hệ thống & đồng bộ, tri thức & cấu hình.
 - **Đăng/làm mới bảng**: slash `/setup_admin_panel` hoặc prefix `ssetupadmin` (bảng cũng tự đăng/ghim lại trong `on_ready`).
+
+## Bảng Giải Trí Đường & Bảng Tra Cứu (v63)
+
+- **Bảng Giải Trí Đường** (`core/game_hub_panel.py`): Persistent View `timeout=None` đăng/ghim tại kênh hóng chuyện (`GOSSIP_CHANNEL_ID`, kênh `Giải trí đường`). Bảng chính 12 nút chia 4 nhóm con: **Hàng ngày** (điểm danh, `svi`, câu cá, đào mỏ, sự kiện), **Việc làm** (7 tập đoàn + nhà của tôi), **Kinh tế** (mua/bán, gửi/rút, vay/trả nợ, tặng xu, chứng khoán), **Minigame** (Tài Xỉu, Bầu Cua, Đèn Giao Thông, Cao Thấp, tung xu, cược nhanh) — cộng `sbxhxu`, `sanxin` và trợ giúp.
+- **Bảng Tra Cứu** (`core/lookup_hub_panel.py`): Persistent View tại `LOOKUP_CHANNEL_ID` (nếu chưa đặt thì đăng tại kênh gõ lệnh). Có Kỳ Ngộ/Nhân Gian (lưới bản đồ 20 mục/trang + tra chi tiết), Thành Tựu/Tham Hiểm/Cốt Truyện/Dấu Chân/Phong Vật/Nghề Nghiệp, tri thức, vai trò, hồ sơ, sự kiện, hỏi AI, BXH chat/xu, cổ phiếu, việc làm, từ khóa và trợ giúp.
+- **Không nhân bản nghiệp vụ**: nút bấm chạy lại đúng lệnh tiền tố cũ qua `shared/interaction_shim.py` (`PanelMessageShim` + `EphemeralChannel`), nên mọi cooldown/giới hạn/kiểm tra quyền vẫn do handler gốc quyết định.
+- **Mọi kết quả đều ephemeral**; bảng con/trang được **sửa tại chỗ** (`response.edit_message`) và không bao giờ ghi đè bảng đã ghim. Nút trên bảng công khai luôn trả về tin ẩn mới.
+- **Ngoại lệ công khai duy nhất**: `sanxin` (để người khác bấm nút tặng Ngân phiếu) và tin **thắng lớn/jackpot** (`shared/win_announce.py`, ngưỡng 50.000 Ngân phiếu) — cả hai tự xoá sau 15 phút.
+- **Phiên riêng tư**: minigame mở trong “phòng ảo” theo `(kênh, người dùng)` nên nhiều người bấm cùng lúc không giẫm phiên của nhau.
+- **Đăng/làm mới bảng**: slash `/setup_game_panel` (mặc định `GOSSIP_CHANNEL_ID`) và `/setup_lookup_panel [kenh]` (mặc định `LOOKUP_CHANNEL_ID`); state ghim ở `data/gamehub_state.json` và `data/lookuphub_state.json`, tự edit + ghim lại trong `on_ready` sau khi restart.
+- **Cấu hình**: thêm `LOOKUP_CHANNEL_ID=<id kênh>` vào `.env` (tuỳ chọn — bỏ trống thì `/setup_lookup_panel` dùng kênh hiện tại). `data/channels_config.json` giữ nguyên 13 kênh.
 
 ## Cấu trúc thư mục (v8 — Organized Packages)
 

@@ -89,6 +89,8 @@ ANNOUNCEMENT_CHANNEL_ID = _env_int("ANNOUNCEMENT_CHANNEL_ID", 157637621711058552
 LIBRARY_CHANNEL_ID = _env_int("LIBRARY_CHANNEL_ID", 1576467921037824150)
 MEDIA_CONTRIB_CHANNEL_ID = _env_int("MEDIA_CONTRIB_CHANNEL_ID", 1581511928252211220)
 GOSSIP_CHANNEL_ID = _env_int("GOSSIP_CHANNEL_ID", 1578032822860521523)
+# Kênh Tra Cứu (tuỳ chọn): nơi ghim bảng Tra Cứu. 0 = dùng kênh nơi gọi /setup_lookup_panel
+LOOKUP_CHANNEL_ID = _env_int("LOOKUP_CHANNEL_ID", 0)
 GOSSIP_CHANNEL_NAME = (os.getenv("GOSSIP_CHANNEL_NAME", "Giải trí đường") or "Giải trí đường").strip()
 if GOSSIP_CHANNEL_NAME.isdigit():
     _log.info("%s", f"[CONFIG] GOSSIP_CHANNEL_NAME={GOSSIP_CHANNEL_NAME} là ID số thay vì tên kênh -> dùng 'Giải trí đường'.")
@@ -382,6 +384,7 @@ def get_managed_channel_ids() -> dict[str, int]:
         "library": LIBRARY_CHANNEL_ID,
         "media_contrib": MEDIA_CONTRIB_CHANNEL_ID,
         "gossip": GOSSIP_CHANNEL_ID,
+        "lookup": LOOKUP_CHANNEL_ID,
         "main_chat": WATCH_CHANNEL_ID,
         "hall_of_fame": HALL_OF_FAME_CHANNEL_ID,
         "ai_team": AI_TEAM_CHANNEL_ID,

@@ -257,7 +257,7 @@ if discord is not None:  # pragma: no cover - phần UI Discord
             super().__init__(title=f"💰 Cộng/Trừ {label}"[:45], custom_id=MODAL_CURRENCY_ID)
             self.user_input: Any = discord.ui.TextInput(
                 label="Người nhận (user_id hoặc @mention)",
-                placeholder="vd: 1540727350851805184 hoặc @Tên",
+                placeholder="vd: @Tên hoặc ID người dùng",
                 required=True,
                 max_length=100,
             )
