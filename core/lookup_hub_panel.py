@@ -211,6 +211,8 @@ def build_map_grid_buttons(
     emoji = category.emoji if category else "🧭"
     page = clamp_page(page, names)
 
+    start = page * MAP_PAGE_SIZE
+    chunk = names[start : start + MAP_PAGE_SIZE]
     specs: list[LookupButtonSpec] = []
     for idx, name in enumerate(chunk):
         specs.append(
@@ -281,8 +283,6 @@ def build_map_grid_embed(category_key: str, page: int = 0, names: Sequence[str] 
         )
     page = clamp_page(page, names)
     total_pages = map_page_count(names)
-    start = page * MAP_PAGE_SIZE
-    chunk = names[start : start + MAP_PAGE_SIZE]
     body = "Chọn bản đồ trong menu bên dưới để xem chi tiết."
     embed = discord.Embed(
         title=f"{emoji} {label.upper()} — {len(names)} mục",
