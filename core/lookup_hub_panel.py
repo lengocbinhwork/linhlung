@@ -330,15 +330,19 @@ if discord is not None:
             except UI_ERRORS as err:  # cấu hình nhân vật lạ: vẫn cho hỏi với nhân vật mặc định
                 _log.info("%s", f"[LOOKUPHUB] Không đọc được danh sách nhân vật: {err}")
             self.char_select: Any = None
+            self.char_input: Any = None
+            self._char_map: dict[str, str] = {str(o.value).lower(): str(o.value) for o in options}
+            for o in options:
+                self._char_map[str(o.label).lower()] = str(o.value)
             if options:
-                self.char_select = discord.ui.Select(
-                    placeholder="Chọn nhân vật trả lời",
-                    min_values=1,
-                    max_values=1,
-                    options=options[:25],
+                hint = " / ".join(str(o.label) for o in options[:4])
+                self.char_input = discord.ui.TextInput(
+                    label="Nhân vật trả lời (tùy chọn)",
+                    placeholder=f"Trống = mặc định ({hint})"[:100],
+                    max_length=50,
                     required=False,
                 )
-                self.add_item(self.char_select)
+                self.add_item(self.char_input)
             self.question_input: Any = discord.ui.TextInput(
                 label="Câu hỏi của bạn",
                 placeholder="Ví dụ: Kỳ ngộ nào ở Bạch Đế Thành?",
@@ -354,9 +358,10 @@ if discord is not None:
                 await reply_ephemeral(interaction, "⚠️ Câu hỏi đang trống.")
                 return
             char_key = ""
-            if self.char_select is not None:
-                values = list(getattr(self.char_select, "values", []) or [])
-                char_key = values[0] if values else ""
+            if getattr(self, "char_input", None) is not None:
+                raw = str(self.char_input.value or "").strip().lower()
+                if raw:
+                    char_key = self._char_map.get(raw, raw)
             sender = getattr(interaction.user, "display_name", None) or getattr(interaction.user, "name", "?")
             await defer_ephemeral(interaction, thinking=True)
             cname, answer = await asyncio.to_thread(answer_ai_question, question, char_key, sender)
