@@ -381,8 +381,8 @@ if discord is not None:
                 await reply_ephemeral(interaction, "⚠️ Chưa nhập từ khóa.")
                 return
             await defer_ephemeral(interaction)
-            embed, view = await asyncio.to_thread(
-                build_keyword_result_embed, keyword, owner_id=int(getattr(interaction.user, "id", 0) or 0)
+            embed, view = build_keyword_result_embed(
+                keyword, owner_id=int(getattr(interaction.user, "id", 0) or 0)
             )
             await reply_ephemeral(interaction, embed=embed, view=view)
 
