@@ -79,6 +79,84 @@ class TestFts5Search(unittest.TestCase):
         ng_hits = fts_search.search_fts("lan bay trong gio", source_types=("nhan_gian",))
         self.assertGreater(len(ng_hits), 0)
 
+    def test_snapshot_khu_trung_theo_source_key(self):
+        """Snapshot tích lũy có dòng lặp: chỉ giữ bản ghi đầu tiên cho mỗi source_key."""
+        import json
+
+        snap = Path(self._tmp.name) / "snapshot_dup.json"
+        snap.write_text(
+            json.dumps(
+                [
+                    {"category": "meo_game", "subject": "Trùng Khóa", "fact": "bản đầu tiên"},
+                    {"category": "meo_game", "subject": "Trùng Khóa", "fact": "bản lặp bị bỏ"},
+                    {"category": "meo_game", "subject": "  trùng khóa  ", "fact": "chỉ khác khoảng trắng/hoa thường"},
+                    {"category": "ky_ngo", "subject": "Khác", "fact": "khác khóa"},
+                ],
+                ensure_ascii=False,
+            ),
+            encoding="utf-8",
+        )
+        entries = fts_search._load_snapshot_entries(str(snap))
+        keys = [e[1] for e in entries]
+        self.assertEqual(len(entries), 2)
+        self.assertEqual(len(keys), len(set(keys)))
+        self.assertEqual(keys[0], "meo_game:trùng khóa")
+        first = next(e for e in entries if e[1] == "meo_game:trùng khóa")
+        self.assertEqual(first[4], "bản đầu tiên")
+
+    def test_index_snapshot_that_khong_co_source_key_trung(self):
+        counts = fts_search.index_json_knowledge_sources()
+        self.assertGreater(counts["total"], 500)  # số mục thật tăng khi bot học thêm
+        with db_core._connect() as conn:
+            dup = conn.execute(
+                "SELECT source_type, source_key, COUNT(*) c FROM knowledge_fts "
+                "GROUP BY source_type, source_key HAVING c > 1"
+            ).fetchall()
+            self.assertEqual(dup, [], f"còn bản ghi trùng: {dup[:3]}")
+
+    def test_ddl_chi_index_title_ascii_va_content_ascii(self):
+        """title/content gốc để UNINDEXED; title_ascii/content_ascii vẫn được lập chỉ mục."""
+        with db_core._connect() as conn:
+            ddl = conn.execute("SELECT sql FROM sqlite_master WHERE name = 'knowledge_fts'").fetchone()[0]
+        self.assertIn("title UNINDEXED", ddl)
+        self.assertIn("content UNINDEXED", ddl)
+        self.assertNotIn("title_ascii UNINDEXED", ddl)
+        self.assertNotIn("content_ascii UNINDEXED", ddl)
+        self.assertIn("category", ddl)
+
+    def test_nang_cap_bang_fts5_cu_giu_nguyen_ban_ghi(self):
+        """Bảng FTS5 shape cũ (title/content được index) được nâng cấp tại chỗ, không mất dữ liệu."""
+        old_db = os.path.join(self._tmp.name, "old_shape.db")
+        conn = sqlite3.connect(old_db)
+        try:
+            conn.execute(
+                "CREATE VIRTUAL TABLE knowledge_fts USING fts5("
+                "source_type UNINDEXED, source_key UNINDEXED, category, title, content, "
+                "title_ascii, content_ascii, tokenize='unicode61 remove_diacritics 2')"
+            )
+            conn.execute(
+                "INSERT INTO knowledge_fts VALUES "
+                "('knowledge','meo_game:cũ','meo_game','Cũ','nội dung cũ','cu','noi dung cu')"
+            )
+            conn.commit()
+
+            self.assertTrue(fts_search.ensure_fts5_table(conn))
+            ddl = conn.execute("SELECT sql FROM sqlite_master WHERE name = 'knowledge_fts'").fetchone()[0]
+            self.assertIn("title UNINDEXED", ddl)
+            self.assertIn("content UNINDEXED", ddl)
+            rows = conn.execute(
+                "SELECT source_key, category, title, content, title_ascii, content_ascii FROM knowledge_fts"
+            ).fetchall()
+            self.assertEqual(
+                rows,
+                [("meo_game:cũ", "meo_game", "Cũ", "nội dung cũ", "cu", "noi dung cu")],
+            )
+            # Chạy lại vẫn idempotent, không nhân đôi bản ghi.
+            self.assertTrue(fts_search.ensure_fts5_table(conn))
+            self.assertEqual(conn.execute("SELECT COUNT(*) FROM knowledge_fts").fetchone()[0], 1)
+        finally:
+            conn.close()
+
     def test_safe_query_builder_handles_special_chars(self):
         for bad in ("", "   ", '"""***()^:+', "bien-kinh: (990, 755)?!"):
             res = fts_search.search_fts(bad)

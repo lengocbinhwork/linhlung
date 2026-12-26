@@ -8,6 +8,7 @@ Hỗ trợ 3 nguồn dữ liệu:
 """
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import re
@@ -23,8 +24,28 @@ from services.db_core import _DB_LOCK, _connect
 _log = get_logger("fts_search")
 
 _FTS_TABLE = "knowledge_fts"
+# title/content giữ nguyên để hiển thị, nhưng chỉ index category + 2 cột ASCII:
+# truy vấn luôn được bỏ dấu trước khi MATCH nên index thêm bản có dấu chỉ tốn dung lượng.
+_KNOWLEDGE_FTS_COLUMNS = """
+                source_type UNINDEXED,
+                source_key UNINDEXED,
+                category,
+                title UNINDEXED,
+                content UNINDEXED,
+                title_ascii,
+                content_ascii"""
+_ASCII_ONLY_INDEX = re.compile(r"\btitle\s+UNINDEXED\b", re.IGNORECASE)
+_ASCII_ONLY_INDEX_CONTENT = re.compile(r"\bcontent\s+UNINDEXED\b", re.IGNORECASE)
 _KY_NGO_DIR = os.path.join(BASE_DIR, "data", "ky_ngo")
 _NHAN_GIAN_DIR = os.path.join(BASE_DIR, "data", "nhan_gian")
+
+
+def _knowledge_fts_ddl(table: str = _FTS_TABLE) -> str:
+    return (
+        f"CREATE VIRTUAL TABLE IF NOT EXISTS {table} USING fts5("
+        f"{_KNOWLEDGE_FTS_COLUMNS}, tokenize='unicode61 remove_diacritics 2'"
+        ");"
+    )
 
 
 def _strip_vn_accents(text: str) -> str:
@@ -53,23 +74,69 @@ def is_fts5_available(conn: sqlite3.Connection | None = None) -> bool:
         return False
 
 
+def _has_ascii_only_index(conn: sqlite3.Connection) -> bool:
+    """Bảng đã dùng shape mới (title/content UNINDEXED) hay chưa."""
+    row = conn.execute(
+        "SELECT sql FROM sqlite_master WHERE type='table' AND name=?",
+        (_FTS_TABLE,),
+    ).fetchone()
+    if row is None:
+        return False
+    ddl = str(row[0] or "")
+    return bool(_ASCII_ONLY_INDEX.search(ddl) and _ASCII_ONLY_INDEX_CONTENT.search(ddl))
+
+
+def _upgrade_fts5_ascii_only_index(conn: sqlite3.Connection) -> bool:
+    """Chuyển knowledge_fts cũ (index cả title/content có dấu) sang shape UNINDEXED.
+
+    Giữ nguyên 100% bản ghi đang có (kể cả mục chỉ tồn tại trong DB, không có trong
+    JSON): đọc hết -> dựng bảng tạm -> DROP -> RENAME trong 1 savepoint, lỗi thì rollback.
+    """
+    if not is_fts5_available(conn) or _has_ascii_only_index(conn):
+        return False
+    tmp_table = f"{_FTS_TABLE}_shape_new"
+    try:
+        rows = [
+            tuple(r)
+            for r in conn.execute(
+                f"SELECT source_type, source_key, category, title, content, title_ascii, content_ascii "
+                f"FROM {_FTS_TABLE}"
+            ).fetchall()
+        ]
+    except sqlite3.Error as e:
+        _log.debug("[FTS5] Không đọc được bảng cũ để nâng shape: %s", e)
+        return False
+    conn.execute("SAVEPOINT fts5_shape_upgrade")
+    try:
+        conn.execute(f"DROP TABLE IF EXISTS {tmp_table};")
+        conn.execute(_knowledge_fts_ddl(tmp_table))
+        if rows:
+            conn.executemany(
+                f"INSERT INTO {tmp_table} "
+                "(source_type, source_key, category, title, content, title_ascii, content_ascii) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                rows,
+            )
+        conn.execute(f"DROP TABLE {_FTS_TABLE};")
+        conn.execute(f"ALTER TABLE {tmp_table} RENAME TO {_FTS_TABLE};")
+        conn.execute("RELEASE fts5_shape_upgrade")
+    except sqlite3.Error:
+        _log.warning("[FTS5] Nâng shape knowledge_fts thất bại, giữ nguyên bảng cũ", exc_info=True)
+        with contextlib.suppress(sqlite3.Error):
+            conn.execute("ROLLBACK TO fts5_shape_upgrade")
+            conn.execute("RELEASE fts5_shape_upgrade")
+        with contextlib.suppress(sqlite3.Error):
+            conn.execute(f"DROP TABLE IF EXISTS {tmp_table};")
+        return False
+    _log.info("[FTS5] Đã chuyển title/content sang UNINDEXED, giữ nguyên %d bản ghi", len(rows))
+    return True
+
+
 def ensure_fts5_table(conn: sqlite3.Connection) -> bool:
     """Tạo bảng ảo FTS5 idempotent (fallback êm nếu SQLite build thiếu FTS5)."""
     try:
-        conn.execute(
-            f"""
-            CREATE VIRTUAL TABLE IF NOT EXISTS {_FTS_TABLE} USING fts5(
-                source_type UNINDEXED,
-                source_key UNINDEXED,
-                category,
-                title,
-                content,
-                title_ascii,
-                content_ascii,
-                tokenize='unicode61 remove_diacritics 2'
-            );
-            """
-        )
+        conn.execute(_knowledge_fts_ddl())
+        _upgrade_fts5_ascii_only_index(conn)
         return True
     except sqlite3.OperationalError as e:
         _log.warning("[FTS5] SQLite không hỗ trợ FTS5 (hoặc lỗi tạo bảng): %s", e)
@@ -198,6 +265,7 @@ def _load_snapshot_entries(snapshot_path: str) -> list[tuple[str, str, str, str,
         _log.warning("[FTS5] Lỗi đọc snapshot %s: %s", fp, e)
         return rows
     items = data if isinstance(data, list) else (data.get("items") or data.get("knowledge") or [])
+    seen_keys: set[str] = set()
     for item in items:
         if not isinstance(item, dict):
             continue
@@ -207,6 +275,10 @@ def _load_snapshot_entries(snapshot_path: str) -> list[tuple[str, str, str, str,
         if not sub and not fact:
             continue
         source_key = f"{cat}:{sub}".lower()
+        # Snapshot tích lũy có dòng lặp y hệt -> chỉ giữ bản ghi đầu tiên cho mỗi source_key.
+        if source_key in seen_keys:
+            continue
+        seen_keys.add(source_key)
         rows.append((
             "knowledge",
             source_key,

@@ -48,6 +48,38 @@ class TestMemberGossipAndAuditFixes(unittest.TestCase):
         self.assertEqual(prof["discord_id"], "1234567890")
         self.assertEqual(prof["sect"], "Huyết Hà")
 
+    def test_profile_doi_ten_khong_tao_dong_trung(self):
+        """Đổi tên hiển thị: tra theo discord_id để cập nhật đúng hồ sơ, không sinh hồ sơ thứ hai."""
+        self.assertTrue(memory_engine.upsert_member_profile("Minh", "1234567890", "Huyết Hà | Thành viên"))
+        self.assertTrue(memory_engine.upsert_member_profile("Minh Mới", "1234567890", "Huyết Hà | Thành viên"))
+        with sqlite3.connect(db_core.DB_PATH) as conn:
+            rows = conn.execute("SELECT discord_id, canonical_name, display_name FROM member_profiles").fetchall()
+        self.assertEqual(len(rows), 1, rows)
+        self.assertEqual(rows[0], ("1234567890", "minh mới", "Minh Mới"))
+
+    def test_profile_bo_sung_discord_id_cho_ban_ghi_cu(self):
+        """Hồ sơ cũ chỉ có tên: vẫn khớp theo canonical_name và được điền discord_id."""
+        with sqlite3.connect(db_core.DB_PATH) as conn:
+            conn.execute(
+                "INSERT INTO member_profiles (canonical_name, display_name, discord_id) VALUES ('lan', 'Lan', '')"
+            )
+        self.assertTrue(memory_engine.upsert_member_profile("Lan", "9876543210", "Tố Vấn | Thành viên"))
+        with sqlite3.connect(db_core.DB_PATH) as conn:
+            rows = conn.execute("SELECT discord_id, canonical_name, sect FROM member_profiles").fetchall()
+        self.assertEqual(len(rows), 1, rows)
+        self.assertEqual(rows[0][0], "9876543210")
+        self.assertEqual(rows[0][1], "lan")
+        self.assertEqual(rows[0][2], "Tố Vấn")
+
+    def test_profile_trung_ten_khac_discord_id_khong_tao_dong_thu_hai(self):
+        """canonical_name là UNIQUE: trùng tên hiển thị thì cập nhật dòng cũ, không ném lỗi UNIQUE."""
+        self.assertTrue(memory_engine.upsert_member_profile("Trùng Tên", "111", ""))
+        self.assertTrue(memory_engine.upsert_member_profile("Trùng Tên", "222", ""))
+        with sqlite3.connect(db_core.DB_PATH) as conn:
+            rows = conn.execute("SELECT canonical_name, discord_id FROM member_profiles").fetchall()
+        self.assertEqual(len(rows), 1, rows)
+        self.assertEqual(rows[0], ("trùng tên", "222"))
+
     def test_gossip_chat_chung_includes_ingame_and_sect(self):
         memory_engine.upsert_member_profile("Lan", "9876543210", "Tố Vấn | Thành viên", sect="Tố Vấn")
         memory_engine.upsert_member_ingame("9876543210", "Lan", "HoaVuong", "Tố Vấn | Thành viên")

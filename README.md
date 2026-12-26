@@ -1,6 +1,6 @@
 # Linh Lung Bot (V7 — Patched, Sprint 2–3)
 
-Hệ thống Discord bot đa nhân vật (**Jessica**, **AYin**, **Linh Lung**) tích hợp AI Google Gemini, cơ sở dữ liệu SQLite (chế độ WAL, Schema v14 — 30 bảng (gồm `schema_migrations`) + bảng ảo FTS5 `knowledge_fts`, 13 chỉ mục), hệ thống kinh tế ảo, chứng khoán, việc làm, minigame tương tác và đồng bộ Google Drive.
+Hệ thống Discord bot đa nhân vật (**Jessica**, **AYin**, **Linh Lung**) tích hợp AI Google Gemini, cơ sở dữ liệu SQLite (chế độ WAL, Schema v14 — 30 bảng (gồm `schema_migrations`) + bảng ảo FTS5 `knowledge_fts`, 14 chỉ mục), hệ thống kinh tế ảo, chứng khoán, việc làm, minigame tương tác và đồng bộ Google Drive.
 
 ## Cập nhật nổi bật ở bản V7 Patch (Sprint 2)
 
@@ -36,6 +36,16 @@ Hệ thống Discord bot đa nhân vật (**Jessica**, **AYin**, **Linh Lung**) 
 - **Phiên riêng tư**: minigame mở trong “phòng ảo” theo `(kênh, người dùng)` nên nhiều người bấm cùng lúc không giẫm phiên của nhau.
 - **Đăng/làm mới bảng**: slash `/setup_game_panel` (mặc định `GOSSIP_CHANNEL_ID`) và `/setup_lookup_panel [kenh]` (mặc định `LOOKUP_CHANNEL_ID`); state ghim ở `data/gamehub_state.json` và `data/lookuphub_state.json`, tự edit + ghim lại trong `on_ready` sau khi restart.
 - **Cấu hình**: thêm `LOOKUP_CHANNEL_ID=<id kênh>` vào `.env` (tuỳ chọn — bỏ trống thì `/setup_lookup_panel` dùng kênh hiện tại). `data/channels_config.json` giữ nguyên 13 kênh.
+
+## Sửa lỗi tầng DB & tự động VACUUM (v64)
+
+- **Thời gian ISO**: `community/game_panels.py` ghi `game_rounds.created_at` dạng `YYYY-MM-DD HH:MM:SS` (đồng bộ `community_core.py`), nhờ đó `ORDER BY created_at` trên chỉ mục sắp đúng thứ tự thời gian thật.
+- **Hồ sơ thành viên**: `upsert_member_profile()` tra theo `discord_id` trước rồi mới tới `canonical_name` — người đổi tên hiển thị không sinh hồ sơ thứ hai.
+- **Suy nghĩ nhân vật**: `append_character_thought()` bỏ qua nếu nội dung trùng bản ghi mới nhất của cùng `char_key` (trả `False`, không ghi thêm).
+- **FTS5**: nạp snapshot tri thức lọc trùng theo `source_key` (bỏ 19 dòng lặp); `title`/`content` chuyển sang `UNINDEXED`, chỉ lập chỉ mục `category`, `title_ascii`, `content_ascii` (giữ 2 cột ascii để chuẩn hóa `đ/Đ → d/D`). Bảng FTS5 cũ tự nâng cấp tại chỗ, không rebuild từ bảng `knowledge`.
+- **Chỉ mục**: bỏ `idx_short_memory_id`, `idx_audit_logs_id` (dư trên `INTEGER PRIMARY KEY`); thêm `idx_ai_reply_cache_expires`, `idx_stock_holdings_symbol`, `idx_pending_bets_user`.
+- **Data migration v2** (`index_and_legacy_data_cleanup_v17_v64`): xóa túi đồ `qty <= 0` và chuẩn hóa `game_rounds.created_at` cũ `DD/MM/YYYY HH:MM:SS` → ISO; idempotent, chạy 1 lần, ghi ở version 2 của `schema_migrations` (version 1 giữ nguyên).
+- **Tự động VACUUM**: `db_core.get_db_space_stats()` + `db_core.run_auto_maintenance_vacuum()`; `wal_maintenance_loop` gọi mỗi 24 giờ sau checkpoint `PASSIVE`. DB `auto_vacuum=NONE` chỉ `VACUUM` đúng 1 lần khi freelist ≥ 100 trang và ≥ 30% rồi chuyển `INCREMENTAL`; các lượt sau chỉ `PRAGMA incremental_vacuum(200)`. Mọi lỗi SQLite được nuốt an toàn (trả `"noop"`, bot không sập).
 
 ## Cấu trúc thư mục (v8 — Organized Packages)
 

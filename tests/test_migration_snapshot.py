@@ -77,14 +77,32 @@ class TestMigrationSnapshot(unittest.TestCase):
 
     def test_db_da_dung_version_khong_tao_snapshot(self):
         self._make_legacy_db()
+        db_core.init_db()  # lượt đầu: nâng version + chạy hết data migration
+        for f in glob.glob(os.path.join(self.backup_dir, "pre_v*_*.db")):
+            os.remove(f)
+        db_core.init_db()  # không còn gì để migrate -> không snapshot thêm
+        self.assertEqual(glob.glob(os.path.join(self.backup_dir, "pre_v*_*.db")), [])
+
+    def test_db_dung_version_nhung_con_data_migration_thi_van_snapshot(self):
+        """DB đã ở đúng user_version nhưng còn data migration mới -> phải sao lưu trước khi sửa dữ liệu."""
         conn = sqlite3.connect(self.db_path)
         try:
+            conn.execute("CREATE TABLE du_lieu (id INTEGER PRIMARY KEY, val TEXT);")
+            conn.execute("INSERT INTO du_lieu(val) VALUES ('giữ nguyên');")
             conn.execute(f"PRAGMA user_version = {db_core._SCHEMA_VERSION};")
             conn.commit()
         finally:
             conn.close()
         db_core.init_db()
-        self.assertEqual(glob.glob(os.path.join(self.backup_dir, "pre_v*_*.db")), [])
+        snapshots = glob.glob(os.path.join(self.backup_dir, "pre_v*_*.db"))
+        self.assertEqual(len(snapshots), 1, snapshots)
+        self.assertIn("_dm", os.path.basename(snapshots[0]))
+        self.assertTrue(db_core.verify_db_integrity(snapshots[0]))
+        conn = sqlite3.connect(self.db_path)
+        try:
+            self.assertEqual(conn.execute("SELECT val FROM du_lieu;").fetchone()[0], "giữ nguyên")
+        finally:
+            conn.close()
 
     def test_bump_version_false_giu_nguyen_user_version(self):
         conn = sqlite3.connect(self.db_path)

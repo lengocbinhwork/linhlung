@@ -64,6 +64,75 @@ class TestSchemaUpgradePath(unittest.TestCase):
             keys2 = {r[0] for r in conn.execute("SELECT currency FROM pending_bets").fetchall()}
             self.assertEqual(keys2, {"xu", "vanngockhoa"})
 
+    def test_chi_muc_sau_init_dung_chuan(self):
+        """Bỏ 2 chỉ mục dư trên ROWID, thêm 3 chỉ mục tra cứu; giữ idx_game_rounds_created_at."""
+        db_core.init_db()
+        with self._conn() as conn:
+            names = {
+                r[0]
+                for r in conn.execute(
+                    "SELECT name FROM sqlite_master WHERE type='index' AND name NOT LIKE 'sqlite_%'"
+                ).fetchall()
+            }
+        for extra in ("idx_ai_reply_cache_expires", "idx_stock_holdings_symbol", "idx_pending_bets_user"):
+            self.assertIn(extra, names)
+        for removed in ("idx_short_memory_id", "idx_audit_logs_id"):
+            self.assertNotIn(removed, names)
+        self.assertIn("idx_game_rounds_created_at", names)
+        self.assertEqual(len(names), 14)
+
+    def test_data_migration_v2_don_du_lieu_rac(self):
+        db_core.init_db()
+        with self._conn() as conn:
+            conn.execute("INSERT INTO user_inventory (discord_id, item_id, qty) VALUES ('u1', 'het_hang', 0)")
+            conn.execute("INSERT INTO user_inventory (discord_id, item_id, qty) VALUES ('u1', 'am', -3)")
+            conn.execute("INSERT INTO user_inventory (discord_id, item_id, qty) VALUES ('u1', 'con_dung', 5)")
+            rows = [
+                ("r_old", "25/12/2026 13:05:09"),
+                ("r_iso", "2026-12-25 13:05:09"),
+                ("r_bad", "99/99/2026 13:05:09"),
+                ("r_short", "25/12/2026"),
+                ("r_empty", ""),
+            ]
+            conn.executemany("INSERT INTO game_rounds (round_id, created_at) VALUES (?, ?)", rows)
+            # Giả lập DB cũ còn 2 chỉ mục dư + chưa chạy migration 2
+            conn.execute("CREATE INDEX idx_short_memory_id ON short_memory(id)")
+            conn.execute("CREATE INDEX idx_audit_logs_id ON audit_logs(id)")
+            v1_before = conn.execute("SELECT name, applied_at FROM schema_migrations WHERE version = 1").fetchone()
+            conn.execute("DELETE FROM schema_migrations WHERE version = 2")
+            conn.commit()
+
+            self.assertEqual(db_schema.run_data_migrations(conn), [2])
+            conn.commit()
+
+            indexes = {
+                r["name"]
+                for r in conn.execute("SELECT name FROM sqlite_master WHERE type='index'").fetchall()
+            }
+            self.assertNotIn("idx_short_memory_id", indexes)
+            self.assertNotIn("idx_audit_logs_id", indexes)
+            items = {r["item_id"] for r in conn.execute("SELECT item_id FROM user_inventory").fetchall()}
+            self.assertEqual(items, {"con_dung"})
+            created = {
+                r["round_id"]: r["created_at"] for r in conn.execute("SELECT round_id, created_at FROM game_rounds").fetchall()
+            }
+            self.assertEqual(created["r_old"], "2026-12-25 13:05:09")
+            self.assertEqual(created["r_iso"], "2026-12-25 13:05:09")  # ISO giữ nguyên
+            self.assertEqual(created["r_bad"], "99/99/2026 13:05:09")  # ngày không hợp lệ: không sửa
+            self.assertEqual(created["r_short"], "25/12/2026")
+            self.assertEqual(created["r_empty"], "")
+            v1_after = conn.execute("SELECT name, applied_at FROM schema_migrations WHERE version = 1").fetchone()
+            self.assertEqual(v1_after["name"], "currency_keys_v17_v61")
+            self.assertEqual(v1_after["applied_at"], v1_before["applied_at"])
+
+            # Idempotent: chạy lại không áp gì thêm, dữ liệu không đổi
+            self.assertEqual(db_schema.run_data_migrations(conn), [])
+            self.assertEqual(
+                conn.execute("SELECT created_at FROM game_rounds WHERE round_id = 'r_old'").fetchone()[0],
+                "2026-12-25 13:05:09",
+            )
+            self.assertEqual(conn.execute("SELECT COUNT(*) FROM user_inventory").fetchone()[0], 1)
+
     def test_schema_migrations_co_ten_va_thoi_diem(self):
         db_core.init_db()
         with self._conn() as conn:
@@ -87,7 +156,13 @@ class TestSchemaUpgradePath(unittest.TestCase):
         with self._conn() as conn:
             tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
             self.assertTrue({"economy_wallets", "pending_bets", "stock_holdings", "schema_migrations"} <= tables)
-            self.assertEqual(conn.execute("SELECT COUNT(*) FROM schema_migrations").fetchone()[0], 1)
+            rows = {
+                int(r["version"]): str(r["name"])
+                for r in conn.execute("SELECT version, name FROM schema_migrations").fetchall()
+            }
+        self.assertEqual(rows.get(1), "currency_keys_v17_v61")
+        self.assertEqual(rows.get(2), "index_and_legacy_data_cleanup_v17_v64")
+        self.assertEqual(sorted(rows), [v for v, _n, _f in db_schema.DATA_MIGRATIONS])
 
 
 if __name__ == "__main__":

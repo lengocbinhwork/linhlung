@@ -61,8 +61,6 @@ CORE_TABLES_SQL = """
 
                 CREATE INDEX IF NOT EXISTS idx_knowledge_pinned_score
                     ON knowledge(pinned DESC, score DESC, id DESC);
-                CREATE INDEX IF NOT EXISTS idx_short_memory_id
-                    ON short_memory(id DESC);
                 CREATE INDEX IF NOT EXISTS idx_character_thoughts_char_id
                     ON character_thoughts(char_key, id DESC);
                 CREATE TABLE IF NOT EXISTS economy_wallets (
@@ -93,8 +91,6 @@ CORE_TABLES_SQL = """
                     PRIMARY KEY (discord_id, item_id)
                 );
 
-                CREATE INDEX IF NOT EXISTS idx_audit_logs_id
-                    ON audit_logs(id DESC);
                 CREATE INDEX IF NOT EXISTS idx_economy_balance
                     ON economy_wallets(balance DESC);
                 CREATE INDEX IF NOT EXISTS idx_activity_msg_count
@@ -177,6 +173,8 @@ GAME_ECONOMY_TABLES_SQL = """
                 );
                 CREATE INDEX IF NOT EXISTS idx_pending_bets_round
                     ON pending_bets(round_id);
+                CREATE INDEX IF NOT EXISTS idx_pending_bets_user
+                    ON pending_bets(discord_id);
 
                 CREATE TABLE IF NOT EXISTS game_transactions (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -256,6 +254,8 @@ MARKET_JOB_TABLES_SQL = """
                     avg_cost REAL NOT NULL DEFAULT 0.0,
                     PRIMARY KEY (discord_id, symbol)
                 );
+                CREATE INDEX IF NOT EXISTS idx_stock_holdings_symbol
+                    ON stock_holdings(symbol);
 
                 CREATE TABLE IF NOT EXISTS user_jobs (
                     discord_id TEXT PRIMARY KEY,
@@ -430,25 +430,14 @@ def run_market_and_version_migrations(
 
 
 def run_fts5_v13_migration(conn: sqlite3.Connection) -> bool:
-    """Migration v13 (idempotent): tạo bảng ảo FTS5 knowledge_fts cho tra cứu tiếng Việt."""
-    try:
-        conn.execute(
-            """
-            CREATE VIRTUAL TABLE IF NOT EXISTS knowledge_fts USING fts5(
-                source_type UNINDEXED,
-                source_key UNINDEXED,
-                category,
-                title,
-                content,
-                title_ascii,
-                content_ascii,
-                tokenize='unicode61 remove_diacritics 2'
-            );
-            """
-        )
-        return True
-    except sqlite3.OperationalError:
-        return False
+    """Migration v13 (idempotent): tạo bảng ảo FTS5 knowledge_fts cho tra cứu tiếng Việt.
+
+    DDL + bước nâng shape (``title``/``content`` -> UNINDEXED) nằm duy nhất ở
+    ``services.fts_search``; import trễ để giữ db_schema không phụ thuộc vòng lặp.
+    """
+    from services.fts_search import ensure_fts5_table
+
+    return ensure_fts5_table(conn)
 
 def run_ai_quota_v14_migration(conn: sqlite3.Connection) -> None:
     """Migration v14 (idempotent): bảng lưu cooldown API key, cache câu trả lời AI và quota kênh/ngày."""
@@ -484,6 +473,12 @@ def run_ai_quota_v14_migration(conn: sqlite3.Connection) -> None:
         );
         """
     )
+    conn.execute(
+        """
+        CREATE INDEX IF NOT EXISTS idx_ai_reply_cache_expires
+            ON ai_reply_cache(expires_ts);
+        """
+    )
 
 
 # ==============================================================================
@@ -505,8 +500,39 @@ def _migrate_currency_keys_v1(conn: sqlite3.Connection) -> int:
     return updated
 
 
+def _migrate_index_and_legacy_data_v2(conn: sqlite3.Connection) -> int:
+    """Dọn chỉ mục thừa + chuẩn hóa dữ liệu cũ (idempotent, chạy đúng 1 lần).
+
+    1. Xóa 2 chỉ mục dư trên ``INTEGER PRIMARY KEY`` (ROWID đã là khóa tra cứu).
+    2. Xóa túi đồ đã về 0 (``qty <= 0``) — các dòng này không còn giá trị sử dụng.
+    3. Chuẩn hóa ``game_rounds.created_at`` dạng ``DD/MM/YYYY HH:MM:SS`` sang ISO
+       ``YYYY-MM-DD HH:MM:SS`` để ``ORDER BY created_at`` trên chỉ mục sắp đúng thời gian.
+    """
+    changed = 0
+    for idx_name in ("idx_short_memory_id", "idx_audit_logs_id"):
+        conn.execute(f"DROP INDEX IF EXISTS {idx_name}")
+
+    cur = conn.execute("DELETE FROM user_inventory WHERE qty <= 0")
+    changed += int(cur.rowcount or 0)
+
+    # Chỉ khớp chuỗi đúng 19 ký tự DD/MM/YYYY HH:MM:SS và ngày hợp lệ; ISO không khớp GLOB.
+    cur = conn.execute(
+        """
+        UPDATE game_rounds
+        SET created_at = substr(created_at, 7, 4) || '-' || substr(created_at, 4, 2) || '-'
+            || substr(created_at, 1, 2) || substr(created_at, 11)
+        WHERE created_at GLOB '[0-3][0-9]/[0-1][0-9]/[0-9][0-9][0-9][0-9] [0-9][0-9]:[0-9][0-9]:[0-9][0-9]'
+          AND date(substr(created_at, 7, 4) || '-' || substr(created_at, 4, 2) || '-' || substr(created_at, 1, 2))
+              IS NOT NULL
+        """
+    )
+    changed += int(cur.rowcount or 0)
+    return changed
+
+
 DATA_MIGRATIONS: list[tuple[int, str, Callable[[sqlite3.Connection], int]]] = [
     (1, "currency_keys_v17_v61", _migrate_currency_keys_v1),
+    (2, "index_and_legacy_data_cleanup_v17_v64", _migrate_index_and_legacy_data_v2),
 ]
 
 

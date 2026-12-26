@@ -73,7 +73,9 @@ def _now_dt() -> datetime:
 
 
 def _now_str() -> str:
-    return _now_dt().strftime("%d/%m/%Y %H:%M:%S")
+    # ISO-8601 (YYYY-MM-DD HH:MM:SS) để sắp xếp chuỗi khớp thời gian thật, đồng bộ
+    # với community/community_core.py và data migration chuẩn hóa game_rounds.created_at.
+    return _now_dt().strftime("%Y-%m-%d %H:%M:%S")
 
 
 def _gen_round_id() -> str:

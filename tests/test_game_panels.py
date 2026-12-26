@@ -30,6 +30,26 @@ class TestGamePanels(unittest.TestCase):
         self.assertIn("vượt giới hạn tối đa", txt)
         self.assertIn("1,000", txt)
 
+    def test_now_str_dung_iso_de_sap_xep_dung(self):
+        """_now_str phải là ISO (YYYY-MM-DD HH:MM:SS) để ORDER BY created_at khớp thời gian thật."""
+        import re
+
+        txt = gp._now_str()
+        self.assertRegex(txt, r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$")
+        self.assertIsNotNone(re.match(r"^20\d{2}-", txt))
+
+    def test_round_duoc_luu_voi_created_at_iso(self):
+        gp._save_round_db("r_iso", "baucua", "c1", "kết quả", [1, 2, 3], 6, {})
+        gp._save_round_db("r_iso2", "baucua", "c1", "kết quả", [1, 2, 3], 6, {})
+        with db_core._connect() as conn:
+            rows = conn.execute("SELECT round_id, created_at FROM game_rounds ORDER BY round_id").fetchall()
+            # Sắp theo chuỗi phải trùng sắp theo thời gian thực
+            ordered = conn.execute("SELECT round_id FROM game_rounds ORDER BY created_at, round_id").fetchall()
+        self.assertEqual([r["round_id"] for r in rows], ["r_iso", "r_iso2"])
+        for r in rows:
+            self.assertRegex(r["created_at"], r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$")
+        self.assertEqual([r["round_id"] for r in ordered], ["r_iso", "r_iso2"])
+
     def test_baucua_round_bet_and_settle(self):
         ep.add_currency("u1", "Alice", "nganphieu", 5000)
         st = {"game_key": "baucua", "round_id": "abc123", "active": True, "bets": {}}

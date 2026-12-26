@@ -322,25 +322,44 @@ def upsert_member_profile(
                 detected_sect = s
                 break
     now_str = vn_now().strftime("%Y-%m-%d %H:%M")
+    clean_did = (discord_id or "").strip()
 
     with _DB_LOCK:
         with _connect() as conn:
-            row = conn.execute(
-                "SELECT * FROM member_profiles WHERE canonical_name=?",
-                (canon,),
-            ).fetchone()
+            # Ưu tiên tra theo discord_id (giống upsert_member_ingame): người đổi tên
+            # hiển thị vẫn phải cập nhật đúng hồ sơ cũ, không sinh hồ sơ thứ hai.
+            row = None
+            if clean_did:
+                row = conn.execute(
+                    "SELECT * FROM member_profiles WHERE discord_id=? ORDER BY updated_at DESC, id DESC LIMIT 1",
+                    (clean_did,),
+                ).fetchone()
+            if row is None:
+                row = conn.execute(
+                    "SELECT * FROM member_profiles WHERE canonical_name=?",
+                    (canon,),
+                ).fetchone()
             if row:
-                new_did = discord_id.strip() or row["discord_id"]
+                new_canon = str(row["canonical_name"] or "")
+                if canon != new_canon:
+                    # canonical_name là UNIQUE: chỉ đổi khi chưa có hồ sơ khác giữ khóa mới.
+                    clash = conn.execute(
+                        "SELECT id FROM member_profiles WHERE canonical_name=? AND id<>?",
+                        (canon, row["id"]),
+                    ).fetchone()
+                    if clash is None:
+                        new_canon = canon
+                new_did = clean_did or row["discord_id"]
                 new_roles = roles.strip() or row["roles"]
                 new_sect = detected_sect or row["sect"]
                 new_notes = notes.strip() or row["notes"]
                 conn.execute(
                     """
                     UPDATE member_profiles
-                    SET display_name=?, discord_id=?, roles=?, sect=?, notes=?, updated_at=?
+                    SET canonical_name=?, display_name=?, discord_id=?, roles=?, sect=?, notes=?, updated_at=?
                     WHERE id=?
                     """,
-                    (clean_disp, new_did, new_roles, new_sect, new_notes, now_str, row["id"]),
+                    (new_canon, clean_disp, new_did, new_roles, new_sect, new_notes, now_str, row["id"]),
                 )
             else:
                 conn.execute(
@@ -348,7 +367,7 @@ def upsert_member_profile(
                     INSERT INTO member_profiles (canonical_name, display_name, discord_id, roles, sect, notes, updated_at)
                     VALUES (?, ?, ?, ?, ?, ?, ?)
                     """,
-                    (canon, clean_disp, discord_id.strip(), roles.strip(), detected_sect, notes.strip(), now_str),
+                    (canon, clean_disp, clean_did, roles.strip(), detected_sect, notes.strip(), now_str),
                 )
             conn.commit()
             return True

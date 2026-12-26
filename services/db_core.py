@@ -198,6 +198,17 @@ def verify_db_integrity(path: str) -> bool:
         return False
 
 
+def _pending_data_migration_versions(conn: sqlite3.Connection) -> list[int]:
+    """Các data migration (bảng schema_migrations) chưa chạy trên DB hiện tại."""
+    from services.db_schema import DATA_MIGRATIONS
+
+    try:
+        applied = {int(r[0]) for r in conn.execute("SELECT version FROM schema_migrations").fetchall()}
+    except sqlite3.Error:
+        applied = set()
+    return [version for version, _name, _fn in DATA_MIGRATIONS if version not in applied]
+
+
 def init_db(on_after_init=None) -> None:
     from services.db_schema import (
         create_core_tables,
@@ -210,7 +221,8 @@ def init_db(on_after_init=None) -> None:
     os.makedirs(os.path.dirname(os.path.abspath(DB_PATH)), exist_ok=True)
     with _DB_LOCK:
         # Snapshot trước mọi thay đổi schema: DB legacy (user_version=0 nhưng có bảng),
-        # DB cũ hơn, và cả DB mới hơn (hạ cấp = rủi ro cao, luôn sao lưu trước).
+        # DB cũ hơn, cả DB mới hơn (hạ cấp = rủi ro cao), và DB đã đúng version nhưng còn
+        # data migration mới chưa chạy (data migration có thể xóa/sửa dữ liệu thật).
         if os.path.isfile(DB_PATH) and os.path.getsize(DB_PATH) > 0:
             try:
                 with _connect() as pre_conn:
@@ -218,11 +230,13 @@ def init_db(on_after_init=None) -> None:
                     has_tables = bool(
                         pre_conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' LIMIT 1;").fetchone()
                     )
+                    pending_data_migrations = _pending_data_migration_versions(pre_conn)
             except sqlite3.Error:
-                cur_ver, has_tables = 0, True
-            if has_tables and cur_ver != _SCHEMA_VERSION:
+                cur_ver, has_tables, pending_data_migrations = 0, True, []
+            if has_tables and (cur_ver != _SCHEMA_VERSION or pending_data_migrations):
                 stamp = datetime.now(_VN_TZ).strftime("%Y%m%d_%H%M%S")
-                pre_backup = os.path.join(BACKUP_DIR, f"pre_v{_SCHEMA_VERSION}_{stamp}.db")
+                tag = f"_dm{''.join(str(v) for v in pending_data_migrations)}" if pending_data_migrations else ""
+                pre_backup = os.path.join(BACKUP_DIR, f"pre_v{_SCHEMA_VERSION}{tag}_{stamp}.db")
                 if not create_db_backup(pre_backup):
                     raise RuntimeError(f"[MIGRATE] Không tạo được snapshot DB trước khi nâng cấp: {pre_backup}")
                 if not verify_db_integrity(pre_backup):
@@ -232,9 +246,10 @@ def init_db(on_after_init=None) -> None:
                         _log.debug("Không xóa được snapshot hỏng: %s", pre_backup, exc_info=True)
                     raise RuntimeError(f"[MIGRATE] Snapshot DB hỏng, dừng nâng cấp để bảo toàn dữ liệu: {pre_backup}")
                 _log.info(
-                    "[MIGRATE] Snapshot hợp lệ trước khi nâng cấp v%s -> v%d: %s",
+                    "[MIGRATE] Snapshot hợp lệ trước khi nâng cấp v%s -> v%d%s: %s",
                     cur_ver if cur_ver else "legacy",
                     _SCHEMA_VERSION,
+                    f" (data migration {pending_data_migrations})" if pending_data_migrations else "",
                     pre_backup,
                 )
         with _connect() as conn:
@@ -294,6 +309,103 @@ def run_wal_checkpoint(mode: str = "PASSIVE") -> tuple[int, int, int]:
             return (int(row[0]), int(row[1]), int(row[2])) if row else (0, 0, 0)
 
 
+def get_db_space_stats() -> dict[str, int | float]:
+    """Thống kê dung lượng SQLite: số trang, trang trống, chế độ auto_vacuum và tỉ lệ trống."""
+    page_count = 0
+    freelist_count = 0
+    auto_vacuum = 0
+    page_size = 0
+    try:
+        with _DB_LOCK:
+            with _connect() as conn:
+                page_count = int(conn.execute("PRAGMA page_count;").fetchone()[0] or 0)
+                freelist_count = int(conn.execute("PRAGMA freelist_count;").fetchone()[0] or 0)
+                auto_vacuum = int(conn.execute("PRAGMA auto_vacuum;").fetchone()[0] or 0)
+                page_size = int(conn.execute("PRAGMA page_size;").fetchone()[0] or 0)
+    except sqlite3.Error as e:
+        _log.warning("[VACUUM] Không đọc được thống kê dung lượng DB: %s", e)
+    ratio = (freelist_count / page_count) if page_count > 0 else 0.0
+    return {
+        "page_count": page_count,
+        "freelist_count": freelist_count,
+        "auto_vacuum": auto_vacuum,
+        "page_size": page_size,
+        "freelist_ratio": round(float(ratio), 4),
+    }
+
+
+def run_auto_maintenance_vacuum(
+    pages: int = 200,
+    full_vacuum_ratio: float = 0.30,
+    min_free_pages: int = 100,
+) -> str:
+    """Thu hồi dung lượng SQLite theo chế độ auto_vacuum hiện tại.
+
+    - ``auto_vacuum = 2`` (INCREMENTAL) và còn trang trống: ``PRAGMA incremental_vacuum(N)``
+      -> ``"incremental"`` (nhẹ, không khóa DB lâu).
+    - ``auto_vacuum = 0`` (NONE) nhưng DB đã phình đủ lớn (>= ``min_free_pages`` trang trống
+      và tỉ lệ trống >= ``full_vacuum_ratio``): checkpoint TRUNCATE, chuyển
+      ``auto_vacuum = INCREMENTAL`` rồi ``VACUUM`` đúng 1 lần -> ``"full_vacuum_to_incremental"``.
+    - Còn lại: ``"noop"``. Mọi ``OperationalError`` (DB bận/hết dung lượng) đều được nuốt
+      an toàn và trả ``"noop"`` để không làm sập bot.
+    """
+    max_pages = max(1, int(pages))
+    min_free = max(1, int(min_free_pages))
+    min_ratio = max(0.0, float(full_vacuum_ratio))
+    with _DB_LOCK:
+        stats = get_db_space_stats()
+        if stats["auto_vacuum"] == 2:
+            if stats["freelist_count"] <= 0:
+                return "noop"
+            try:
+                with _connect() as conn:
+                    conn.execute(f"PRAGMA incremental_vacuum({max_pages});")
+                    conn.commit()
+                    # WAL: checkpoint TRUNCATE để phần trang vừa thu hồi thực sự rời tệp .db.
+                    try:
+                        conn.execute("PRAGMA wal_checkpoint(TRUNCATE);")
+                    except sqlite3.OperationalError as cp_err:
+                        _log.debug("[VACUUM] Bỏ qua checkpoint sau incremental_vacuum: %s", cp_err)
+            except sqlite3.Error as e:  # gồm OperationalError: DB bận/khoá
+                _log.warning("[VACUUM] incremental_vacuum lỗi, bỏ qua lượt này: %s", e)
+                return "noop"
+            _log.info(
+                "[VACUUM] incremental_vacuum(%d) xong (freelist trước đó=%d trang)",
+                max_pages,
+                stats["freelist_count"],
+            )
+            return "incremental"
+        if (
+            stats["auto_vacuum"] == 0
+            and stats["freelist_count"] >= min_free
+            and stats["freelist_ratio"] >= min_ratio
+        ):
+            try:
+                with _connect() as conn:
+                    # VACUUM/checkpoint không được chạy trong transaction đang mở.
+                    if conn.in_transaction:
+                        conn.commit()
+                    conn.execute("PRAGMA wal_checkpoint(TRUNCATE);")
+                    conn.execute("PRAGMA auto_vacuum = INCREMENTAL;")
+                    conn.execute("VACUUM;")
+                    conn.commit()
+                    # WAL: VACUUM ghi nội dung mới vào -wal, phải checkpoint lần nữa thì tệp
+                    # .db mới thực sự nhỏ lại (nếu không dung lượng vẫn bị giữ).
+                    conn.execute("PRAGMA wal_checkpoint(TRUNCATE);")
+                    conn.commit()
+            except sqlite3.Error as e:  # gồm OperationalError: DB bận/thiếu chỗ
+                _log.warning("[VACUUM] Bỏ qua VACUUM chuyển INCREMENTAL (DB bận/thiếu chỗ): %s", e)
+                return "noop"
+            _log.info(
+                "[VACUUM] Đã VACUUM chuyển auto_vacuum=NONE -> INCREMENTAL (page_count=%s, freelist=%s, tỉ lệ=%s)",
+                stats["page_count"],
+                stats["freelist_count"],
+                stats["freelist_ratio"],
+            )
+            return "full_vacuum_to_incremental"
+        return "noop"
+
+
 def prune_old_db_backups(
     backup_dir: str,
     prefix: str = "linhlung_db_",
@@ -341,6 +453,20 @@ def create_db_backup(
             with _connect() as src:
                 with contextlib.closing(sqlite3.connect(tmp_path)) as dst:
                     src.backup(dst)
+                    # Backup API copy nguyên header WAL -> mở lại tệp backup sẽ sinh -wal/-shm,
+                    # người dùng chỉ copy mỗi tệp .db dễ tưởng là mất dữ liệu. Chuyển về
+                    # journal_mode=DELETE để bản sao lưu là 1 tệp tự chứa, phục hồi là xong.
+                    try:
+                        dst.execute("PRAGMA journal_mode=DELETE;")
+                        dst.commit()
+                    except sqlite3.Error:
+                        _log.debug("Không chuyển được bản backup về journal_mode=DELETE", exc_info=True)
+            for suffix in ("-wal", "-shm"):
+                if os.path.exists(tmp_path + suffix):
+                    try:
+                        os.remove(tmp_path + suffix)
+                    except OSError:
+                        _log.debug("Không xoá được %s của bản backup tạm", tmp_path + suffix, exc_info=True)
             os.replace(tmp_path, dest_path)
             ok = os.path.exists(dest_path)
             if ok and (keep_last is not None or max_age_days is not None):

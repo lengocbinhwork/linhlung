@@ -76,6 +76,23 @@ class TestCharacterThoughts(unittest.TestCase):
         self.assertIn("suy nghĩ 3", txt)
         self.assertNotIn("suy nghĩ 0", txt)
 
+    def test_khong_luu_lap_suy_nghi_lien_tiep(self):
+        # Cùng char_key + cùng nội dung (sau chuẩn hóa khoảng trắng) -> bỏ qua, không ghi thêm.
+        self.assertTrue(mg.append_character_thought("linh", "Ta đang nghĩ về Biện Kinh"))
+        self.assertFalse(mg.append_character_thought("linh", "Ta đang nghĩ về Biện Kinh"))
+        self.assertFalse(mg.append_character_thought("linh", "  Ta đang nghĩ   về Biện Kinh  ", mood="buồn"))
+        with db_core._connect() as conn:
+            n = conn.execute("SELECT COUNT(*) FROM character_thoughts WHERE char_key = 'linh'").fetchone()[0]
+        self.assertEqual(n, 1)
+
+        # Chỉ so với bản ghi MỚI NHẤT: A -> B -> A vẫn được ghi (suy nghĩ quay lại chủ đề cũ).
+        self.assertTrue(mg.append_character_thought("linh", "Suy nghĩ khác"))
+        self.assertTrue(mg.append_character_thought("linh", "Ta đang nghĩ về Biện Kinh"))
+
+        # Nhân vật khác trùng nội dung vẫn ghi bình thường (khóa là char_key).
+        self.assertTrue(mg.append_character_thought("ayin", "Ta đang nghĩ về Biện Kinh"))
+        self.assertEqual(mg.format_character_thoughts("linh", limit=10).count("Ta đang nghĩ về Biện Kinh"), 2)
+
     def test_cleanup_tri_thuc_cu(self):
         self.assertEqual(mg.cleanup_stale_unpinned_knowledge(days=21), 0)
 

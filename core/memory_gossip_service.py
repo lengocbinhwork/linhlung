@@ -165,6 +165,13 @@ def append_character_thought(
     keep_n = max(1, int(max_keep))
     with _DB_LOCK:
         with _connect() as conn:
+            # Chống lưu lặp: LLM hay nhả lại y hệt suy nghĩ vừa ghi, chỉ cần so bản ghi mới nhất.
+            latest = conn.execute(
+                "SELECT thought FROM character_thoughts WHERE char_key = ? ORDER BY id DESC LIMIT 1",
+                (clean_ck,),
+            ).fetchone()
+            if latest is not None and str(latest["thought"] or "").strip() == clean_th:
+                return False
             conn.execute(
                 """
                 INSERT INTO character_thoughts (char_key, mood, thought, created_at)

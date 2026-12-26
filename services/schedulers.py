@@ -644,15 +644,38 @@ async def guild_reminder_loop(bot):
         await asyncio.sleep(15)
 
 
+#: Nhịp thu hồi dung lượng SQLite (VACUUM) — nặng hơn checkpoint nên chạy 24 giờ/lần.
+AUTO_VACUUM_INTERVAL_SEC = 24 * 3600.0
+#: Chờ một khoảng sau khi bot sẵn sàng trước lượt VACUUM đầu tiên (để kịp sao lưu/chỉnh tay).
+AUTO_VACUUM_FIRST_DELAY_SEC = 600.0
+
+
 async def wal_maintenance_loop(bot, interval_sec: float = 21600.0):
-    """Định kỳ chạy PRAGMA wal_checkpoint(PASSIVE) để giữ tệp SQLite WAL gọn nhẹ."""
-    from services.db_core import run_wal_checkpoint
+    """Định kỳ chạy PRAGMA wal_checkpoint(PASSIVE) và thu hồi dung lượng DB (auto VACUUM)."""
+    from services.db_core import get_db_space_stats, run_auto_maintenance_vacuum, run_wal_checkpoint
     await bot.wait_until_ready()
+    next_vacuum_ts = time.time() + AUTO_VACUUM_FIRST_DELAY_SEC
     while not bot.is_closed():
         try:
             busy, log_frames, ckpt_frames = await asyncio.to_thread(run_wal_checkpoint, "PASSIVE")
             _log.info("[WAL-MAINT] checkpoint PASSIVE busy=%s log=%s ckpt=%s", busy, log_frames, ckpt_frames)
         except DB_ERRORS as exc:
             _log.warning("[WAL-MAINT] Lỗi checkpoint định kỳ: %s", exc)
+        now_ts = time.time()
+        if now_ts >= next_vacuum_ts:
+            next_vacuum_ts = now_ts + AUTO_VACUUM_INTERVAL_SEC
+            try:
+                space = await asyncio.to_thread(get_db_space_stats)
+                result = await asyncio.to_thread(run_auto_maintenance_vacuum)
+                _log.info(
+                    "[VACUUM-MAINT] Kết quả=%s | page_count=%s freelist=%s ratio=%s auto_vacuum=%s",
+                    result,
+                    space.get("page_count"),
+                    space.get("freelist_count"),
+                    space.get("freelist_ratio"),
+                    space.get("auto_vacuum"),
+                )
+            except DB_ERRORS as exc:
+                _log.warning("[VACUUM-MAINT] Lỗi thu hồi dung lượng DB: %s", exc)
         if await sleep_cancellable(interval_sec):
             break

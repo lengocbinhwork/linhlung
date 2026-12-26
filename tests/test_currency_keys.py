@@ -132,7 +132,7 @@ class TestCurrencyDataMigration(unittest.TestCase):
         self.assertEqual(self._currencies(), {"r_new_xu": "xu"})
         with db_core._connect() as conn:
             versions = [int(r[0]) for r in conn.execute("SELECT version FROM schema_migrations")]
-        self.assertEqual(versions, [1])
+        self.assertEqual(versions, [1, 2])
 
     def test_bang_schema_migrations_ton_tai(self):
         db_core.init_db()
