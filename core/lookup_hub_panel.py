@@ -452,7 +452,13 @@ if discord is not None:
                     await self._send_embed(interaction, await asyncio.to_thread(builder))
                     return
                 if action == "jobs":
-                    await self._send_embed(interaction, await asyncio.to_thread(build_job_listing_embed))
+                    embed = await asyncio.to_thread(build_job_listing_embed)
+                    if embed is None:
+                        await reply_ephemeral(interaction, "📭 Hiện chưa có dữ liệu cho mục này.")
+                        return
+                    from economy.job_ui import JobHubView
+                    view = JobHubView(getattr(interaction.user, "id", 0))
+                    await reply_ephemeral(interaction, embed=embed, view=view)
                     return
                 if action == "help":
                     await self._send_embed(interaction, build_help_embed())
