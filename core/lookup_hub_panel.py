@@ -1,17 +1,19 @@
 """Bảng **Tra Cứu** — Persistent View cố định (ghim) cho kênh tra cứu.
 
-Cùng khuôn với ``core/admin_panel.py`` và ``core/game_hub_panel.py``:
+Thiết kế theo đúng khuôn ``core/admin_panel.py``:
 
-* ``LookupHubView`` là **View cố định** (``timeout=None``, custom_id
-  ``linhlung:lookuphub:<nhom>:<hanhdong>``) được ``bot.add_view`` lại sau restart.
-* Chọn nhóm/bản đồ/phân trang đều **edit đè lên tin ẩn** đang mở
-  (``interaction.response.edit_message``) — không đăng thêm tin, không trôi kênh.
-* Không giới hạn ``ADMIN_USER_IDS`` cho người tra cứu; không có nút quản trị nào.
-* Toàn bộ dữ liệu lấy từ :mod:`core.lookup_service` (dùng chung với slash command:
-  ``/kyngo``, ``/nhangian``, ``/su_kien``, ``/hoi_ai``, ``/chungkhoan``, ``/vieclam``…).
+* ``LookupHubView`` là **View cố định** (``timeout=None``), gồm đúng **4 menu
+  chọn** (``discord.ui.Select``) với ``custom_id`` cố định:
+  ``linhlung:lookup:sel:{game,profile,ai,help}``.
+* Mỗi lựa chọn trả kết quả **ephemeral**; bấm trên bảng đã ghim không bao giờ
+  sửa tin công khai, nên kênh tra cứu không bị trôi.
+* Lưới bản đồ dùng nút ephemeral riêng (tối đa 20 bản đồ/trang); chi tiết bản đồ
+  dùng ``build_fts_embed`` để có nút **Trước / Sau**.
+* Không có lệnh/nút quản trị nào trong bảng người dùng.
 
-Kênh đích: ``LOOKUP_CHANNEL_ID`` nếu đã cấu hình (> 0), ngược lại là kênh nơi
-quản trị gõ ``/setup_lookup_panel``.
+Toàn bộ dữ liệu lấy từ :mod:`core.lookup_service`. Các thao tác đọc dữ liệu
+(FTS, JSON, kho tri thức) chạy trong ``asyncio.to_thread``; Embed và
+``KnowledgePaginationView`` luôn được dựng trên event loop chính.
 """
 from __future__ import annotations
 
@@ -27,14 +29,19 @@ from core.lookup_service import (
     LOOKUP_CATEGORIES,
     answer_ai_question,
     build_activity_leaderboard_embed,
-    build_economy_leaderboard_embed,
+    build_bang_quynh_embed,
     build_events_embed,
+    build_fts_embed,
     build_help_embed,
-    build_job_listing_embed,
     build_keyword_result_embed,
+    build_lines_embed,
     build_map_detail_text,
+    collect_bang_quynh_lines,
+    collect_keyword_lines,
     get_category,
+    knowledge_lines,
     list_map_names,
+    search_category_fts,
 )
 from shared.config import DATA_DIR, LOOKUP_CHANNEL_ID
 from shared.errors import DISCORD_ERRORS, DISCORD_VIEW_ERRORS, UI_ERRORS
@@ -55,8 +62,10 @@ except ImportError:  # pragma: no cover
 
 _log = get_logger("lookup_hub_panel")
 
-#: Tiền tố custom_id (không dùng dấu ``_`` cho khóa mới).
-LOOKUPHUB_ID_PREFIX = "linhlung:lookuphub:"
+#: Tiền tố custom_id của bảng Tra Cứu.
+LOOKUP_ID_PREFIX = "linhlung:lookup:"
+#: Tên cũ giữ tương thích với state/publisher và mã bên ngoài.
+LOOKUPHUB_ID_PREFIX = LOOKUP_ID_PREFIX
 LOOKUPHUB_TITLE = "🔎 BẢNG TRA CỨU LINH LUNG"
 LOOKUPHUB_STATE_FILE = os.path.join(DATA_DIR, "lookuphub_state.json")
 #: Thời gian sống của bảng con (tin ephemeral ~15 phút).
@@ -65,66 +74,78 @@ SUBVIEW_TIMEOUT = 900.0
 MAP_PAGE_SIZE = 20
 #: Nhóm đã có nút riêng ở bảng chính (không lặp lại ở lưới "Tri Thức").
 MAIN_CATEGORY_KEYS = ("ky_ngo", "nhan_gian")
-#: Nhóm thư mục JSON hiện ở lưới "Tri Thức" + kho tri thức.
 CATEGORY_GRID_KEYS = tuple(c.key for c in LOOKUP_CATEGORIES if c.key not in MAIN_CATEGORY_KEYS)
 
+#: 4 custom_id cố định — Discord giới hạn 25 option/menu và 5 hàng/message.
+SEL_GAME_ID = LOOKUP_ID_PREFIX + "sel:game"
+SEL_PROFILE_ID = LOOKUP_ID_PREFIX + "sel:profile"
+SEL_AI_ID = LOOKUP_ID_PREFIX + "sel:ai"
+SEL_HELP_ID = LOOKUP_ID_PREFIX + "sel:help"
+
+GAME_PLACEHOLDER = "🧭 Tra cứu Nghịch Thủy Hàn — chọn chủ đề…"
+PROFILE_PLACEHOLDER = "🪪 Hồ sơ, Vai trò & Sự kiện — chọn mục…"
+AI_PLACEHOLDER = "🤖 Hỏi AI & Tìm nhanh — chọn nhân vật/công cụ…"
+HELP_PLACEHOLDER = "📖 Trợ giúp & Danh sách lệnh — chọn mục…"
+
 
 # ==============================================================================
-# 1. KHAI BÁO NÚT
+# 1. KHAI BÁO MENU (dữ liệu thuần, test được không cần discord)
 # ==============================================================================
 @dataclass(frozen=True)
-class LookupButtonSpec:
-    """Mô tả một nút của bảng Tra Cứu."""
+class LookupOptionSpec:
+    """Một dòng trong menu chọn của bảng Tra Cứu."""
 
     key: str
     label: str
     emoji: str
-    style: str
+    description: str
     action: str
-    command: str = ""
-    row: int = 0
     category: str = ""
-    map_name: str = ""
-    page: int = 0
+    command: str = ""
+    character: str = ""
 
 
-MAIN_BUTTONS: tuple[LookupButtonSpec, ...] = (
-    LookupButtonSpec("kyngo", "Kỳ Ngộ", "🧭", "primary", "grid", row=0, category="ky_ngo"),
-    LookupButtonSpec("nhangian", "Nhân Gian", "🏯", "primary", "grid", row=0, category="nhan_gian"),
-    LookupButtonSpec("thanhtich", "Thành Tích", "🏅", "secondary", "topic", row=0, category="thanh_tuu"),
-    LookupButtonSpec("trithuc", "Tri Thức", "📚", "secondary", "cats", row=0),
-    LookupButtonSpec("vaitro", "Vai Trò", "🪪", "primary", "cmd", "svaitro", row=1),
-    LookupButtonSpec("hoso", "Hồ Sơ", "📇", "primary", "cmd", "shoso", row=1),
-    LookupButtonSpec("sukien", "Sự Kiện", "📅", "success", "event", row=1),
-    LookupButtonSpec("hoiai", "Hỏi AI", "🤖", "danger", "modal:ai", row=1),
-    LookupButtonSpec("bxhchat", "BXH Chat", "💬", "secondary", "bxh:chat", row=2),
-    LookupButtonSpec("bxhxu", "BXH Xu", "💰", "secondary", "bxh:xu", row=2),
-    LookupButtonSpec("cophieu", "Cổ Phiếu", "📈", "success", "modal:stock", row=2),
-    LookupButtonSpec("vieclam", "Việc Làm", "💼", "success", "jobs", row=2),
-    LookupButtonSpec("timkhoa", "Tìm Từ Khóa", "🔎", "primary", "modal:keyword", row=3),
-    LookupButtonSpec("trogiup", "Trợ Giúp", "📖", "secondary", "help", row=3),
+GAME_OPTIONS: tuple[LookupOptionSpec, ...] = (
+    LookupOptionSpec("ky_ngo", "Kỳ Ngộ", "🧭", "Lưới bản đồ Kỳ Ngộ", "grid", category="ky_ngo"),
+    LookupOptionSpec("nhan_gian", "Nhân Gian", "🏯", "Lưới bản đồ Nhân Gian", "grid", category="nhan_gian"),
+    LookupOptionSpec("thanh_tuu", "Thành Tựu", "🏅", "Thành tựu & danh hiệu", "topic", category="thanh_tuu"),
+    LookupOptionSpec("tham_hiem", "Thám Hiểm", "🗺️", "Mốc thám hiểm & khám phá", "topic", category="tham_hiem"),
+    LookupOptionSpec("cot_truyen", "Cốt Truyện", "📜", "Cốt truyện chính", "topic", category="cot_truyen"),
+    LookupOptionSpec("dau_chan", "Dấu Chân", "👣", "Dấu chân nhân vật", "topic", category="dau_chan"),
+    LookupOptionSpec("phong_vat", "Phong Vật", "❄️", "Phong vật & sưu tầm", "topic", category="phong_vat"),
+    LookupOptionSpec("nghe_nghiep", "Nghề Nghiệp", "🎣", "Nghề nghiệp & kỹ năng", "topic", category="nghe_nghiep"),
+    LookupOptionSpec("tim_khoa", "Tìm Từ Khóa", "🔎", "Tra từ khóa toàn kho tri thức", "modal:keyword"),
+    LookupOptionSpec("skienthuc", "Kho Tri Thức", "🧠", "Tổng hợp tri thức đã học", "cmd", command="skienthuc"),
 )
 
-CATEGORY_BUTTONS: tuple[LookupButtonSpec, ...] = tuple(
-    LookupButtonSpec(
-        key=cat.key,
-        label=cat.label,
-        emoji=cat.emoji,
-        style="secondary",
-        action="topic" if cat.topic else "grid",
-        row=idx // 4,
-        category=cat.key,
-    )
-    for idx, cat in enumerate(LOOKUP_CATEGORIES)
-    if cat.key in CATEGORY_GRID_KEYS
-) + (
-    LookupButtonSpec("kienthuc", "Kho Tri Thức", "🧠", "primary", "cmd", "skienthuc", row=1),
-    LookupButtonSpec("quaylai", "Quay lại", "⬅️", "secondary", "back", row=2),
+PROFILE_OPTIONS: tuple[LookupOptionSpec, ...] = (
+    LookupOptionSpec("svaitro", "Vai Trò", "🪪", "Vai trò & lưu phái", "cmd", command="svaitro"),
+    LookupOptionSpec("shoso", "Hồ Sơ", "📇", "Hồ sơ cá nhân", "cmd", command="shoso"),
+    LookupOptionSpec("sbxhchat", "BXH Chat", "💬", "Bảng xếp hạng tương tác", "bxh:chat"),
+    LookupOptionSpec("su_kien", "Sự Kiện", "📅", "Lịch sự kiện bang", "event"),
+    LookupOptionSpec("bang_quynh", "Bảng Quỳnh", "❄️", "Các mục Băng Quỳnh", "bang_quynh"),
 )
 
-BUTTONS_BY_KIND: dict[str, tuple[LookupButtonSpec, ...]] = {
-    "main": MAIN_BUTTONS,
-    "cats": CATEGORY_BUTTONS,
+AI_OPTIONS: tuple[LookupOptionSpec, ...] = (
+    LookupOptionSpec("ai_main", "Hỏi Linh Lung", "🤖", "Hỏi AI mặc định (ngẫu nhiên)", "modal:ai"),
+    LookupOptionSpec("ai_char2", "Hỏi AYin", "🌙", "Hỏi AYin (char_2)", "modal:ai", character="char_2"),
+    LookupOptionSpec("ai_char1", "Hỏi Jessica", "☀️", "Hỏi Jessica (char_1)", "modal:ai", character="char_1"),
+    LookupOptionSpec("tim_thu", "Tìm Thư", "📜", "Tra nhanh kho tri thức", "modal:timthu"),
+    LookupOptionSpec("tim_khoa", "Tìm Từ Khóa", "🔎", "Tra từ khóa toàn kho", "modal:keyword"),
+)
+
+HELP_OPTIONS: tuple[LookupOptionSpec, ...] = (
+    LookupOptionSpec("help_all", "Hướng Dẫn Chung", "📖", "Toàn bộ lệnh & cách dùng", "help:all"),
+    LookupOptionSpec("help_lookup", "Hướng Dẫn Tra Cứu", "🔎", "Cách dùng 4 menu tra cứu", "help:lookup"),
+    LookupOptionSpec("help_prefix", "Lệnh Tiền Tố", "⌨️", "Lệnh s/S (không có dấu _)", "help:prefix"),
+    LookupOptionSpec("help_slash", "Lệnh Slash", "💬", "Các lệnh /… liên quan", "help:slash"),
+)
+
+OPTIONS_BY_ID: dict[str, tuple[LookupOptionSpec, ...]] = {
+    SEL_GAME_ID: GAME_OPTIONS,
+    SEL_PROFILE_ID: PROFILE_OPTIONS,
+    SEL_AI_ID: AI_OPTIONS,
+    SEL_HELP_ID: HELP_OPTIONS,
 }
 
 #: Lệnh quản trị bị cấm tuyệt đối trên bảng tra cứu.
@@ -164,6 +185,21 @@ def clamp_page(page: Any, names: Sequence[str]) -> int:
     return max(0, min(value, map_page_count(names) - 1))
 
 
+@dataclass(frozen=True)
+class LookupButtonSpec:
+    """Mô tả một nút của lưới bản đồ."""
+
+    key: str
+    label: str
+    emoji: str
+    style: str
+    action: str
+    category: str = ""
+    map_name: str = ""
+    page: int = 0
+    row: int = 0
+
+
 def build_map_grid_buttons(
     category_key: str,
     page: int = 0,
@@ -186,10 +222,10 @@ def build_map_grid_buttons(
                 emoji=emoji,
                 style="secondary" if idx % 2 else "primary",
                 action="map",
-                row=idx // 5,
                 category=category_key,
                 map_name=name,
                 page=page,
+                row=idx // 5,
             )
         )
     nav_row = min(4, (len(chunk) + 4) // 5)
@@ -197,49 +233,37 @@ def build_map_grid_buttons(
     if total_pages > 1:
         if page > 0:
             specs.append(
-                LookupButtonSpec("navtruoc", "Trang trước", "⬅️", "secondary", "page", row=nav_row, category=category_key, page=page - 1)
+                LookupButtonSpec("navtruoc", "Trang trước", "⬅️", "secondary", "page", category=category_key, page=page - 1, row=nav_row)
             )
         if page < total_pages - 1:
             specs.append(
-                LookupButtonSpec("navsau", "Trang sau", "➡️", "primary", "page", row=nav_row, category=category_key, page=page + 1)
+                LookupButtonSpec("navsau", "Trang sau", "➡️", "primary", "page", category=category_key, page=page + 1, row=nav_row)
             )
-    specs.append(LookupButtonSpec("quaylai", "Quay lại", "⬅️", "secondary", "back", row=nav_row, category=category_key, page=page))
+    specs.append(LookupButtonSpec("quaylai", "Quay lại", "⬅️", "secondary", "back", category=category_key, page=page, row=nav_row))
     return tuple(specs)
 
 
+# ==============================================================================
+# 3. EMBED
+# ==============================================================================
 def build_main_embed() -> Any:
-    """Embed bảng chính."""
+    """Embed bảng chính — mô tả đúng 4 menu, không quảng cáo lệnh đã chuyển đi."""
     if discord is None:  # pragma: no cover
         return None
     desc = (
-        "Bảng **cố định** tại kênh này: tin được **ghim**, mọi kết quả trả **ẩn (ephemeral)** "
-        "và hiển thị ngay tại chỗ — không trôi kênh.\n\n"
-        "🧭 **Kỳ Ngộ** · 🏯 **Nhân Gian** · 🏅 **Thành Tích** · 📚 **Tri Thức** — tra cứu bản đồ\n"
-        "🪪 **Vai Trò** · 📇 **Hồ Sơ** · 📅 **Sự Kiện** · 🤖 **Hỏi AI**\n"
-        "💬 **BXH Chat** · 💰 **BXH Xu** · 📈 **Cổ Phiếu** · 💼 **Việc Làm**\n\n"
-        "Dữ liệu dùng chung với `/kyngo`, `/nhangian`, `/su_kien`, `/hoi_ai`, `/chungkhoan`, "
-        "`/vieclam`, `/tim_thu` nên luôn khớp với lệnh slash."
+        "Bảng **cố định** tại kênh này. Chọn một mục trong **4 menu bên dưới** — "
+        "kết quả trả **ẩn (ephemeral)** ngay tại chỗ, không trôi kênh.\n\n"
+        "🧭 **Tra cứu Nghịch Thủy Hàn** — Kỳ Ngộ, Nhân Gian, Thành Tựu, Thám Hiểm, "
+        "Cốt Truyện, Dấu Chân, Phong Vật, Nghề Nghiệp, Tìm từ khóa, Kho tri thức.\n"
+        "🪪 **Hồ sơ, Vai trò & Sự kiện** — Vai trò, Hồ sơ, BXH Chat, Sự kiện, Bảng Quỳnh.\n"
+        "🤖 **Hỏi AI & Tìm nhanh** — Hỏi Linh Lung, AYin, Jessica; Tìm thư; Tìm từ khóa.\n"
+        "📖 **Trợ giúp & Danh sách lệnh** — hướng dẫn chung, tra cứu, lệnh tiền tố `s`/`S`, lệnh slash.\n\n"
+        "Dữ liệu dùng chung với `/kyngo`, `/nhangian`, `/su_kien`, `/hoi_ai`, `/tim_thu`, "
+        "`/bang_quynh` nên luôn khớp lệnh slash. Các mục kinh tế — việc làm đã chuyển sang "
+        "bảng **Giải Trí Đường**."
     )
     embed = discord.Embed(title=LOOKUPHUB_TITLE, description=desc[:4000], color=0x1D4ED8)
     embed.set_footer(text="Linh Lung Lookup Hub · Persistent View · /setup_lookup_panel để làm mới")
-    return embed
-
-
-def build_categories_embed() -> Any:
-    """Embed lưới "Tri Thức"."""
-    if discord is None:  # pragma: no cover
-        return None
-    lines = [
-        f"{c.emoji} **{c.label}** — " + (f"`data/{c.folder}/`" if c.folder else f"tra kho tri thức theo chủ đề `{c.topic}`")
-        for c in LOOKUP_CATEGORIES
-        if c.key in CATEGORY_GRID_KEYS
-    ]
-    lines.append("🧠 **Kho Tri Thức** — 5 tri thức nổi bật + tổng số mục đã học")
-    embed = discord.Embed(
-        title=f"{LOOKUPHUB_TITLE} · TRI THỨC",
-        description="\n".join(lines) + "\n\nChọn nhóm bên dưới để xem danh sách bản đồ.",
-        color=0x7C3AED,
-    )
     return embed
 
 
@@ -261,7 +285,7 @@ def build_map_grid_embed(category_key: str, page: int = 0, names: Sequence[str] 
     total_pages = map_page_count(names)
     start = page * MAP_PAGE_SIZE
     chunk = names[start : start + MAP_PAGE_SIZE]
-    body = "\n".join(f"• {name}" for name in chunk)
+    body = "Chọn bản đồ trong menu bên dưới để xem chi tiết."
     embed = discord.Embed(
         title=f"{emoji} {label.upper()} — {len(names)} mục",
         description=body[:3800],
@@ -270,16 +294,154 @@ def build_map_grid_embed(category_key: str, page: int = 0, names: Sequence[str] 
     if total_pages > 1:
         embed.set_footer(text=f"Trang {page + 1}/{total_pages} · bấm nút để xem chi tiết")
     else:
-        embed.set_footer(text="Bấm nút bên dưới để xem chi tiết")
+        embed.set_footer(text="Chọn bản đồ để xem chi tiết")
+    return embed
+
+
+def _build_help_lookup_embed() -> Any:
+    if discord is None:  # pragma: no cover
+        return None
+    desc = (
+        "**Cách dùng bảng Tra Cứu**\n"
+        "1. Chọn một mục trong 4 menu bên dưới.\n"
+        "2. Kết quả luôn trả **ẩn (ephemeral)** — chỉ bạn thấy.\n"
+        "3. Kỳ Ngộ / Nhân Gian mở **lưới bản đồ**; bấm một bản đồ để xem chi tiết "
+        "(nút **◀ Trước / Sau ▶** khi nhiều trang).\n"
+        "4. Thành Tựu, Thám Hiểm, Cốt Truyện, Dấu Chân, Phong Vật, Nghề Nghiệp tra theo chủ đề.\n"
+        "5. Hồ sơ: Vai trò, Hồ sơ, BXH Chat, Sự kiện, Bảng Quỳnh.\n"
+        "6. Hỏi AI: chọn nhân vật rồi nhập câu hỏi; Tìm thư/Tìm từ khóa tra kho tri thức.\n\n"
+        "Bảng không có lệnh quản trị. Dữ liệu dùng chung với slash command tương ứng."
+    )
+    embed = discord.Embed(title="📖 Hướng dẫn Tra Cứu", description=desc[:4000], color=0x1D4ED8)
+    return embed
+
+
+def _build_help_prefix_embed() -> Any:
+    if discord is None:  # pragma: no cover
+        return None
+    desc = (
+        "**Lệnh tiền tố dùng `s` hoặc `S` — KHÔNG có dấu `_`**\n\n"
+        "**Tra cứu / hồ sơ**\n"
+        "`svaitro` • `shoso` • `skienthuc` • `sbxhchat`\n"
+        "(Sự kiện & Bảng Quỳnh dùng menu hoặc lệnh slash tương ứng.)\n\n"
+        "**Giải trí / kinh tế** (bảng Giải Trí Đường)\n"
+        "`sdiemdanh` • `svi` • `snv` • `stui` • `sstreak` • `sticket` • `sls` • `spc` • `scap` • `stanthu`\n"
+        "`scauca` • `sdaomo` • `ssanthu` • `schatcay` • `sluyenkim` • `scd` • `sbosuutam` • `stkcauca`\n"
+        "`scuahang` • `smua` • `sban` • `snganhang` • `smotk` • `sgui` • `srut` • `svay` • `strano`\n"
+        "`stungxu ngua|sap <số>` • `staixiu tai|xiu <số>` • `sanxin`\n\n"
+        "Gõ đúng tên lệnh, không thêm dấu gạch dưới."
+    )
+    embed = discord.Embed(title="⌨️ Lệnh tiền tố s/S", description=desc[:4000], color=0x0F766E)
+    return embed
+
+
+def _build_help_slash_embed() -> Any:
+    if discord is None:  # pragma: no cover
+        return None
+    desc = (
+        "**Slash command tra cứu**\n"
+        "`/kyngo` • `/nhangian` • `/su_kien` • `/hoi_ai` • `/tim_thu` • `/bang_quynh`\n"
+        "`/cap` • `/bxh_chat` • `/setup_lookup_panel`\n\n"
+        "Slash và bảng dùng chung dữ liệu, nên kết quả luôn khớp nhau.\n"
+        "Kinh tế — cổ phiếu — việc làm dùng bảng **Giải Trí Đường** hoặc lệnh tiền tố `s`/`S`."
+    )
+    embed = discord.Embed(title="💬 Lệnh Slash", description=desc[:4000], color=0x7C3AED)
     return embed
 
 
 # ==============================================================================
-# 3. VIEW + MODAL
+# 4. HÀM GỬI KẾT QUẢ (dữ liệu trong to_thread, UI trên main loop)
+# ==============================================================================
+async def _reply_topic(interaction: Any, category_key: str) -> None:
+    category = get_category(category_key)
+    topic = (category.topic if category else "") or category_key
+    await defer_ephemeral(interaction)
+    lines = await asyncio.to_thread(collect_keyword_lines, topic)
+    embed, view = build_keyword_result_embed(
+        topic,
+        owner_id=int(getattr(interaction.user, "id", 0) or 0),
+        lines=lines,
+    )
+    await reply_ephemeral(interaction, embed=embed, view=view)
+
+
+async def _reply_map(interaction: Any, category_key: str, map_name: str) -> None:
+    await defer_ephemeral(interaction)
+    hits = await asyncio.to_thread(search_category_fts, category_key, map_name, limit=100)
+    owner_id = int(getattr(interaction.user, "id", 0) or 0)
+    if hits:
+        # View phân trang được tạo trong build_fts_embed, tức trên event loop chính.
+        embed, view = build_fts_embed(category_key, map_name, owner_id=owner_id, hits=hits)
+        await reply_ephemeral(interaction, embed=embed, view=view)
+        return
+    text = await asyncio.to_thread(build_map_detail_text, category_key, map_name)
+    category = get_category(category_key)
+    if discord is None:  # pragma: no cover
+        return
+    embed = discord.Embed(
+        title=f"{category.emoji if category else '📄'} {map_name}",
+        description=text[:4000],
+        color=category.color if category else 0x1D4ED8,
+    )
+    await reply_ephemeral(interaction, embed=embed)
+
+
+async def _reply_events(interaction: Any) -> None:
+    await defer_ephemeral(interaction)
+    embed = await asyncio.to_thread(build_events_embed)
+    await reply_ephemeral(interaction, embed=embed)
+
+
+async def _reply_bxh_chat(interaction: Any) -> None:
+    await defer_ephemeral(interaction)
+    embed = await asyncio.to_thread(build_activity_leaderboard_embed)
+    await reply_ephemeral(interaction, embed=embed)
+
+
+async def _reply_bang_quynh(interaction: Any) -> None:
+    await defer_ephemeral(interaction)
+    lines = await asyncio.to_thread(collect_bang_quynh_lines)
+    embed, view = build_bang_quynh_embed(
+        owner_id=int(getattr(interaction.user, "id", 0) or 0),
+        lines=lines,
+    )
+    await reply_ephemeral(interaction, embed=embed, view=view)
+
+
+async def _reply_tim_thu(interaction: Any, keyword: str) -> None:
+    q = str(keyword or "").strip()
+    if not q:
+        await reply_ephemeral(interaction, "⚠️ Chưa nhập từ khóa.")
+        return
+    await defer_ephemeral(interaction)
+    lines = await asyncio.to_thread(knowledge_lines, q, limit=100)
+    embed, view = build_lines_embed(
+        lines,
+        f"📜 Tìm thư — `{q}`",
+        owner_id=int(getattr(interaction.user, "id", 0) or 0),
+        color=0xA855F7,
+    )
+    await reply_ephemeral(interaction, embed=embed, view=view)
+
+
+async def _show_main_menu(interaction: Any) -> None:
+    await show_ephemeral(interaction, embed=build_main_embed(), view=LookupHubView(ephemeral=True))
+
+
+async def _show_map_grid(interaction: Any, category_key: str, page: int = 0) -> None:
+    names = await asyncio.to_thread(list_map_names, category_key)
+    page = clamp_page(page, names)
+    await show_ephemeral(
+        interaction,
+        embed=build_map_grid_embed(category_key, page, names),
+        view=MapGridView(category_key, page, names),
+    )
+
+
+# ==============================================================================
+# 5. VIEW + MODAL
 # ==============================================================================
 if discord is not None:
-    from core.game_hub_panel import StockModal  # dùng chung modal cổ phiếu
-
     _STYLES = {
         "primary": discord.ButtonStyle.primary,
         "secondary": discord.ButtonStyle.secondary,
@@ -287,58 +449,104 @@ if discord is not None:
         "danger": discord.ButtonStyle.danger,
     }
 
-    class LookupButton(discord.ui.Button):
-        """Nút mang ``action``/``category``/``map_name`` để View tự định tuyến."""
+    def _select_options(specs: tuple[LookupOptionSpec, ...]) -> list[Any]:
+        """Chuyển spec thành ``SelectOption``, cắt đúng giới hạn 100 ký tự."""
+        return [
+            discord.SelectOption(
+                label=spec.label[:100],
+                value=spec.key[:100],
+                description=spec.description[:100] or None,
+                emoji=spec.emoji or None,
+            )
+            for spec in specs[:25]
+        ]
 
-        def __init__(self, spec: LookupButtonSpec, kind: str) -> None:
-            custom_id = (
-                f"{LOOKUPHUB_ID_PREFIX}maps:{spec.category}:{spec.key}"
-                if kind == "maps"
-                else f"{LOOKUPHUB_ID_PREFIX}{kind}:{spec.key}"
-            )
+    class _LookupSelect(discord.ui.Select):
+        """Menu chọn dùng chung: tra spec theo ``value`` rồi nhờ View định tuyến."""
+
+        def __init__(
+            self,
+            specs: tuple[LookupOptionSpec, ...],
+            *,
+            custom_id: str,
+            placeholder: str,
+            row: int,
+        ) -> None:
             super().__init__(
-                label=spec.label,
-                emoji=spec.emoji,
-                style=_STYLES.get(spec.style, discord.ButtonStyle.secondary),
-                row=spec.row,
+                placeholder=placeholder,
+                min_values=1,
+                max_values=1,
+                options=_select_options(specs),
                 custom_id=custom_id,
+                row=row,
             )
-            self.spec = spec
-            self.action = spec.action
-            self.command = spec.command
-            self.category = spec.category
-            self.map_name = spec.map_name
-            self.page = spec.page
+            self.specs_by_key = {spec.key: spec for spec in specs}
 
         async def callback(self, interaction: Any) -> None:
             view = self.view
             if view is None:  # pragma: no cover
                 return
-            await view.handle_action(interaction, self)
+            spec = self.specs_by_key.get(str(self.values[0] if self.values else ""))
+            if spec is None:  # pragma: no cover - Discord chỉ gửi value hợp lệ
+                return
+            await view.handle_action(interaction, spec)
+
+    class LookupGameSelect(_LookupSelect):
+        def __init__(self) -> None:
+            super().__init__(GAME_OPTIONS, custom_id=SEL_GAME_ID, placeholder=GAME_PLACEHOLDER, row=0)
+
+    class LookupProfileSelect(_LookupSelect):
+        def __init__(self) -> None:
+            super().__init__(PROFILE_OPTIONS, custom_id=SEL_PROFILE_ID, placeholder=PROFILE_PLACEHOLDER, row=1)
+
+    class LookupAISelect(_LookupSelect):
+        def __init__(self) -> None:
+            super().__init__(AI_OPTIONS, custom_id=SEL_AI_ID, placeholder=AI_PLACEHOLDER, row=2)
+
+    class LookupHelpSelect(_LookupSelect):
+        def __init__(self) -> None:
+            super().__init__(HELP_OPTIONS, custom_id=SEL_HELP_ID, placeholder=HELP_PLACEHOLDER, row=3)
+
+    def _char_name(key: str) -> str:
+        try:
+            chars = (get_characters_config() or {}).get("characters") or {}
+            return str((chars.get(key) or {}).get("name") or key)
+        except UI_ERRORS:  # pragma: no cover
+            return key
+
+    def _resolve_character_key(raw: str) -> str:
+        token = str(raw or "").strip().lower()
+        if not token:
+            return ""
+        try:
+            chars = (get_characters_config() or {}).get("characters") or {}
+        except UI_ERRORS:  # pragma: no cover
+            return token
+        if token in chars:
+            return token
+        for key, info in chars.items():
+            if str((info or {}).get("name") or key).strip().lower() == token:
+                return str(key)
+        return token
 
     class AIQuestionModal(discord.ui.Modal):
-        """Hỏi AI: chọn nhân vật + câu hỏi (Select nằm trong Modal vẫn hợp lệ ở discord.py 2.7)."""
+        """Hỏi AI — **chỉ TextInput** (Discord không cho menu trong Modal).
 
-        def __init__(self) -> None:
-            super().__init__(title="Hỏi AI Linh Lung", timeout=300)
-            options: list[Any] = []
-            try:
-                chars = (get_characters_config() or {}).get("characters") or {}
-                for key, info in list(chars.items())[:25]:
-                    name = str((info or {}).get("name") or key)[:90]
-                    options.append(discord.SelectOption(label=name[:100], value=str(key)[:100]))
-            except UI_ERRORS as err:  # cấu hình nhân vật lạ: vẫn cho hỏi với nhân vật mặc định
-                _log.info("%s", f"[LOOKUPHUB] Không đọc được danh sách nhân vật: {err}")
-            self.char_select: Any = None
+        Nhân vật được truyền từ menu thứ 3 qua ``character_key``; nếu mở từ nơi
+        khác thì có thêm ô nhập tên nhân vật tùy chọn.
+        """
+
+        def __init__(self, character_key: str = "") -> None:
+            self.character_key = str(character_key or "")
+            title = "Hỏi AI Linh Lung"
+            if self.character_key:
+                title = f"Hỏi {_char_name(self.character_key)}"
+            super().__init__(title=title[:45], timeout=300)
             self.char_input: Any = None
-            self._char_map: dict[str, str] = {str(o.value).lower(): str(o.value) for o in options}
-            for o in options:
-                self._char_map[str(o.label).lower()] = str(o.value)
-            if options:
-                hint = " / ".join(str(o.label) for o in options[:4])
+            if not self.character_key:
                 self.char_input = discord.ui.TextInput(
                     label="Nhân vật trả lời (tùy chọn)",
-                    placeholder=f"Trống = mặc định ({hint})"[:100],
+                    placeholder="Jessica / AYin / char_1 / char_2",
                     max_length=50,
                     required=False,
                 )
@@ -357,11 +565,9 @@ if discord is not None:
             if not question:
                 await reply_ephemeral(interaction, "⚠️ Câu hỏi đang trống.")
                 return
-            char_key = ""
-            if getattr(self, "char_input", None) is not None:
-                raw = str(self.char_input.value or "").strip().lower()
-                if raw:
-                    char_key = self._char_map.get(raw, raw)
+            char_key = self.character_key
+            if char_key == "" and self.char_input is not None:
+                char_key = _resolve_character_key(str(self.char_input.value or ""))
             sender = getattr(interaction.user, "display_name", None) or getattr(interaction.user, "name", "?")
             await defer_ephemeral(interaction, thinking=True)
             cname, answer = await asyncio.to_thread(answer_ai_question, question, char_key, sender)
@@ -386,145 +592,193 @@ if discord is not None:
                 await reply_ephemeral(interaction, "⚠️ Chưa nhập từ khóa.")
                 return
             await defer_ephemeral(interaction)
+            # Chỉ lấy dữ liệu trong thread; Embed/View dựng ở main loop bên dưới.
+            lines = await asyncio.to_thread(collect_keyword_lines, keyword)
             embed, view = build_keyword_result_embed(
-                keyword, owner_id=int(getattr(interaction.user, "id", 0) or 0)
+                keyword,
+                owner_id=int(getattr(interaction.user, "id", 0) or 0),
+                lines=lines,
             )
             await reply_ephemeral(interaction, embed=embed, view=view)
 
+    class TimThuModal(discord.ui.Modal):
+        """Tra nhanh kho tri thức (tương đương ``/tim_thu``)."""
+
+        def __init__(self) -> None:
+            super().__init__(title="Tìm thư", timeout=180)
+            self.keyword_input: Any = discord.ui.TextInput(
+                label="Từ khóa / tên mục",
+                placeholder="Ví dụ: Bạch Đế Thành, bang chiến…",
+                max_length=100,
+                required=True,
+            )
+            self.add_item(self.keyword_input)
+
+        async def on_submit(self, interaction: Any) -> None:
+            keyword = str(self.keyword_input.value or "").strip()
+            if not keyword:
+                await reply_ephemeral(interaction, "⚠️ Chưa nhập từ khóa.")
+                return
+            await _reply_tim_thu(interaction, keyword)
+
     class LookupHubView(discord.ui.View):
-        """Bảng chính ``timeout=None`` (Persistent) hoặc bảng con ephemeral."""
+        """Bảng chính Persistent (``timeout=None``) hoặc menu con ephemeral."""
 
-        def __init__(self, kind: str = "main", category: str = "", page: int = 0) -> None:
-            self.kind = kind if kind in ("main", "cats", "maps") else "main"
-            self.category = category
+        def __init__(self, kind: str = "main", *, ephemeral: bool = False) -> None:
+            self.kind = kind or "main"
+            super().__init__(timeout=SUBVIEW_TIMEOUT if ephemeral else None)
+            self.add_item(LookupGameSelect())
+            self.add_item(LookupProfileSelect())
+            self.add_item(LookupAISelect())
+            self.add_item(LookupHelpSelect())
+
+        async def handle_action(self, interaction: Any, spec: LookupOptionSpec) -> None:
+            action = str(getattr(spec, "action", "") or "")
+            try:
+                if action == "grid":
+                    await _show_map_grid(interaction, str(getattr(spec, "category", "")), 0)
+                    return
+                if action == "topic":
+                    await _reply_topic(interaction, str(getattr(spec, "category", "")))
+                    return
+                if action == "event":
+                    await _reply_events(interaction)
+                    return
+                if action == "bxh:chat":
+                    await _reply_bxh_chat(interaction)
+                    return
+                if action == "bang_quynh":
+                    await _reply_bang_quynh(interaction)
+                    return
+                if action == "modal:ai":
+                    await interaction.response.send_modal(AIQuestionModal(str(getattr(spec, "character", ""))))
+                    return
+                if action == "modal:keyword":
+                    await interaction.response.send_modal(KeywordModal())
+                    return
+                if action == "modal:timthu":
+                    await interaction.response.send_modal(TimThuModal())
+                    return
+                if action == "cmd":
+                    await run_prefix_command(interaction, str(getattr(spec, "command", "")), scope=SCOPE_LOOKUP)
+                    return
+                if action == "help:all":
+                    await reply_ephemeral(interaction, embed=build_help_embed())
+                    return
+                if action == "help:lookup":
+                    await reply_ephemeral(interaction, embed=_build_help_lookup_embed())
+                    return
+                if action == "help:prefix":
+                    await reply_ephemeral(interaction, embed=_build_help_prefix_embed())
+                    return
+                if action == "help:slash":
+                    await reply_ephemeral(interaction, embed=_build_help_slash_embed())
+                    return
+                await reply_ephemeral(interaction, "⚠️ Mục này chưa được nối hành động.")
+            except UI_ERRORS as err:  # ranh giới UI: luôn phản hồi, không để menu "chết"
+                _log.info("%s", f"[LOOKUPHUB] Lỗi mục {action}: {err}")
+                await reply_ephemeral(interaction, f"⚠️ Có lỗi khi xử lý mục này: {err}")
+
+    class MapGridButton(discord.ui.Button):
+        """Nút bản đồ/điều hướng trong lưới ephemeral."""
+
+        def __init__(self, spec: LookupButtonSpec) -> None:
+            custom_id = f"{LOOKUP_ID_PREFIX}map:{spec.category}:{spec.page}:{spec.key}"[:100]
+            super().__init__(
+                label=spec.label,
+                emoji=spec.emoji,
+                style=_STYLES.get(spec.style, discord.ButtonStyle.secondary),
+                row=spec.row,
+                custom_id=custom_id,
+            )
+            self.spec = spec
+            self.action = spec.action
+            self.category = spec.category
+            self.map_name = spec.map_name
+            self.page = spec.page
+
+        async def callback(self, interaction: Any) -> None:
+            view = self.view
+            if view is None:  # pragma: no cover
+                return
+            await view.handle_action(interaction, self)
+
+    class MapGridSelect(discord.ui.Select):
+        """Menu chọn bản đồ gọn gàng thay cho lưới 17-20 nút."""
+
+        def __init__(self, category_key: str, page: int, map_specs: Sequence[LookupButtonSpec]) -> None:
+            options = [
+                discord.SelectOption(
+                    label=str(spec.label)[:100],
+                    value=str(spec.map_name)[:100],
+                    emoji=spec.emoji,
+                )
+                for spec in list(map_specs)[:25]
+            ]
+            super().__init__(
+                placeholder="🗺️ Chọn bản đồ để xem chi tiết…",
+                min_values=1,
+                max_values=1,
+                options=options,
+                row=0,
+                custom_id=f"{LOOKUP_ID_PREFIX}mapsel:{category_key}:{page}"[:100],
+            )
+            self.category = category_key
+
+        async def callback(self, interaction: Any) -> None:
+            if not self.values:
+                return
+            await _reply_map(interaction, self.category, str(self.values[0]))
+
+    class MapGridView(discord.ui.View):
+        """Menu chọn bản đồ ephemeral (1 Select + nút điều hướng)."""
+
+        def __init__(self, category_key: str, page: int = 0, names: Sequence[str] | None = None) -> None:
+            super().__init__(timeout=SUBVIEW_TIMEOUT)
+            self.category = category_key
             self.page = int(page or 0)
-            super().__init__(timeout=None if self.kind == "main" else SUBVIEW_TIMEOUT)
-            if self.kind == "main":
-                specs: tuple[LookupButtonSpec, ...] = MAIN_BUTTONS
-            elif self.kind == "cats":
-                specs = CATEGORY_BUTTONS
-            else:
-                specs = build_map_grid_buttons(self.category, self.page)
-            for spec in specs:
-                self.add_item(LookupButton(spec, self.kind))
+            self.names = list(names or [])
+            specs = build_map_grid_buttons(category_key, self.page, self.names)
+            map_specs = [s for s in specs if s.action == "map"]
+            nav_specs = [s for s in specs if s.action != "map"]
+            if map_specs:
+                self.add_item(MapGridSelect(category_key, self.page, map_specs))
+            nav_row = 1 if map_specs else 0
+            for spec in nav_specs:
+                nav_spec = __import__('dataclasses').replace(spec, row=nav_row)
+                self.add_item(MapGridButton(nav_spec))
 
-        # -- điều hướng ------------------------------------------------------
-        async def _show(self, interaction: Any, kind: str, category: str = "", page: int = 0) -> None:
-            if kind == "main":
-                embed, view = build_main_embed(), LookupHubView("main")
-            elif kind == "cats":
-                embed, view = build_categories_embed(), LookupHubView("cats")
-            else:
-                names = await asyncio.to_thread(list_map_names, category)
-                page = clamp_page(page, names)
-                embed = build_map_grid_embed(category, page, names)
-                view = LookupHubView("maps", category, page)
-            await show_ephemeral(interaction, embed=embed, view=view)
-
-        # -- hành động -------------------------------------------------------
-        async def handle_action(self, interaction: Any, item: Any) -> None:
+        async def handle_action(self, interaction: Any, item: MapGridButton) -> None:
             action = str(getattr(item, "action", "") or "")
             try:
                 if action == "back":
-                    in_grid = self.kind == "maps" and self.category in CATEGORY_GRID_KEYS
-                    await self._show(interaction, "cats" if in_grid else "main")
-                    return
-                if action == "cats":
-                    await self._show(interaction, "cats")
-                    return
-                if action == "grid":
-                    await self._show(interaction, "maps", str(getattr(item, "category", "")), 0)
+                    await _show_main_menu(interaction)
                     return
                 if action == "page":
-                    await self._show(interaction, "maps", str(getattr(item, "category", "")), int(getattr(item, "page", 0)))
-                    return
-                if action == "topic":
-                    await self._show_topic(interaction, str(getattr(item, "category", "")))
+                    await _show_map_grid(interaction, self.category, int(getattr(item, "page", 0)))
                     return
                 if action == "map":
-                    await self._show_map(interaction, str(getattr(item, "category", "")), str(getattr(item, "map_name", "")))
-                    return
-                if action in ("modal:ai", "modal:keyword", "modal:stock"):
-                    modal_cls = {"modal:ai": AIQuestionModal, "modal:keyword": KeywordModal, "modal:stock": StockModal}[action]
-                    await interaction.response.send_modal(modal_cls())
-                    return
-                if action == "event":
-                    await self._send_embed(interaction, await asyncio.to_thread(build_events_embed))
-                    return
-                if action.startswith("bxh:"):
-                    which = action.split(":", 1)[1]
-                    builder = build_activity_leaderboard_embed if which == "chat" else build_economy_leaderboard_embed
-                    await self._send_embed(interaction, await asyncio.to_thread(builder))
-                    return
-                if action == "jobs":
-                    embed = await asyncio.to_thread(build_job_listing_embed)
-                    if embed is None:
-                        await reply_ephemeral(interaction, "📭 Hiện chưa có dữ liệu cho mục này.")
-                        return
-                    from economy.job_ui import JobHubView
-                    view = JobHubView(getattr(interaction.user, "id", 0)) if JobHubView is not None else None
-                    await reply_ephemeral(interaction, embed=embed, view=view)
-                    return
-                if action == "help":
-                    await self._send_embed(interaction, build_help_embed())
-                    return
-                if action == "cmd":
-                    await run_prefix_command(interaction, str(getattr(item, "command", "")), scope=SCOPE_LOOKUP)
+                    await _reply_map(interaction, self.category, str(getattr(item, "map_name", "")))
                     return
                 await reply_ephemeral(interaction, "⚠️ Nút này chưa được nối hành động.")
-            except UI_ERRORS as err:  # ranh giới UI: luôn phản hồi
-                _log.info("%s", f"[LOOKUPHUB] Lỗi nút {action}: {err}")
-                await reply_ephemeral(interaction, f"⚠️ Có lỗi khi xử lý nút này: {err}")
-
-        async def _send_embed(self, interaction: Any, embed: Any) -> None:
-            if embed is None:
-                await reply_ephemeral(interaction, "📭 Hiện chưa có dữ liệu cho mục này.")
-                return
-            await reply_ephemeral(interaction, embed=embed)
-
-        async def _show_topic(self, interaction: Any, category_key: str) -> None:
-            category = get_category(category_key)
-            if category is None:
-                await reply_ephemeral(interaction, "⚠️ Nhóm tra cứu không hợp lệ.")
-                return
-            await defer_ephemeral(interaction)
-            embed, view = build_keyword_result_embed(
-                category.topic or category.label,
-                owner_id=int(getattr(interaction.user, "id", 0) or 0),
-            )
-            await reply_ephemeral(interaction, embed=embed, view=view)
-
-        async def _show_map(self, interaction: Any, category_key: str, map_name: str) -> None:
-            if not map_name:
-                await reply_ephemeral(interaction, "⚠️ Chưa chọn bản đồ.")
-                return
-            await defer_ephemeral(interaction)
-            from core.lookup_service import build_fts_embed, search_category_fts
-            owner_id = int(getattr(interaction.user, "id", 0) or 0)
-            hits = await asyncio.to_thread(search_category_fts, category_key, map_name, limit=100)
-            if hits:
-                embed, view = build_fts_embed(category_key, map_name, owner_id=owner_id)
-                if embed is not None:
-                    await reply_ephemeral(interaction, embed=embed, view=view)
-                    return
-            text = await asyncio.to_thread(build_map_detail_text, category_key, map_name)
-            category = get_category(category_key)
-            embed = discord.Embed(
-                title=f"{category.emoji if category else '🧭'} {map_name}"[:250],
-                description=text[:4000],
-                color=category.color if category else 0x1D4ED8,
-            )
-            await reply_ephemeral(interaction, embed=embed)
+            except UI_ERRORS as err:
+                _log.info("%s", f"[LOOKUPHUB] Lỗi lưới {action}: {err}")
+                await reply_ephemeral(interaction, f"⚠️ Có lỗi khi xử lý lưới bản đồ: {err}")
 
 else:  # pragma: no cover - môi trường không có discord.py
-    LookupButton = None  # type: ignore[assignment,misc]
+    LookupGameSelect = None  # type: ignore[assignment,misc]
+    LookupProfileSelect = None  # type: ignore[assignment,misc]
+    LookupAISelect = None  # type: ignore[assignment,misc]
+    LookupHelpSelect = None  # type: ignore[assignment,misc]
     LookupHubView = None  # type: ignore[assignment,misc]
+    MapGridView = None  # type: ignore[assignment,misc]
     AIQuestionModal = None  # type: ignore[assignment,misc]
     KeywordModal = None  # type: ignore[assignment,misc]
+    TimThuModal = None  # type: ignore[assignment,misc]
 
 
 # ==============================================================================
-# 4. ĐĂNG / LÀM MỚI / ĐĂNG KÝ PERSISTENT VIEW
+# 6. ĐĂNG / LÀM MỚI / ĐĂNG KÝ PERSISTENT VIEW
 # ==============================================================================
 def load_lookup_hub_state() -> dict[str, int]:
     """Đọc ``data/lookuphub_state.json``."""
@@ -595,20 +849,29 @@ def lookup_panel_status_text(result: dict[str, Any]) -> str:
 
 __all__ = [
     "ADMIN_COMMAND_PREFIXES",
+    "AI_OPTIONS",
     "AIQuestionModal",
-    "BUTTONS_BY_KIND",
-    "CATEGORY_BUTTONS",
     "CATEGORY_GRID_KEYS",
-    "KeywordModal",
+    "GAME_OPTIONS",
+    "GAME_PLACEHOLDER",
+    "HELP_OPTIONS",
     "LOOKUPHUB_ID_PREFIX",
     "LOOKUPHUB_STATE_FILE",
     "LOOKUPHUB_TITLE",
-    "LookupButtonSpec",
+    "LOOKUP_ID_PREFIX",
     "LookupHubView",
-    "MAIN_BUTTONS",
+    "LookupOptionSpec",
     "MAIN_CATEGORY_KEYS",
     "MAP_PAGE_SIZE",
-    "build_categories_embed",
+    "MapGridView",
+    "PROFILE_OPTIONS",
+    "SEL_AI_ID",
+    "SEL_GAME_ID",
+    "SEL_HELP_ID",
+    "SEL_PROFILE_ID",
+    "SUBVIEW_TIMEOUT",
+    "KeywordModal",
+    "TimThuModal",
     "build_main_embed",
     "build_map_grid_buttons",
     "build_map_grid_embed",

@@ -93,6 +93,24 @@ def _payload_kwargs(
     return kwargs
 
 
+def _has_payload(kwargs: dict[str, Any]) -> bool:
+    """Có embed/view/file đi kèm hay không (kể cả danh sách rỗng đã truyền)."""
+    return any(key in kwargs for key in ("embed", "embeds", "view", "file", "files"))
+
+
+def _text_for_payload(content: Any, kwargs: dict[str, Any]) -> str:
+    """Chỉ dùng :data:`FALLBACK_TEXT` khi **không có** nội dung lẫn payload nào.
+
+    Trước đây mọi phản hồi kèm embed đều bị chèn thêm ``✅ Đã thực hiện.`` phía trên.
+    """
+    raw = str(content if content is not None else "").strip()
+    if raw:
+        return raw[:MAX_MESSAGE_CHARS]
+    if _has_payload(kwargs):
+        return ""
+    return FALLBACK_TEXT
+
+
 # ==============================================================================
 # 2. PHẢN HỒI EPHEMERAL
 # ==============================================================================
@@ -127,7 +145,7 @@ async def reply_ephemeral(
     if response is None:
         return False
     kwargs = _payload_kwargs(embed=embed, embeds=embeds, view=view, file=file, files=files)
-    text = clip(content)
+    text = _text_for_payload(content, kwargs)
     try:
         if response_done(interaction):
             followup = getattr(interaction, "followup", None)
@@ -158,10 +176,11 @@ async def edit_ephemeral(
     if editor is None:
         return False
     kwargs = _payload_kwargs(embed=embed, embeds=embeds, view=view, file=file, files=files)
+    text = _text_for_payload(content, kwargs)
     if view is None and not keep_view:
         kwargs["view"] = None
     try:
-        await editor(content=clip(content), **kwargs)
+        await editor(content=text, **kwargs)
         return True
     except DISCORD_ERRORS + (AttributeError, TypeError) as err:
         _log.info("%s", f"[SHIM] Không sửa được tin ephemeral: {err}")
@@ -188,11 +207,12 @@ async def show_ephemeral(
         return await reply_ephemeral(interaction, content, embed=embed, embeds=embeds, view=view)
     response: Any = getattr(interaction, "response", None)
     kwargs = _payload_kwargs(embed=embed, embeds=embeds, view=view)
+    text = _text_for_payload(content, kwargs)
     # Chỉ sửa tại chỗ khi tin hiện tại là ephemeral; bảng công khai thì trả lời tin ẩn mới.
     if not message_is_ephemeral(interaction):
-        return await reply_ephemeral(interaction, content, embed=embed, embeds=embeds, view=view)
+        return await reply_ephemeral(interaction, text, embed=embed, embeds=embeds, view=view)
     try:
-        await response.edit_message(content=clip(content), **kwargs)
+        await response.edit_message(content=text, **kwargs)
         return True
     except (AttributeError, TypeError):
         return await reply_ephemeral(interaction, content, embed=embed, embeds=embeds, view=view)
@@ -263,7 +283,6 @@ class EphemeralChannel:
 
     async def send(self, content: Any = None, **kwargs: Any) -> Any:
         """Gửi nội dung; trả về ``discord.Message`` nếu lấy được (để còn ``edit``)."""
-        text = clip(content)
         send_kwargs = _payload_kwargs(
             embed=kwargs.get("embed"),
             embeds=kwargs.get("embeds"),
@@ -271,6 +290,7 @@ class EphemeralChannel:
             file=kwargs.get("file"),
             files=kwargs.get("files"),
         )
+        text = _text_for_payload(content, send_kwargs)
         if self.public:
             return await self._send_public(text, send_kwargs)
         return await self._send_private(text, send_kwargs)

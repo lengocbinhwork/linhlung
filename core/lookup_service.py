@@ -41,6 +41,8 @@ _log = get_logger("lookup_service")
 PAGE_MAX_LINES = 12
 #: Số ký tự tối đa cho phần mô tả một bản đồ.
 DETAIL_MAX_CHARS = 1600
+#: Hậu tố ``| Bí danh: ...`` do FTS5 ghép vào content — không hiển thị cho người dùng.
+_ALIAS_TAIL_RE = re.compile(r"(?is)\s*(?:\||;|•|\n)\s*b[íi]\s*danh\s*:.*\Z")
 
 
 # ==============================================================================
@@ -101,6 +103,30 @@ def strip_vn_accents(text: Any) -> str:
     raw = unicodedata.normalize("NFD", str(text or ""))
     no_marks = "".join(ch for ch in raw if unicodedata.category(ch) != "Mn")
     return no_marks.replace("đ", "d").replace("Đ", "D").lower()
+
+
+def normalize_phrase(text: Any) -> str:
+    """Chuẩn hoá cụm từ: bỏ dấu, gộp khoảng trắng, viết thường."""
+    return re.sub(r"\s+", " ", strip_vn_accents(text)).strip()
+
+
+def contains_phrase(haystack: Any, phrase: Any) -> bool:
+    """``True`` nếu ``phrase`` xuất hiện nguyên cụm (không phân biệt hoa thường/dấu).
+
+    Dùng ranh giới từ để ``thành tựu`` không khớp nhầm ``thành tựuXYZ`` và ngược lại.
+    """
+    needle = normalize_phrase(phrase)
+    if not needle:
+        return False
+    hay = normalize_phrase(haystack)
+    if needle not in hay:
+        return False
+    return re.search(rf"(?<!\w){re.escape(needle)}(?!\w)", hay) is not None
+
+
+def strip_alias_tail(text: Any) -> str:
+    """Bỏ đuôi ``| Bí danh: ...`` (nếu có) khỏi nội dung FTS trước khi hiển thị."""
+    return _ALIAS_TAIL_RE.sub("", str(text or "")).strip()
 
 
 # ==============================================================================
@@ -308,10 +334,11 @@ def folder_map_lines(kind: str, map_name: str, *, max_lines: int = 40) -> list[s
 # 3. KẾT QUẢ TRA CỨU (TEXT/EMBED) — DÙNG CHUNG SLASH + BẢNG
 # ==============================================================================
 def format_hits_lines(hits: list[dict[str, Any]], *, limit: int = PAGE_MAX_LINES) -> list[str]:
+    """Định dạng hit FTS cho người đọc; luôn cắt đuôi ``| Bí danh: ...``."""
     lines: list[str] = []
     for hit in hits or []:
         title = str(hit.get("title") or "").strip()
-        content = str(hit.get("content") or "").strip().split(" | Bí danh:", 1)[0].strip()
+        content = strip_alias_tail(hit.get("content") or "")
         if not title and not content:
             continue
         lines.append(f"• **{title}** — {content}" if title else f"• {content}")
@@ -389,28 +416,6 @@ def build_map_detail_text(kind: str, map_name: str) -> str:
     )
 
 
-def build_fts_embed(kind: str, query: str, *, owner_id: int = 0) -> tuple[Any, Any]:
-    """Trả ``(embed, view|None)`` cho kết quả FTS của một nhóm (có phân trang)."""
-    from core.commands import KnowledgePaginationView, _paginate_lines
-
-    category = get_category(kind)
-    heading = f"{category.emoji} {category.label} — {query}" if category else f"🔎 {query}"
-    hits = search_category_fts(kind, query, limit=100)
-    if not hits:
-        if discord is None:
-            return (None, None)
-        return (discord.Embed(title=f"{heading} (0 mục)", description="Không tìm thấy kết quả phù hợp.", color=0x5865F2), None)
-    lines = format_hits_lines(hits, limit=200)
-    pages = _paginate_lines(lines)
-    title = f"{heading} ({len(hits)} mục)"
-    if discord is None:  # pragma: no cover - môi trường tối giản
-        return (None, None)
-    if len(pages) == 1:
-        return (discord.Embed(title=title, description=pages[0], color=category.color if category else 0x5865F2), None)
-    view = KnowledgePaginationView(pages, title, int(owner_id or 0))
-    return (view.build_embed(), view)
-
-
 # ==============================================================================
 # 4. LỊCH SỰ KIỆN / TRỢ GIÚP / BẢNG XẾP HẠNG
 # ==============================================================================
@@ -441,11 +446,12 @@ def build_events_embed() -> Any:
 HELP_TEXT = (
     "**Tra cứu & AI**\n"
     "`/tim_thu` • `/bang_quynh` • `/su_kien` • `/hoi_ai` • `/cap` • `/bxh_chat`\n"
-    "`/kyngo` • `/nhangian` • `/chungkhoan` • `/vieclam`\n\n"
+    "`/kyngo` • `/nhangian`\n\n"
     "**Kinh tế ảo & Cửa hàng** *(dùng được cả tiền tố `s`/`S` ở Giải trí đường)*\n"
     "`/diem_danh` (`sdiemdanh`) • `/vi` (`svi`) • `/an_xin` (`sanxin`) • `/tang_xu` (`stangxu`)\n"
     "`/cau_ca` (`scauca`) • `/dao_mo` (`sdaomo`) • `/cua_hang` (`scuahang`)\n"
     "`/mua` (`smua`) • `/ban` (`sban`) • `/tui` (`stui`) • `schatcay` • `sbosuutam` (`sbst`) • `/bxh_xu` (`sbxh`)\n"
+    "`/chungkhoan` • `/vieclam` (bảng Giải Trí Đường)\n"
     "Ngân hàng: `/mo_tk` (`smotk`) • `/ngan_hang` (`snganhang`) • `/gui_tien` (`sgui`) • `/rut_tien` (`srut`) • `/vay_tien` (`svay`) • `/tra_no` (`strano`)\n"
     "Minigame chat nhanh: `stungxu <ngua|sap> <số>` • `staixiu <tai|xiu> <số>`\n\n"
     "**Quản trị (yêu cầu quyền)**\n"
@@ -576,33 +582,145 @@ def knowledge_lines(keyword: str, *, limit: int = MAX_KNOWLEDGE_ITEMS) -> list[s
     return lines
 
 
-def build_keyword_result_embed(keyword: str, *, owner_id: int = 0) -> tuple[Any, Any]:
-    """Tìm từ khóa toàn kho tri thức, trả ``(embed, view|None)``."""
+def build_lines_embed(
+    lines: list[str],
+    title: str,
+    *,
+    owner_id: int = 0,
+    color: int = 0x5865F2,
+    empty_text: str = "Không tìm thấy mục nào khớp. Thử từ khóa ngắn hơn hoặc không dấu.",
+    view_timeout: float = 900.0,
+) -> tuple[Any, Any]:
+    """Dựng ``(embed, view|None)`` từ danh sách dòng — **phải gọi trên event loop chính**.
+
+    Hàm này tạo :class:`core.commands.KnowledgePaginationView`; nơi gọi chỉ được
+    lấy dữ liệu trong ``asyncio.to_thread`` rồi mới gọi hàm này ở main loop.
+    """
+    if discord is None:  # pragma: no cover - môi trường tối giản
+        return (None, None)
+    clean = [str(line).strip() for line in (lines or []) if str(line).strip()]
+    full_title = f"{title} ({len(clean)} mục)"
+    if not clean:
+        return (discord.Embed(title=full_title, description=empty_text, color=color), None)
     from core.commands import KnowledgePaginationView, _paginate_lines
 
-    q = (keyword or "").strip()
+    pages = _paginate_lines(clean)
+    if len(pages) == 1:
+        return (discord.Embed(title=full_title, description=pages[0], color=color), None)
+    view = KnowledgePaginationView(pages, full_title, int(owner_id or 0), timeout=float(view_timeout))
+    return (view.build_embed(), view)
+
+
+def collect_keyword_lines(keyword: str, *, limit: int = 200) -> list[str]:
+    """Lấy dữ liệu cho tìm từ khóa (chạy trong thread được).
+
+    Khi tra theo chủ đề/cụm từ, chỉ giữ hit chứa **nguyên cụm** (bỏ dấu/hoa thường)
+    để không lẫn kết quả nhiễu do FTS5 tách từ.
+    """
+    q = str(keyword or "").strip()
+    if not q:
+        return []
+    hits = search_category_fts("knowledge", q, limit=100)
+    if hits:
+        filtered = [
+            h
+            for h in hits
+            if contains_phrase(f"{h.get('title') or ''} {h.get('content') or ''}", q)
+        ]
+        if filtered:
+            return format_hits_lines(filtered, limit=limit)
+    fallback = knowledge_lines(q, limit=max(int(limit), 100))
+    return [line for line in fallback if contains_phrase(line, q)][:limit]
+
+
+def build_keyword_result_embed(
+    keyword: str,
+    *,
+    owner_id: int = 0,
+    lines: list[str] | None = None,
+) -> tuple[Any, Any]:
+    """Tìm từ khóa toàn kho tri thức, trả ``(embed, view|None)``.
+
+    ``lines`` cho phép nơi gọi lấy dữ liệu trước (trong ``to_thread``) rồi mới
+    dựng Embed/View trên event loop chính.
+    """
+    q = str(keyword or "").strip()
     if not q or discord is None:
         return (None, None)
-    hits = search_category_fts("knowledge", q, limit=100)
-    q_norm = strip_vn_accents(q)
-    if q_norm and hits:
-        hits = [h for h in hits if q_norm in strip_vn_accents(f"{h.get('title') or ''} {h.get('content') or ''}")]
-    lines = format_hits_lines(hits, limit=200) if hits else knowledge_lines(q)
-    if not lines:
+    data = list(lines) if lines is not None else collect_keyword_lines(q)
+    return build_lines_embed(
+        data,
+        f"🔍 Từ khóa `{q}`",
+        owner_id=owner_id,
+        color=0x5865F2,
+        empty_text="Không tìm thấy mục nào khớp. Thử từ khóa ngắn hơn hoặc không dấu.",
+    )
+
+
+def build_bang_quynh_embed(
+    *,
+    owner_id: int = 0,
+    lines: list[str] | None = None,
+) -> tuple[Any, Any]:
+    """Tra cứu Băng Quỳnh (dùng chung cho hub; dữ liệu lấy trong ``to_thread``)."""
+    data = list(lines) if lines is not None else collect_bang_quynh_lines()
+    return build_lines_embed(
+        data,
+        "❄️ Bảng Quỳnh — kho tri thức",
+        owner_id=owner_id,
+        color=0x38BDF8,
+        empty_text="Chưa có mục Băng Quỳnh nào trong kho tri thức.",
+    )
+
+
+def collect_bang_quynh_lines(*, limit: int = MAX_KNOWLEDGE_ITEMS) -> list[str]:
+    """Thu thập các mục kho tri thức nhắc tới ``băng quỳnh`` (chạy trong thread được)."""
+    lines: list[str] = []
+    for item in list_knowledge(int(limit)) or []:
+        subj = str(item.get("subject", "")).strip()
+        fact = str(item.get("fact", "")).strip()
+        blob = f"{subj} {fact}"
+        if not contains_phrase(blob, "băng quỳnh"):
+            continue
+        lines.append(f"• `#{item.get('id')}` **{subj}**: {fact}" if subj else f"• `#{item.get('id')}` {fact}")
+    return lines
+
+
+def build_fts_embed(
+    kind: str,
+    query: str,
+    *,
+    owner_id: int = 0,
+    hits: list[dict[str, Any]] | None = None,
+) -> tuple[Any, Any]:
+    """Trả ``(embed, view|None)`` cho kết quả FTS của một nhóm (có phân trang).
+
+    ``hits`` cho phép lấy dữ liệu trong ``to_thread`` trước; View phân trang phải
+    được tạo ở đây, tức trên event loop chính.
+    """
+    category = get_category(kind)
+    heading = f"{category.emoji} {category.label} — {query}" if category else f"🔎 {query}"
+    data = list(hits) if hits is not None else search_category_fts(kind, query, limit=100)
+    color = category.color if category else 0x5865F2
+    if not data:
+        if discord is None:
+            return (None, None)
         return (
             discord.Embed(
-                title=f"🔍 Từ khóa `{q}` (0 mục)",
-                description="Không tìm thấy mục nào khớp. Thử từ khóa ngắn hơn hoặc không dấu.",
-                color=0x5865F2,
+                title=f"{heading} (0 mục)",
+                description="Không tìm thấy kết quả phù hợp.",
+                color=color,
             ),
             None,
         )
-    pages = _paginate_lines(lines)
-    title = f"🔍 Từ khóa `{q}` ({len(lines)} mục)"
-    if len(pages) == 1:
-        return (discord.Embed(title=title, description=pages[0], color=0x5865F2), None)
-    view = KnowledgePaginationView(pages, title, int(owner_id or 0))
-    return (view.build_embed(), view)
+    lines = format_hits_lines(data, limit=200)
+    return build_lines_embed(
+        lines,
+        heading,
+        owner_id=owner_id,
+        color=color,
+        empty_text="Không tìm thấy kết quả phù hợp.",
+    )
 
 
 def fts_ready() -> bool:
@@ -624,6 +742,7 @@ __all__ = [
     "PAGE_MAX_LINES",
     "answer_ai_question",
     "build_activity_leaderboard_embed",
+    "build_bang_quynh_embed",
     "build_company_text",
     "build_economy_leaderboard_embed",
     "build_events_embed",
@@ -631,9 +750,13 @@ __all__ = [
     "build_help_embed",
     "build_job_listing_embed",
     "build_keyword_result_embed",
+    "build_lines_embed",
     "build_map_detail_text",
     "build_stock_payload",
     "category_dir",
+    "collect_bang_quynh_lines",
+    "collect_keyword_lines",
+    "contains_phrase",
     "folder_map_lines",
     "format_hits_lines",
     "fts_ready",
@@ -641,7 +764,9 @@ __all__ = [
     "knowledge_lines",
     "list_map_names",
     "map_categories",
+    "normalize_phrase",
     "search_category_fts",
+    "strip_alias_tail",
     "strip_vn_accents",
     "topic_categories",
 ]
