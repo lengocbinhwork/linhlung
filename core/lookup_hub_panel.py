@@ -210,8 +210,6 @@ def build_map_grid_buttons(
     category = get_category(category_key)
     emoji = category.emoji if category else "🧭"
     page = clamp_page(page, names)
-    start = page * MAP_PAGE_SIZE
-    chunk = names[start : start + MAP_PAGE_SIZE]
 
     specs: list[LookupButtonSpec] = []
     for idx, name in enumerate(chunk):
