@@ -311,7 +311,7 @@ def format_hits_lines(hits: list[dict[str, Any]], *, limit: int = PAGE_MAX_LINES
     lines: list[str] = []
     for hit in hits or []:
         title = str(hit.get("title") or "").strip()
-        content = str(hit.get("content") or "").strip()
+        content = str(hit.get("content") or "").strip().split(" | Bí danh:", 1)[0].strip()
         if not title and not content:
             continue
         lines.append(f"• **{title}** — {content}" if title else f"• {content}")
@@ -584,6 +584,9 @@ def build_keyword_result_embed(keyword: str, *, owner_id: int = 0) -> tuple[Any,
     if not q or discord is None:
         return (None, None)
     hits = search_category_fts("knowledge", q, limit=100)
+    q_norm = strip_vn_accents(q)
+    if q_norm and hits:
+        hits = [h for h in hits if q_norm in strip_vn_accents(f"{h.get('title') or ''} {h.get('content') or ''}")]
     lines = format_hits_lines(hits, limit=200) if hits else knowledge_lines(q)
     if not lines:
         return (
