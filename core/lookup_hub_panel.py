@@ -483,8 +483,7 @@ if discord is not None:
                 await reply_ephemeral(interaction, "⚠️ Nhóm tra cứu không hợp lệ.")
                 return
             await defer_ephemeral(interaction)
-            embed, view = await asyncio.to_thread(
-                build_keyword_result_embed,
+            embed, view = build_keyword_result_embed(
                 category.topic or category.label,
                 owner_id=int(getattr(interaction.user, "id", 0) or 0),
             )
@@ -499,7 +498,7 @@ if discord is not None:
             owner_id = int(getattr(interaction.user, "id", 0) or 0)
             hits = await asyncio.to_thread(search_category_fts, category_key, map_name, limit=100)
             if hits:
-                embed, view = await asyncio.to_thread(build_fts_embed, category_key, map_name, owner_id=owner_id)
+                embed, view = build_fts_embed(category_key, map_name, owner_id=owner_id)
                 if embed is not None:
                     await reply_ephemeral(interaction, embed=embed, view=view)
                     return
