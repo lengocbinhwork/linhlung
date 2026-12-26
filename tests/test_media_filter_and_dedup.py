@@ -1,10 +1,16 @@
 import io
+import json
 import os
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
 
 from PIL import Image, ImageDraw
+
+_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if _ROOT not in sys.path:
+    sys.path.insert(0, _ROOT)
 
 from services import channel_handlers as ch
 from services import media_extractor as me
@@ -14,6 +20,42 @@ def _png_bytes(img: Image.Image) -> bytes:
     buf = io.BytesIO()
     img.save(buf, format="PNG")
     return buf.getvalue()
+
+
+def _gif_bytes(size=(100, 100)) -> bytes:
+    buf = io.BytesIO()
+    f1 = Image.new("RGB", size, (255, 0, 0))
+    f2 = Image.new("RGB", size, (0, 0, 255))
+    f1.save(buf, format="GIF", save_all=True, append_images=[f2], duration=100, loop=0)
+    return buf.getvalue()
+
+
+def _write_bytes(path: str, data: bytes) -> None:
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "wb") as wf:
+        wf.write(data)
+
+
+def _thumb_pixels_96(im: Image.Image):
+    """Mô phỏng bước lấy mẫu 96x96 của bộ lọc để kiểm chứng tỷ lệ nền của fixture."""
+    thumb = im.convert("RGB").resize((96, 96))
+    pixels = list(thumb.get_flattened_data() if hasattr(thumb, "get_flattened_data") else thumb.getdata())
+    return pixels
+
+
+def _discord_dark_ratio_96(im: Image.Image) -> float:
+    pixels = _thumb_pixels_96(im)
+    hit = sum(
+        1
+        for r, g, b in pixels
+        if 24 <= r <= 62 and 25 <= g <= 65 and 28 <= b <= 72 and abs(r - g) <= 8 and abs(g - b) <= 10
+    )
+    return hit / len(pixels)
+
+
+def _amoled_ratio_96(im: Image.Image) -> float:
+    pixels = _thumb_pixels_96(im)
+    return sum(1 for r, g, b in pixels if r <= 20 and g <= 20 and b <= 20) / len(pixels)
 
 
 def _make_colorful_meme(size=(512, 512)) -> bytes:
@@ -40,6 +82,38 @@ def _make_light_chat_screenshot(size=(850, 600)) -> bytes:
     for y in range(50, 550, 80):
         d.rectangle([60, y, 420, y + 20], fill=(220, 232, 250))
     return _png_bytes(im)
+
+
+def _make_resized_discord_dark_screenshot() -> Image.Image:
+    """Discord dark (#313338) bị nén/resize: nền tối chỉ còn ~48% (dưới ngưỡng cũ 55%)."""
+    im = Image.new("RGB", (640, 1024), (49, 51, 56))
+    d = ImageDraw.Draw(im)
+    d.rectangle([0, 0, 640, 520], fill=(240, 241, 245))  # ~51% diện tích là bong bóng chat sáng
+    for y in range(20, 500, 60):
+        d.rectangle([40, y, 520, y + 18], fill=(88, 101, 242))
+        d.rectangle([120, y + 26, 600, y + 44], fill=(228, 230, 235))
+    return im
+
+
+def _make_amoled_dark_screenshot() -> Image.Image:
+    """Giao diện chat nền đen AMOLED (#000000-#0a0a0a) chiếm ~60% diện tích."""
+    im = Image.new("RGB", (720, 1100), (0, 0, 0))  # tỷ lệ 1.53 -> chưa chạm tall_phone_screenshot
+    d = ImageDraw.Draw(im)
+    d.rectangle([0, 0, 720, 660], fill=(6, 6, 6))  # ~60% nền gần đen tuyền
+    d.rectangle([0, 660, 720, 1100], fill=(246, 247, 249))
+    for y in range(690, 1080, 70):
+        d.rectangle([40, y, 600, y + 30], fill=(88, 101, 242))
+    return im
+
+
+def _make_transparent_sticker(size=(736, 736)) -> Image.Image:
+    """Sticker PNG nền trong suốt (>60% alpha=0) -> convert("RGB") sẽ thành màu đen tuyền."""
+    im = Image.new("RGBA", size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.ellipse([180, 180, 556, 556], fill=(255, 120, 40, 255))
+    d.ellipse([250, 250, 486, 486], fill=(255, 255, 255, 255))
+    d.rectangle([300, 300, 436, 436], fill=(20, 20, 20, 255))
+    return im
 
 
 class TestMediaFilterAndDedup(unittest.TestCase):
@@ -148,6 +222,161 @@ class TestMediaFilterAndDedup(unittest.TestCase):
             with patch.object(ch, "CUSTOM_MEDIA_DIR", tmp):
                 self.assertTrue(ch._custom_media_hash_exists(os.path.join(tmp, "stickers"), "abcdef123456"))
                 self.assertFalse(ch._custom_media_hash_exists(os.path.join(tmp, "stickers"), "000000000000"))
+
+    # ------------------------------------------------------------------
+    # Siết bộ lọc: Discord dark < 55%, AMOLED, và bẫy sticker nền trong suốt
+    # ------------------------------------------------------------------
+
+    def test_rejects_resized_discord_dark_screenshot_under_55pct(self):
+        im = _make_resized_discord_dark_screenshot()
+        dark_ratio = _discord_dark_ratio_96(im)
+        # Fixture phải nằm dưới ngưỡng cũ 0.55 nhưng trên ngưỡng mới 0.45
+        self.assertGreaterEqual(dark_ratio, 0.45)
+        self.assertLess(dark_ratio, 0.55)
+        ok, _cat, reason = me.evaluate_media_for_collection(
+            _png_bytes(im), "image/png", "tease_bf113e8307af.png"
+        )
+        self.assertFalse(ok)
+        self.assertEqual(reason, "discord_dark_chat_ui")
+
+    def test_rejects_amoled_dark_chat_screenshot(self):
+        im = _make_amoled_dark_screenshot()
+        self.assertLess(1100 / 720, 1.75)  # chưa chạm tall_phone_screenshot
+        self.assertGreaterEqual(_amoled_ratio_96(im), 0.50)
+        ok, _cat, reason = me.evaluate_media_for_collection(
+            _png_bytes(im), "image/png", "study_amoled_001.png"
+        )
+        self.assertFalse(ok)
+        self.assertEqual(reason, "amoled_dark_chat_ui")
+
+    def test_accepts_transparent_sticker_with_black_rgb_background(self):
+        im = _make_transparent_sticker()
+        # Nền trong suốt biến thành đen tuyền sau convert("RGB") -> đếm AMOLED thô sẽ chặn nhầm
+        self.assertGreaterEqual(_amoled_ratio_96(im.convert("RGB")), 0.60)
+        ok, cat, reason = me.evaluate_media_for_collection(
+            _png_bytes(im), "image/png", "love_22ba68c84f2c.png"
+        )
+        self.assertTrue(ok, msg=reason)
+        self.assertNotEqual(reason, "amoled_dark_chat_ui")
+        self.assertIn(cat, ("memes", "stickers"))
+
+    # ------------------------------------------------------------------
+    # Script đồng bộ kho ảnh cũ
+    # ------------------------------------------------------------------
+
+    def test_rebuild_media_index_filters_screenshots_and_truncated(self):
+        from scripts import rebuild_media_index as rmi
+
+        with tempfile.TemporaryDirectory() as tmp:
+            media_dir = os.path.join(tmp, "custom_media")
+            stickers = os.path.join(media_dir, "stickers")
+            meme = _make_colorful_meme((512, 512))
+            gif = _gif_bytes()
+            shot = _png_bytes(_make_amoled_dark_screenshot())
+            truncated = meme[: len(meme) // 2]
+            _write_bytes(os.path.join(stickers, "happy_aaaaaaaaaaaa.png"), meme)
+            _write_bytes(os.path.join(stickers, "happy_bbbbbbbbbbbb.png"), shot)
+            _write_bytes(os.path.join(stickers, "happy_cccccccccccc.png"), truncated)
+            _write_bytes(os.path.join(stickers, "happy_dddddddddddd.gif"), gif)
+
+            emotion_file = os.path.join(tmp, "emotion_media.json")
+            with open(emotion_file, "w", encoding="utf-8") as wf:
+                json.dump(
+                    {
+                        "settings": {},
+                        "emotions": {
+                            "happy": {
+                                "gifs": ["https://tenor.com/view/happy-cat-gif-123456789?utm_source=discord"],
+                                "inline_emojis": ["<:Chohi:1581257366723109025>", "😆"],
+                                "reactions": ["😆", "<a:Wiggle:1581256609462493264>"],
+                            }
+                        },
+                    },
+                    wf,
+                    ensure_ascii=False,
+                )
+
+            out_path = os.path.join(media_dir, "media_index.json")
+            shot_sha = me.compute_sha256_short(shot)
+            # Index cũ: 1 sha mồ côi + sha của ảnh sẽ bị lọc + 1 emoji lạ
+            _write_bytes(
+                out_path,
+                json.dumps(
+                    {"sha256": ["aaaaaaaaaaaa", shot_sha], "dhash": [], "urls": [], "emojis": ["custom:999999999999999"]}
+                ).encode("utf-8"),
+            )
+
+            report = rmi.rebuild_media_index(
+                custom_media_dir=media_dir,
+                emotion_media_file=emotion_file,
+                output=out_path,
+                filter_screenshots=True,
+                skip_truncated=True,
+            )
+
+            with open(out_path, "r", encoding="utf-8") as rf:
+                index = json.load(rf)
+
+            self.assertEqual(set(index), {"sha256", "dhash", "urls", "emojis"})
+            self.assertEqual(
+                set(index["sha256"]),
+                {"aaaaaaaaaaaa", me.compute_sha256_short(meme), me.compute_sha256_short(gif)},
+            )
+            self.assertNotIn(shot_sha, index["sha256"])
+            self.assertEqual(index["dhash"], [me.compute_dhash(meme)])
+            self.assertEqual(index["urls"], ["tenor:123456789"])
+            self.assertEqual(
+                set(index["emojis"]),
+                {"custom:999999999999999", "custom:1581257366723109025", "😆", "custom:1581256609462493264"},
+            )
+            self.assertEqual(index, report["index"])
+
+            self.assertEqual(report["filtered"], [("stickers/happy_bbbbbbbbbbbb.png", "amoled_dark_chat_ui")])
+            self.assertEqual(
+                [(rel, skipped) for rel, _why, skipped in report["truncated"]],
+                [("stickers/happy_cccccccccccc.png", True)],
+            )
+            self.assertEqual(report["animated_skipped"], 1)
+            self.assertTrue(report["written"])
+
+    def test_rebuild_media_index_dry_run_and_quarantine_move(self):
+        from scripts import rebuild_media_index as rmi
+
+        with tempfile.TemporaryDirectory() as tmp:
+            media_dir = os.path.join(tmp, "custom_media")
+            stickers = os.path.join(media_dir, "stickers")
+            meme = _make_colorful_meme((512, 512))
+            shot = _png_bytes(_make_resized_discord_dark_screenshot())
+            truncated = meme[: len(meme) // 2]
+            _write_bytes(os.path.join(stickers, "happy_aaaaaaaaaaaa.png"), meme)
+            _write_bytes(os.path.join(stickers, "happy_bbbbbbbbbbbb.png"), shot)
+            _write_bytes(os.path.join(stickers, "happy_cccccccccccc.png"), truncated)
+            out_path = os.path.join(media_dir, "media_index.json")
+            quarantine = os.path.join(tmp, "quarantine")
+            kwargs = dict(
+                custom_media_dir=media_dir,
+                emotion_media_file=os.path.join(tmp, "missing_emotion_media.json"),
+                output=out_path,
+                filter_screenshots=True,
+                skip_truncated=True,
+                quarantine_dir=quarantine,
+            )
+
+            dry = rmi.rebuild_media_index(dry_run=True, **kwargs)
+            self.assertFalse(os.path.exists(out_path))  # dry-run không ghi index
+            self.assertFalse(os.path.exists(quarantine))  # dry-run không di chuyển tệp
+            self.assertEqual(len(os.listdir(stickers)), 3)
+            self.assertFalse(dry["written"])
+            self.assertEqual({bucket for _rel, _target, bucket in dry["quarantined"]}, {"screenshots", "truncated"})
+
+            real = rmi.rebuild_media_index(dry_run=False, **kwargs)
+            self.assertTrue(real["written"])
+            with open(out_path, "r", encoding="utf-8") as rf:
+                index = json.load(rf)
+            self.assertEqual(index["sha256"], [me.compute_sha256_short(meme)])
+            self.assertEqual(sorted(os.listdir(stickers)), ["happy_aaaaaaaaaaaa.png"])
+            self.assertTrue(os.path.isfile(os.path.join(quarantine, "screenshots", "happy_bbbbbbbbbbbb.png")))
+            self.assertTrue(os.path.isfile(os.path.join(quarantine, "truncated", "happy_cccccccccccc.png")))
 
 
 if __name__ == "__main__":

@@ -705,8 +705,17 @@ def _is_animated_image_bytes(raw_bytes: bytes, mime_type: str = "", filename: st
         return False
 
 
+_CHAT_UI_MIN_MAX_SIDE = 500
+_CHAT_UI_MIN_MIN_SIDE = 320
+_DARK_UI_STRICT_MAX_SIDE = 600
+# Ảnh có tỷ lệ pixel trong suốt từ mức này trở lên là sticker/icon nền trong suốt,
+# không phải ảnh chụp màn hình -> bỏ qua toàn bộ rule nền tối/AMOLED/nền phẳng.
+_TRANSPARENT_SKIP_RATIO = 0.20
+_AMOLED_MAX_TRANSPARENT_RATIO = 0.05
+
+
 def _looks_like_chat_screenshot(im) -> str | None:
-    """Phát hiện ảnh chụp màn hình chat (Discord dark/light, nền phẳng lớn, tỷ lệ dọc/ngang màn hình)."""
+    """Phát hiện ảnh chụp màn hình chat (Discord dark/AMOLED/light, nền phẳng lớn, tỷ lệ dọc/ngang màn hình)."""
     w, h = im.size
     if w < 24 or h < 24:
         return "too_small"
@@ -722,28 +731,63 @@ def _looks_like_chat_screenshot(im) -> str | None:
     if max(w, h) >= 2200:
         return "oversized_static_image"
 
-    # Phân tích màu nền chủ đạo (kiểm tra UI Discord dark hoặc nền chat trắng phẳng lớn)
-    if max(w, h) >= 500 and min(w, h) >= 320:
-        thumb = im.convert("RGB").resize((96, 96))
-        pixels = list(thumb.get_flattened_data() if hasattr(thumb, 'get_flattened_data') else thumb.getdata())
-        total = len(pixels)
-        if total > 0:
+    # Phân tích màu nền chủ đạo (Discord dark, AMOLED gần đen tuyền, chat trắng phẳng lớn)
+    if max(w, h) >= _CHAT_UI_MIN_MAX_SIDE and min(w, h) >= _CHAT_UI_MIN_MIN_SIDE:
+        # Ảnh PNG/WebP/GIF trong suốt: convert("RGB") biến pixel alpha thành đen tuyền và
+        # sẽ bị đếm nhầm là nền AMOLED -> phải tách riêng kênh alpha trước khi resize.
+        has_alpha = im.mode in ("RGBA", "LA") or ("transparency" in im.info)
+        if has_alpha:
+            thumb = im.convert("RGBA").resize((96, 96))
+            total = thumb.width * thumb.height
+            # Chỉ pixel đục (alpha >= 128) mới phản ánh nền thật của UI chat
+            pixels = [
+                (r, g, b)
+                for r, g, b, a in (thumb.get_flattened_data() if hasattr(thumb, "get_flattened_data") else thumb.getdata())
+                if a >= 128
+            ]
+            opaque_total = len(pixels)
+            transparent_ratio = (total - opaque_total) / total if total else 1.0
+        else:
+            thumb = im.convert("RGB").resize((96, 96))
+            pixels = list(thumb.get_flattened_data() if hasattr(thumb, 'get_flattened_data') else thumb.getdata())
+            opaque_total = len(pixels)
+            transparent_ratio = 0.0
+        # Nền trong suốt thực sự = sticker/icon, không phải ảnh chụp màn hình
+        if opaque_total > 0 and transparent_ratio < _TRANSPARENT_SKIP_RATIO:
             discord_dark_px = 0
+            amoled_px = 0
             light_flat_px = 0
             buckets: dict[tuple[int, int, int], int] = {}
             for r, g, b in pixels:
                 # Tông nền Discord dark (#1e1f22 - #383a40)
                 if 24 <= r <= 62 and 25 <= g <= 65 and 28 <= b <= 72 and abs(r - g) <= 8 and abs(g - b) <= 10:
                     discord_dark_px += 1
+                # Tông nền AMOLED/gần đen tuyền (#000000 - #141414)
+                if r <= 20 and g <= 20 and b <= 20:
+                    amoled_px += 1
                 # Tông nền chat sáng trắng/xám nhạt (#f2f3f5 - #ffffff)
                 if r >= 238 and g >= 238 and b >= 238:
                     light_flat_px += 1
                 key = (r >> 4, g >> 4, b >> 4)
                 buckets[key] = buckets.get(key, 0) + 1
-            if discord_dark_px / total >= 0.55:
+            dark_ratio = discord_dark_px / opaque_total
+            amoled_ratio = amoled_px / opaque_total
+            # Ảnh chụp chat desktop/điện thoại cỡ lớn (loại trừ icon/sticker nhỏ)
+            is_large = max(w, h) >= _DARK_UI_STRICT_MAX_SIDE and min(w, h) >= _CHAT_UI_MIN_MIN_SIDE
+            # Discord dark mode bị nén/resize làm tỷ lệ nền tối tụt dưới 55% nhưng vẫn >= 45%
+            if is_large and dark_ratio >= 0.45:
                 return "discord_dark_chat_ui"
-            dominant_ratio = max(buckets.values()) / total
-            if light_flat_px / total >= 0.68 and max(w, h) >= 650:
+            if dark_ratio >= 0.55:
+                return "discord_dark_chat_ui"
+            # AMOLED: nền gần đen tuyền chiếm ưu thế (hoặc cộng dồn với tông Discord dark)
+            if (
+                is_large
+                and transparent_ratio < _AMOLED_MAX_TRANSPARENT_RATIO
+                and (amoled_ratio >= 0.50 or (dark_ratio + amoled_ratio) >= 0.58)
+            ):
+                return "amoled_dark_chat_ui"
+            dominant_ratio = max(buckets.values()) / opaque_total
+            if light_flat_px / opaque_total >= 0.68 and max(w, h) >= 650:
                 return "light_chat_screenshot"
             if dominant_ratio >= 0.72 and max(w, h) >= 700 and min(w, h) >= 420:
                 return "flat_ui_screenshot"
