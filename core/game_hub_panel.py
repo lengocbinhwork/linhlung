@@ -576,7 +576,7 @@ if discord is not None:
                 await run_prefix_command(interaction, "sjob", scope=SCOPE_GAME)
                 return
             from economy.job_ui import JobHubView
-            view = JobHubView(getattr(interaction.user, "id", 0))
+            view = JobHubView(getattr(interaction.user, "id", 0)) if JobHubView is not None else None
             await reply_ephemeral(interaction, embed=embed, view=view)
 
         async def _send_job_home(self, interaction: Any) -> None:
