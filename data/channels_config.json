@@ -90,7 +90,7 @@
       "category": "TIÊN PHỦ SINH HOẠT",
       "env_key": "AI_TEAM_CHANNEL_ID",
       "mode": "ai_team_chat",
-      "description": "Kênh riêng cho Jessica & AYin tự động trò chuyện (auto_chat_loop)."
+      "description": "Kênh riêng cho Jessica & Mị Tỷ tự động trò chuyện (auto_chat_loop)."
     }
   }
 }

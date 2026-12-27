@@ -125,7 +125,7 @@ PROFILE_OPTIONS: tuple[LookupOptionSpec, ...] = (
 
 AI_OPTIONS: tuple[LookupOptionSpec, ...] = (
     LookupOptionSpec("ai_main", "Hỏi Linh Lung", "🤖", "Hỏi AI mặc định (ngẫu nhiên)", "modal:ai"),
-    LookupOptionSpec("ai_char2", "Hỏi AYin", "🌙", "Hỏi AYin (char_2)", "modal:ai", character="char_2"),
+    LookupOptionSpec("ai_char2", "Hỏi Mị Tỷ", "🌙", "Hỏi Mị Tỷ (char_2)", "modal:ai", character="char_2"),
     LookupOptionSpec("ai_char1", "Hỏi Jessica", "☀️", "Hỏi Jessica (char_1)", "modal:ai", character="char_1"),
     LookupOptionSpec("tim_thu", "Tìm Thư", "📜", "Tra nhanh kho tri thức", "modal:timthu"),
     LookupOptionSpec("tim_khoa", "Tìm Từ Khóa", "🔎", "Tra từ khóa toàn kho", "modal:keyword"),
@@ -253,7 +253,7 @@ def build_main_embed() -> Any:
         "🧭 **Tra cứu Nghịch Thủy Hàn** — Kỳ Ngộ, Nhân Gian, Thành Tựu, Thám Hiểm, "
         "Cốt Truyện, Dấu Chân, Phong Vật, Nghề Nghiệp, Tìm từ khóa, Kho tri thức.\n"
         "🪪 **Hồ sơ, Vai trò & Sự kiện** — Vai trò, Hồ sơ, BXH Chat, Sự kiện, Bảng Quỳnh.\n"
-        "🤖 **Hỏi AI & Tìm nhanh** — Hỏi Linh Lung, AYin, Jessica; Tìm thư; Tìm từ khóa.\n"
+        "🤖 **Hỏi AI & Tìm nhanh** — Hỏi Linh Lung, Mị Tỷ, Jessica; Tìm thư; Tìm từ khóa.\n"
         "📖 **Trợ giúp & Danh sách lệnh** — hướng dẫn chung, tra cứu, lệnh tiền tố `s`/`S`, lệnh slash.\n\n"
         "Dữ liệu dùng chung với `/kyngo`, `/nhangian`, `/su_kien`, `/hoi_ai`, `/tim_thu`, "
         "`/bang_quynh` nên luôn khớp lệnh slash. Các mục kinh tế — việc làm đã chuyển sang "
@@ -541,7 +541,7 @@ if discord is not None:
             if not self.character_key:
                 self.char_input = discord.ui.TextInput(
                     label="Nhân vật trả lời (tùy chọn)",
-                    placeholder="Jessica / AYin / char_1 / char_2",
+                    placeholder="Jessica / Mị Tỷ / char_1 / char_2",
                     max_length=50,
                     required=False,
                 )

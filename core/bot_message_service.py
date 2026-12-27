@@ -103,7 +103,7 @@ async def _enter_special_channels(env: dict[str, Any], message: Any, flags: dict
     if flags["is_sect_channel"]:
         await env['_handle_sect_message'](message)
 
-    # Jessica & AYin CHỈ trò chuyện tại Tổ đội AI và hóng chuyện im lặng tại Chat chung.
+    # Jessica & Mị Tỷ CHỈ trò chuyện tại Tổ đội AI và hóng chuyện im lặng tại Chat chung.
     allowed_chat = is_main_chat or flags["is_ai_team_channel"]
     return allowed_chat, (message.content or "").strip()
 

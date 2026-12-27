@@ -90,7 +90,10 @@ class TestCharacterThoughts(unittest.TestCase):
         self.assertTrue(mg.append_character_thought("linh", "Ta đang nghĩ về Biện Kinh"))
 
         # Nhân vật khác trùng nội dung vẫn ghi bình thường (khóa là char_key).
+        # "ayin" giữ lại như khóa lịch sử DB cũ; "mị tỷ" là khóa mới của char_2.
         self.assertTrue(mg.append_character_thought("ayin", "Ta đang nghĩ về Biện Kinh"))
+        self.assertTrue(mg.append_character_thought("mị tỷ", "Ta đang nghĩ về Biện Kinh"))
+        self.assertIn("Ta đang nghĩ về Biện Kinh", mg.format_character_thoughts("mị tỷ", limit=10))
         self.assertEqual(mg.format_character_thoughts("linh", limit=10).count("Ta đang nghĩ về Biện Kinh"), 2)
 
     def test_cleanup_tri_thuc_cu(self):

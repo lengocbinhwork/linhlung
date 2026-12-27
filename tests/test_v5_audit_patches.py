@@ -191,7 +191,9 @@ class TestV5AuditPatches(unittest.TestCase):
 
     def test_characters_json_prompt_clean_encoding(self):
         raw = Path("data/characters.json").read_text(encoding="utf-8")
-        self.assertIn("tùy ngữ cảnh", raw)
+        # Mốc kiểm tra mã hoá: câu tiếng Việt có dấu trong prompt mới của Mị Tỷ.
+        self.assertIn("không đổi vai vế giữa chừng", raw)
+        self.assertIn("Mị Tỷ", raw)
         self.assertNotIn("\ufffd", raw)
         self.assertNotIn("ngữ cnh", raw)
 

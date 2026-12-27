@@ -324,7 +324,17 @@ def upsert_member_profile(
     notes: str = "",
 ) -> bool:
     clean_disp = re.sub(r"\([^)]*\)", "", display_name or "").strip()
-    if not clean_disp or clean_disp.lower() in {"jessica", "ayin", "system", "hệ thống", "ẩn danh"}:
+    if not clean_disp or clean_disp.lower() in {
+        "jessica",
+        "ayin",  # giữ để tương thích lịch sử DB cũ
+        "mị tỷ",
+        "mi ty",
+        "hóa cốt mị",
+        "hoa cot mi",
+        "system",
+        "hệ thống",
+        "ẩn danh",
+    }:
         return False
     canon = _canonical_member_key(clean_disp)
     if not canon:

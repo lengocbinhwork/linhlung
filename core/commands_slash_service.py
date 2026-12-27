@@ -96,11 +96,11 @@ def _register_info_and_ai(cmd_mod: Any, tree: Any) -> None:
         emb = discord.Embed(title="📅 Lịch sự kiện Bang Linh Lung", description=body[:3900], color=0x57F287)
         await interaction.response.send_message(embed=emb)
 
-    @tree.command(name="hoi_ai", description="Hỏi trực tiếp Jessica hoặc AYin về game, bang hội hoặc mẹo chơi")
-    @app_commands.describe(cau_hoi="Nội dung bạn muốn hỏi", nhan_vat="Chọn Jessica hoặc AYin (mặc định ngẫu nhiên)")
+    @tree.command(name="hoi_ai", description="Hỏi trực tiếp Jessica hoặc Mị Tỷ về game, bang hội hoặc mẹo chơi")
+    @app_commands.describe(cau_hoi="Nội dung bạn muốn hỏi", nhan_vat="Chọn Jessica hoặc Mị Tỷ (mặc định ngẫu nhiên)")
     @app_commands.choices(nhan_vat=[
         app_commands.Choice(name="Jessica", value="char_1"),
-        app_commands.Choice(name="AYin", value="char_2"),
+        app_commands.Choice(name="Mị Tỷ", value="char_2"),
     ])
     async def slash_hoi_ai(interaction, cau_hoi: str, nhan_vat: str | None = None):
         await interaction.response.defer(thinking=True)

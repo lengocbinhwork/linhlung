@@ -169,7 +169,7 @@ class FakeBotMod:
         return []
 
     def get_characters_config(self):
-        return {"VN_STOPWORDS": set(), "RESPECTED_USER_IDS": set(), "characters": {"char_1": {"name": "Jessica"}, "char_2": {"name": "AYin"}}}
+        return {"VN_STOPWORDS": set(), "RESPECTED_USER_IDS": set(), "characters": {"char_1": {"name": "Jessica"}, "char_2": {"name": "Mị Tỷ"}}}
 
     def has_admin_sync_permission(self, author):
         return False

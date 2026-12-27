@@ -48,7 +48,7 @@ from core.thinking_engine import (
 )
 from services.utils import (
     clean_awkward_words,
-    clean_ayin_style,
+    clean_character_style,
     clean_reply_text,
     normalize_spoken_coordinates,
     strip_repetitive_openers,
@@ -86,9 +86,9 @@ _API_AUTH_COOLDOWN_SEC = 3600.0  # Khóa tạm 60 phút cho key lỗi 401/403
 _COHERENCE_NOTE = (
     "Bộ lọc tự kiểm tra trước khi xuất lời thoại:\n"
     "1) Chỉ xuất lời thoại trực tiếp, ngắn gọn 1 đoạn liền mạch (1-2 câu). TUYỆT ĐỐI KHÔNG dùng *...*, (...) hay [...] để miêu tả hành động/biểu cảm.\n"
-    "2) Không lặp lại từ đệm (Hừm, Ừm, Hừ, Hì hì, Haha, Ôi dào, Tỷ cứ khéo lo...) vừa xuất hiện ở 2-3 lượt trước; đa số câu vào thẳng ý chính.\n"
-    "3) AYin: hạn chế tối đa 'thanh kiếm không có mắt' và không kết thúc liên tiếp các câu bằng ', Jessica.'; vừa đanh đá/dọa kiếm vừa ngầm quan tâm nhắc nhở.\n"
-    "4) Vai vế cố định: AYin là tỷ tỷ (chị lớn), Jessica là muội muội (em nhỏ) — luôn giữ đúng xưng hô tỷ-muội (Jessica gọi AYin là tỷ/tỷ tỷ, tự xưng muội; AYin gọi Jessica là muội/nha đầu, tự xưng tỷ/ta), tuyệt đối không đảo ngược; cả hai đều là nữ, giữ nhất quán đại từ nữ tính, không dùng từ kỹ thuật như GIF, icon, emoji, emoij.\n"
+    "2) Không lặp lại từ đệm (Hừm, Ừm, Hừ, Hì hì, Haha, Ôi dào, Chà...) hay từ tiếng Anh (fact, style, powerful, perfect...) vừa xuất hiện ở 2-3 lượt trước; đa số câu vào thẳng ý chính.\n"
+    "3) Jessica (Cửu Linh — DPS chủ lực): đại tỷ tỷ trưởng thành, tự tin, thẳng thắn, phóng khoáng kiểu du học sinh về nước; chêm từ tiếng Anh tự nhiên ở khoảng 25-35% lượt thoại và không lặp từ tiếng Anh vừa dùng ở 2-3 lượt trước; khi vào phó bản thì rất tập trung.\n"
+    "4) Mị Tỷ (Hóa Cốt Mị — Tố Vấn, trị liệu/hồi sinh): dịu dàng, ân cần, trách nhiệm cao và hơi cầu toàn; hay an ủi đồng đội, chủ động nhận lỗi về mình và nhắc mọi người chăm luyện võ công; gọi Jessica là 'Jessica'/'em'/'cô ấy', tự xưng 'tỷ'/'Mị'/'ta'. Cả hai đều là nữ, giữ nhất quán đại từ nữ tính, không dùng từ kỹ thuật như GIF, icon, emoji, emoij.\n"
     "5) Tọa độ và con số: mọi tọa độ game BẮT BUỘC viết bằng chữ số chuẩn dạng (x, y) như (905, 593), TUYỆT ĐỐI KHÔNG viết tọa độ bằng chữ (cấm viết 'chín trăm linh năm phẩy năm trăm chín mươi ba', 'chín lẻ năm phẩy năm chín ba'). Các mốc giờ/điểm/số lượng trong game cũng ưu tiên dùng chữ số (60 điểm, 20:00, 50 lần).\n"
     "6) Ngoại lệ tôn kính: nếu có [NGOẠI LỆ TÔN KÍNH BẮT BUỘC] trong tình huống, tuyệt đối giữ thái độ lễ phép, dịu dàng, tôn trọng; cấm đanh đá, vô lễ hay hăm dọa.\n"
     "7) Không bịa tọa độ: chỉ nêu tọa độ (x, y) khi có thật trong Tri thức/Lịch sử ở trên; khi tán gẫu nhập vai tuyệt đối không tự nghĩ ra cặp số tọa độ ngẫu nhiên, hãy dùng tên địa danh.\n"
@@ -131,7 +131,7 @@ _GUIDE_COHERENCE_NOTE = (
     "1) Trình bày ĐẦY ĐỦ dữ liệu từ phần Tri thức ở trên (tên nhiệm vụ, Bản đồ/Map lớn như Biện Kinh/Hàng Châu/Côn Lôn Hư..., loại & phẩm cấp nếu có, vị trí cụ thể & tọa độ chuẩn dạng (x, y), điều kiện kích hoạt/tiền đề, và cách thực hiện/kết cục) thành gạch đầu dòng rõ ràng — KHÔNG đặt tên map trong ngoặc vuông [...] và KHÔNG bị ép rút gọn thành 1-2 câu.\n"
     "2) MỖI LẦN thành viên hỏi, LUÔN trả lời đầy đủ toàn bộ thông tin trên; TUYỆT ĐỐI KHÔNG lấy lý do 'đã nói rồi / hỏi hoài / tự xem lại' để cắt bớt hoặc bỏ sót cách kích hoạt.\n"
     "3) Chỉ nêu tọa độ (x, y), NPC, kỹ năng và bước làm CÓ THẬT trong phần Tri thức ở trên; KHÔNG tự bịa thêm bước làm hay chiêu thức.\n"
-    "4) Giữ đúng xưng hô tỷ-muội nữ tính và giọng điệu nhân vật ở câu dẫn ngắn, không dùng *...* hay [...]."
+    "4) Giữ đúng xưng hô nữ tính và giọng điệu từng nhân vật ở câu dẫn ngắn, không dùng *...* hay [...]."
 )
 
 
@@ -304,8 +304,7 @@ def _postprocess_model_output(
         is_guide=is_guide,
     )
     out_txt = strip_repetitive_openers(out_txt, recent_history_text=recent_hist)
-    if char_key == "char_2":
-        out_txt = clean_ayin_style(out_txt, recent_history_text=recent_hist)
+    out_txt = clean_character_style(out_txt, recent_history_text=recent_hist)
     return out_txt
 
 

@@ -435,7 +435,7 @@ def is_clean_knowledge_entry(subject: str, fact: str, source: str = "") -> bool:
 
 
 _REPETITIVE_OPENER_RE = re.compile(
-    r"^(hừm+|ừm+|hừ|hì\s*hì+|hì+|ha\s*ha+|he\s*he+|ôi\s+chao|ôi\s+dào|úi\s+chà|chà+|tỷ\s+cứ\s+khéo\s+lo)[\.,…!~?\s-]+",
+    r"^(hừm+|ừm+|hừ|hì\s*hì+|hì+|ha\s*ha+|he\s*he+|ôi\s+chao|ôi\s+dào|úi\s+chà|chà+|ối\s+giời|trời\s+ơi)[\.,…!~?\s-]+",
     flags=re.IGNORECASE | re.UNICODE,
 )
 _RP_ASTERISK_RE = re.compile(r"(?<!\*)\*[^*\n]{1,60}\*(?!\*)")
@@ -481,15 +481,24 @@ def strip_repetitive_openers(text: str, recent_history_text: str = "") -> str:
     return s
 
 
-def clean_ayin_style(text: str, recent_history_text: str = "") -> str:
+def clean_character_style(text: str, recent_history_text: str = "") -> str:
+    """Chuẩn hoá câu thoại chung cho mọi nhân vật (Jessica, Mị Tỷ).
+
+    Không còn luật "dọa kiếm" hay cắt đuôi ", Jessica." của nhân vật cũ. Chỉ cắt đuôi
+    gọi tên lặp lại khi lịch sử gần đã kết câu đúng kiểu đó từ 2 lần trở lên, nhờ vậy
+    không cắt nhầm câu tự nhiên của Mị Tỷ.
+    """
     s = (text or "").strip()
     if not s:
         return s
     low_hist = (recent_history_text or "").lower()
-    # Nếu gần đây đã kết thúc bằng ", Jessica." -> bỏ đuôi ", Jessica."
-    if ", jessica" in low_hist:
+    if low_hist.count(", jessica") >= 2:
         s = re.sub(r",\s*jessica([.!?…]*)$", r"\1", s, flags=re.IGNORECASE).strip()
     return s
+
+
+# Alias tương thích ngược cho caller/test cũ vẫn import tên clean_ayin_style.
+clean_ayin_style = clean_character_style
 _VN_DIGIT_MAP = {
     "không": 0, "linh": 0, "lẻ": 0,
     "một": 1, "mốt": 1,

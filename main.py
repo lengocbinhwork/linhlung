@@ -40,16 +40,16 @@ async def _run_bot_with_backoff(label: str, bot_factory, token: str, max_backoff
             delay = min(max_backoff, delay * 2)
 
 
-async def _run_multi_bots(jessica_token: str, ayin_token: str, linhlung_token: str):
+async def _run_multi_bots(jessica_token: str, mi_ty_token: str, linhlung_token: str):
     tasks = []
     has_j = _is_valid_token(jessica_token)
-    has_a = _is_valid_token(ayin_token)
+    has_a = _is_valid_token(mi_ty_token)
     has_l = _is_valid_token(linhlung_token)
 
     if has_j:
         tasks.append(_run_bot_with_backoff("char_1", lambda: create_bot(char_key="char_1", is_primary=True, handle_commands=not has_l), jessica_token))
     if has_a:
-        tasks.append(_run_bot_with_backoff("char_2", lambda: create_bot(char_key="char_2", is_primary=not has_j, handle_commands=not has_l and not has_j), ayin_token))
+        tasks.append(_run_bot_with_backoff("char_2", lambda: create_bot(char_key="char_2", is_primary=not has_j, handle_commands=not has_l and not has_j), mi_ty_token))
     if has_l:
         tasks.append(_run_bot_with_backoff("cmd_bot", lambda: create_command_bot(char_key="cmd_bot"), linhlung_token))
 
@@ -69,7 +69,7 @@ def _run_bots() -> None:
     if has_l:
         active_tokens.append(LINHLUNG_BOT_TOKEN)
 
-    # Chế độ 2 hoặc 3 bot song song (ví dụ: Jessica + AYin + Linh Lung)
+    # Chế độ 2 hoặc 3 bot song song (ví dụ: Jessica + Mị Tỷ + Linh Lung)
     if len(active_tokens) >= 2 and len(set(active_tokens)) == len(active_tokens):
         init_db()
         asyncio.run(

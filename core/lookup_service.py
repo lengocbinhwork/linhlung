@@ -515,7 +515,7 @@ def answer_ai_question(question: str, character_key: str, sender_name: str) -> t
         _log.info("%s", f"[LOOKUP] Hỏi AI lỗi: {err}")
         reply_txt = f"⚠️ Hiện chưa thể phản hồi ngay: {err}"
     final_reply = (reply_txt or "").strip() or "Hiện mình chưa nghĩ ra câu trả lời phù hợp, bạn hỏi rõ hơn giúp mình nhé!"
-    cname = str((chars.get(ck) or {}).get("name") or "Jessica")
+    cname = str((chars.get(ck) or {}).get("name") or ("Jessica" if str(ck) == "char_1" else "Mị Tỷ"))
     return cname, final_reply[:1900]
 
 

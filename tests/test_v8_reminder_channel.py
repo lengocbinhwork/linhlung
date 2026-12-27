@@ -80,7 +80,7 @@ def _run_reminder(events: list[dict], *, ai_team_id: int = AI_TEAM_ID):
     chars = {
         "characters": {
             "char_1": {"name": "Jessica"},
-            "char_2": {"name": "AYin"},
+            "char_2": {"name": "Mị Tỷ"},
         },
         "VN_STOPWORDS": set(),
     }

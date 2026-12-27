@@ -300,16 +300,23 @@ def get_characters_config() -> dict[str, Any]:
             ["JESSICA_WEBHOOK_URL", "WEBHOOK_1_URL"] if ck == "char_1" else ["AYIN_WEBHOOK_URL", "WEBHOOK_2_URL"]
         )
         resolved_chars[ck] = {
-            "name": str(c.get("name") or ("Jessica" if ck == "char_1" else "AYin")),
+            "name": str(c.get("name") or ("Jessica" if ck == "char_1" else "Mị Tỷ")),
             "gender": str(c.get("gender") or "female"),
             "prompt": str(c.get("prompt") or ""),
-            "patterns": list(c.get("patterns") or ([r"\bjessica\b", r"\bchar_1\b"] if ck == "char_1" else [r"\bayin\b", r"\bchar_2\b"])),
+            "patterns": list(
+                c.get("patterns")
+                or (
+                    [r"\bjessica\b", r"\bchar_1\b"]
+                    if ck == "char_1"
+                    else [r"\bmị tỷ\b", r"\bmi ty\b", "hóa cốt mị", "hoa cot mi", r"\bchar_2\b"]
+                )
+            ),
             "webhook": _resolve_webhook(env_keys),
             "api_key": "",
             "client": client_1 if ck == "char_1" else client_2,
             "independent_thinking": bool(c.get("independent_thinking", True)),
-            "temperature": float(c.get("temperature", 0.9 if ck == "char_1" else 0.68)),
-            "guide_temperature": float(c.get("guide_temperature", 0.7 if ck == "char_1" else 0.55)),
+            "temperature": float(c.get("temperature", 0.8 if ck == "char_1" else 0.68)),
+            "guide_temperature": float(c.get("guide_temperature", 0.65 if ck == "char_1" else 0.55)),
             "thinking_budget": int(c.get("thinking_budget", 0) or 0),
             "guide_thinking_budget": int(c.get("guide_thinking_budget", 512 if ck == "char_1" else 1024) or 0),
             "thought_style": str(c.get("thought_style") or ""),
