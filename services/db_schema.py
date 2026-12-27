@@ -169,7 +169,8 @@ GAME_ECONOMY_TABLES_SQL = """
                     display_name TEXT NOT NULL DEFAULT '',
                     amount INTEGER NOT NULL,
                     currency TEXT NOT NULL DEFAULT 'nganphieu',
-                    created_ts REAL NOT NULL
+                    created_ts REAL NOT NULL,
+                    settled_ts REAL
                 );
                 CREATE INDEX IF NOT EXISTS idx_pending_bets_round
                     ON pending_bets(round_id);
@@ -390,6 +391,12 @@ def _migration_v14_ai_quota(conn: sqlite3.Connection, column_exists: ColumnExist
     run_ai_quota_v14_migration(conn)
 
 
+def _migration_v15_pending_bets_settled_ts(conn: sqlite3.Connection, column_exists: ColumnExistsFn) -> None:
+    if not column_exists(conn, "pending_bets", "settled_ts"):
+        conn.execute("ALTER TABLE pending_bets ADD COLUMN settled_ts REAL")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_pending_bets_unsettled ON pending_bets(created_ts) WHERE settled_ts IS NULL")
+
+
 CORE_MIGRATIONS: tuple[tuple[str, Callable[[sqlite3.Connection, ColumnExistsFn], None]], ...] = (
     ("v10.member_profile", _migration_v10_member_profile),
     ("v10.member_activity", _migration_v10_member_activity),
@@ -400,6 +407,7 @@ MARKET_MIGRATIONS: tuple[tuple[str, Callable[[sqlite3.Connection, ColumnExistsFn
     ("v12.jobs_and_stock", _migration_v12_jobs_and_stock),
     ("v13.knowledge_fts", _migration_v13_knowledge_fts),
     ("v14.ai_quota", _migration_v14_ai_quota),
+    ("v15.pending_bets_settled_ts", _migration_v15_pending_bets_settled_ts),
 )
 
 

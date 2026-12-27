@@ -16,7 +16,7 @@ from shared.config import BACKUP_DIR, DB_PATH
 from shared.currency import CURRENCY_COLUMNS, CURRENCY_LABELS, normalize_key
 
 _DB_LOCK = threading.RLock()
-_SCHEMA_VERSION = 14
+_SCHEMA_VERSION = 15
 _VN_TZ = timezone(timedelta(hours=7))
 
 # Thread-local SQLite connection pool: mở kết nối và chạy PRAGMA 1 lần duy nhất cho mỗi (thread, db_path).
@@ -629,6 +629,7 @@ def clear_pending_round(round_id: str) -> int:
         return 0
     with _DB_LOCK:
         with _connect() as conn:
+            conn.execute("UPDATE pending_bets SET settled_ts = ? WHERE round_id = ? AND settled_ts IS NULL", (time.time(), str(round_id)))
             cur = conn.execute("DELETE FROM pending_bets WHERE round_id = ?", (str(round_id),))
             return int(cur.rowcount or 0)
 
@@ -649,10 +650,13 @@ def refund_stale_pending_bets(max_age_sec: float = 120.0) -> list[dict[str, Any]
         with _connect() as conn:
             rows = conn.execute(
                 "SELECT id, round_id, game_type, discord_id, display_name, amount, currency "
-                "FROM pending_bets WHERE created_ts <= ? ORDER BY id ASC",
+                "FROM pending_bets WHERE created_ts <= ? AND settled_ts IS NULL ORDER BY id ASC",
                 (cutoff,),
             ).fetchall()
             for r in rows:
+                claim = conn.execute("UPDATE pending_bets SET settled_ts = ? WHERE id = ? AND settled_ts IS NULL", (time.time(), int(r["id"])))
+                if not claim.rowcount:
+                    continue
                 uid = str(r["discord_id"])
                 amt = int(r["amount"])
                 rid = str(r["round_id"])
@@ -661,6 +665,7 @@ def refund_stale_pending_bets(max_age_sec: float = 120.0) -> list[dict[str, Any]
                 curr_raw = str(r["currency"] or "").strip().lower()
                 ckey = normalize_key(curr_raw)
                 if amt <= 0 or not ckey:
+                    conn.execute("UPDATE pending_bets SET settled_ts = NULL WHERE id = ?", (int(r["id"]),))
                     skipped.append((r["id"], rid, r["currency"], amt))
                     continue
                 col = CURRENCY_COLUMNS[ckey]

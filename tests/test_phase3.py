@@ -53,7 +53,7 @@ class TestPhase3(unittest.TestCase):
         st = health_mod.collect_health_status(max_ram_mb=0, backup_dir=bdir)
         self.assertTrue(st["healthy"])
         self.assertTrue(st["db_ok"])
-        self.assertEqual(st["schema_version"], 14)
+        self.assertEqual(st["schema_version"], 15)
 
         with patch.object(health_mod, "DEFAULT_BACKUP_DIR", bdir):
             rc = health_mod.main(["--backup", "--keep-last", "2"])

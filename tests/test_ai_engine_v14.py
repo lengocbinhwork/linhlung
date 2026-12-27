@@ -41,11 +41,11 @@ class TestAiEngineV14(unittest.TestCase):
                 c.execute("PRAGMA user_version = 13;")
             db_core.close_all_connections()
             db_core.init_db()
-            self.assertEqual(int(db_core.get_pragma_status()["user_version"]), 14)
+            self.assertGreaterEqual(int(db_core.get_pragma_status()["user_version"]), 14)
             with db_core._connect() as c:
                 names = {r["name"] for r in c.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
             self.assertTrue({"api_key_cooldowns", "ai_channel_usage_daily", "ai_reply_cache"}.issubset(names))
-        backups = list((Path(self._tmp.name) / "backups").glob("pre_v14_*.db"))
+        backups = list((Path(self._tmp.name) / "backups").glob("pre_v*.db"))
         self.assertGreaterEqual(len(backups), 1)
 
     def test_sqlite_cooldown_persists_across_ram_clear(self):

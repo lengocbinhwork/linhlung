@@ -79,7 +79,7 @@ class TestSchemaUpgradePath(unittest.TestCase):
         for removed in ("idx_short_memory_id", "idx_audit_logs_id"):
             self.assertNotIn(removed, names)
         self.assertIn("idx_game_rounds_created_at", names)
-        self.assertEqual(len(names), 14)
+        self.assertEqual(len(names), 15)
 
     def test_data_migration_v2_don_du_lieu_rac(self):
         db_core.init_db()

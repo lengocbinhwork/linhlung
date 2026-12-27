@@ -1,6 +1,6 @@
 # Linh Lung Bot (V7 — Patched, Sprint 2–3)
 
-Hệ thống Discord bot đa nhân vật (**Jessica**, **AYin**, **Linh Lung**) tích hợp AI Google Gemini, cơ sở dữ liệu SQLite (chế độ WAL, Schema v14 — 30 bảng (gồm `schema_migrations`) + bảng ảo FTS5 `knowledge_fts`, 14 chỉ mục), hệ thống kinh tế ảo, chứng khoán, việc làm, minigame tương tác và đồng bộ Google Drive.
+Hệ thống Discord bot đa nhân vật (**Jessica**, **AYin**, **Linh Lung**) tích hợp AI Google Gemini, cơ sở dữ liệu SQLite (chế độ WAL, Schema v15 — 30 bảng (gồm `schema_migrations`) + bảng ảo FTS5 `knowledge_fts`, 15 chỉ mục), hệ thống kinh tế ảo, chứng khoán, việc làm, minigame tương tác và đồng bộ Google Drive.
 
 ## Cập nhật nổi bật ở bản V7 Patch (Sprint 2)
 
