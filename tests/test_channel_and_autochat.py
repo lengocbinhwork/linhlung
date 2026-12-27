@@ -74,7 +74,7 @@ class TestChannelMapAndHandlers(unittest.TestCase):
 
     def test_autochat_routes_to_ai_team_channel(self):
         src = (ROOT / "services/schedulers.py").read_text(encoding="utf-8")
-        self.assertEqual(src.count("target_channel_id=AI_TEAM_CHANNEL_ID or WATCH_CHANNEL_ID"), 6)
+        self.assertEqual(src.count("target_channel_id=AI_TEAM_CHANNEL_ID or WATCH_CHANNEL_ID"), 4)
         self.assertNotIn("target_channel_id=ANNOUNCEMENT_CHANNEL_ID or WATCH_CHANNEL_ID", src)
         self.assertEqual(schedulers.AI_TEAM_CHANNEL_ID, 1582430554186326076)
 

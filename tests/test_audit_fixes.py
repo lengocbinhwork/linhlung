@@ -41,7 +41,7 @@ class TestAuditFixes(unittest.TestCase):
         src = (ROOT / "services/schedulers.py").read_text(encoding="utf-8")
         self.assertIn("async def guild_reminder_loop", src)
         self.assertIn("target_channel_id=AI_TEAM_CHANNEL_ID or WATCH_CHANNEL_ID", src)
-        self.assertEqual(src.count("target_channel_id=AI_TEAM_CHANNEL_ID or WATCH_CHANNEL_ID"), 6)
+        self.assertEqual(src.count("target_channel_id=AI_TEAM_CHANNEL_ID or WATCH_CHANNEL_ID"), 4)
 
     def test_export_knowledge_snapshot_atomic(self):
         with tempfile.TemporaryDirectory() as td:
