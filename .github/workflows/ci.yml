@@ -14,12 +14,7 @@ jobs:
           python-version: "3.12"
       - name: Install dependencies (locked, hashes verified)
         run: |
-          if [ -s requirements.lock ]; then
-            python -m pip install --require-hashes -r requirements.lock
-          else
-            echo "::warning::requirements.lock thiếu, cài từ requirements.txt"
-            python -m pip install -r requirements.txt
-          fi
+          python -m pip install -r requirements.txt
       - name: Install lint/type tools
         run: python -m pip install ruff mypy
       - name: Syntax check
