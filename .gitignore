@@ -3,6 +3,7 @@
 token.json
 gdrive_credentials_3.json
 .code_sync_state.json
+.data_sync_state.json
 reminder_sent.json
 
 # Logs & backups (giữ thư mục rỗng để bind-mount Docker có sẵn, đúng quyền user)

@@ -253,18 +253,19 @@ async def _admin_sync_commands(message, content: str, low_cmd: str) -> bool:
 
     if low_cmd == "ssynccode":
         await asyncio.to_thread(log_admin_audit, message.author.id, actor_name, message.channel.id, "SYNCCODE", content[:180])
-        _, msg = await asyncio.to_thread(sync_code_if_changed_sync, True)
+        # Chỉ đẩy các file code có hash thay đổi (force=False); tránh upload lại 60+ file mỗi lần.
+        _, msg = await asyncio.to_thread(sync_code_if_changed_sync, False)
         await message.channel.send(f"💻 {msg}")
         return True
 
     if low_cmd == "ssyncknowledge":
         await asyncio.to_thread(log_admin_audit, message.author.id, actor_name, message.channel.id, "SYNCKNOWLEDGE", content[:180])
         try:
-            msg = await asyncio.wait_for(asyncio.to_thread(sync_knowledge_to_drive_sync), timeout=20)
+            msg = await asyncio.wait_for(asyncio.to_thread(sync_knowledge_to_drive_sync), timeout=60)
             k_cnt = await asyncio.to_thread(count_knowledge)
             await message.channel.send(f"🧠 {msg} (Hiện có {k_cnt} mục tri thức)")
         except asyncio.TimeoutError:
-            await message.channel.send("⚠️ Đồng bộ tri thức quá thời gian chờ (20s), vui lòng thử lại.")
+            await message.channel.send("⚠️ Đồng bộ tri thức quá thời gian chờ (60s), vui lòng thử lại.")
         except DB_IO_ERRORS as e:
             await message.channel.send(f"⚠️ Lỗi đồng bộ tri thức: {e}")
         return True

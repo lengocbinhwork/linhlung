@@ -112,6 +112,7 @@ FORBIDDEN_UPLOAD_NAMES = {
     "token.json",
     "gdrive_credentials_3.json",
     ".code_sync_state.json",
+    ".data_sync_state.json",
 }
 _EXCLUDED_CODE_FILES = {"test_gemini_keys.py"}
 CODE_WATCH_FILES = sorted(
@@ -133,6 +134,7 @@ DATA_SYNC_FILES = sorted(
     and not f.name.endswith(RUNTIME_STATE_SUFFIX)
 )
 CODE_SYNC_STATE_FILE = os.getenv("CODE_SYNC_STATE_FILE", os.path.join(BASE_DIR, ".code_sync_state.json"))
+DATA_SYNC_STATE_FILE = os.getenv("DATA_SYNC_STATE_FILE", os.path.join(BASE_DIR, ".data_sync_state.json"))
 CODE_WATCH_INTERVAL_SEC = int(os.getenv("CODE_WATCH_INTERVAL_SEC", "60"))
 
 MAX_KNOWLEDGE_ITEMS = int(os.getenv("MAX_KNOWLEDGE_ITEMS", "200"))

@@ -12,12 +12,16 @@ from datetime import timedelta
 from pathlib import Path
 
 try:
+    import httplib2
+    from google_auth_httplib2 import AuthorizedHttp
     from google.auth.transport.requests import Request
     from google.oauth2 import service_account
     from google.oauth2.credentials import Credentials
     from googleapiclient.discovery import build
     from googleapiclient.http import MediaFileUpload, MediaIoBaseDownload
 except ImportError:
+    httplib2 = None  # type: ignore[assignment]
+    AuthorizedHttp = None  # type: ignore[assignment,misc]
     Request = None  # type: ignore[assignment,misc]
     service_account = None  # type: ignore[assignment]
     Credentials = None  # type: ignore[assignment,misc]
@@ -31,6 +35,7 @@ from shared.config import (
     BASE_DIR,
     CODE_SYNC_STATE_FILE,
     CODE_WATCH_FILES,
+    DATA_SYNC_STATE_FILE,
     CODE_WATCH_INTERVAL_SEC,
     DATA_DIR,
     DATA_SYNC_FILES,
@@ -64,6 +69,14 @@ _DRIVE_ERRORS: tuple[type[BaseException], ...] = tuple(
 GDRIVE_SCOPES = ["https://www.googleapis.com/auth/drive.file"]
 _GDRIVE_SERVICE = None
 _GDRIVE_LOCK = threading.Lock()
+
+#: Timeout HTTP (giây) cho mọi request Google Drive — không để luồng treo vô hạn khi mạng nghẽn.
+_DRIVE_HTTP_TIMEOUT_SEC = int(os.getenv("GDRIVE_HTTP_TIMEOUT_SEC", "45"))
+#: Khóa tuần tự hóa thao tác Drive trên client httplib2 dùng chung (httplib2 không thread-safe).
+_DRIVE_IO_LOCK = threading.RLock()
+#: Khóa chống nhiều lệnh đồng bộ chạy chồng nhau (người dùng bấm liên tiếp / loop nền).
+_SYNC_LOCK = threading.Lock()
+_SYNC_BUSY_MSG = "⏳ Đang có tiến trình đồng bộ Drive khác chạy, vui lòng thử lại sau ít phút."
 
 
 def _is_forbidden_upload(filepath: str, drive_filename: str = "") -> bool:
@@ -105,6 +118,14 @@ def is_drive_configured() -> bool:
     return _resolve_auth_method() is not None
 
 
+def _build_drive_service(creds):
+    """Tạo client Drive có timeout HTTP hữu hạn; fallback khi thiếu httplib2/AuthorizedHttp."""
+    if httplib2 is not None and AuthorizedHttp is not None:
+        auth_http = AuthorizedHttp(creds, http=httplib2.Http(timeout=_DRIVE_HTTP_TIMEOUT_SEC))
+        return build("drive", "v3", http=auth_http, cache_discovery=False)
+    return build("drive", "v3", credentials=creds, cache_discovery=False)
+
+
 def get_gdrive_service(force_refresh: bool = False):
     global _GDRIVE_SERVICE
     if build is None:
@@ -129,7 +150,7 @@ def get_gdrive_service(force_refresh: bool = False):
                     _GDRIVE_SERVICE = None
                     raise RuntimeError("Token OAuth đã hết hạn và không có refresh_token.")
             if _GDRIVE_SERVICE is None or force_refresh:
-                _GDRIVE_SERVICE = build("drive", "v3", credentials=creds, cache_discovery=False)
+                _GDRIVE_SERVICE = _build_drive_service(creds)
             return _GDRIVE_SERVICE
         if method == "service_account":
             if _GDRIVE_SERVICE is None or force_refresh:
@@ -137,7 +158,7 @@ def get_gdrive_service(force_refresh: bool = False):
                     GDRIVE_CREDENTIALS_FILE,
                     scopes=GDRIVE_SCOPES,
                 )
-                _GDRIVE_SERVICE = build("drive", "v3", credentials=creds, cache_discovery=False)
+                _GDRIVE_SERVICE = _build_drive_service(creds)
             return _GDRIVE_SERVICE
         _GDRIVE_SERVICE = None
         raise RuntimeError("Chưa cấu hình xác thực Google Drive hợp lệ.")
@@ -153,6 +174,11 @@ def _get_or_create_drive_folder(service, folder_name: str, parent_id: str) -> st
     """Tìm hoặc tạo mới thư mục con trên Google Drive (an toàn luồng, có cache trong RAM)."""
     if not parent_id or not folder_name:
         raise ValueError("Thiếu parent_id hoặc folder_name khi tạo thư mục Google Drive.")
+    with _DRIVE_IO_LOCK:
+        return _get_or_create_drive_folder_locked(service, folder_name, parent_id)
+
+
+def _get_or_create_drive_folder_locked(service, folder_name: str, parent_id: str) -> str:
     key = (parent_id, folder_name)
     with _GDRIVE_FOLDER_LOCK:
         cached = _FOLDER_ID_CACHE.get(key)
@@ -195,6 +221,16 @@ def upload_or_update_drive_file(
     mimetype: str = "text/plain",
     parent_folder_id: str | None = None,
 ) -> tuple[bool, str]:
+    with _DRIVE_IO_LOCK:
+        return _upload_or_update_drive_file_locked(filepath, drive_filename, mimetype, parent_folder_id)
+
+
+def _upload_or_update_drive_file_locked(
+    filepath: str,
+    drive_filename: str,
+    mimetype: str = "text/plain",
+    parent_folder_id: str | None = None,
+) -> tuple[bool, str]:
     if _is_forbidden_upload(filepath, drive_filename):
         return False, f"Từ chối upload tệp nhạy cảm hoặc DB đang mở WAL: {drive_filename}"
     if not is_drive_configured():
@@ -232,6 +268,11 @@ def upload_or_update_drive_file(
 
 
 def download_drive_file_if_exists(drive_filename: str, local_filepath: str) -> bool:
+    with _DRIVE_IO_LOCK:
+        return _download_drive_file_if_exists_locked(drive_filename, local_filepath)
+
+
+def _download_drive_file_if_exists_locked(drive_filename: str, local_filepath: str) -> bool:
     if not is_drive_configured():
         return False
     try:
@@ -316,6 +357,15 @@ def sync_db_backup_to_drive_sync() -> str:
 
 
 def sync_knowledge_to_drive_sync() -> str:
+    if not _SYNC_LOCK.acquire(blocking=False):
+        return _SYNC_BUSY_MSG
+    try:
+        return _sync_knowledge_to_drive_sync_locked()
+    finally:
+        _SYNC_LOCK.release()
+
+
+def _sync_knowledge_to_drive_sync_locked() -> str:
     snap_path = export_knowledge_snapshot(KNOWLEDGE_SNAPSHOT_FILE)
     _, msg_snap = upload_or_update_drive_file(snap_path, os.path.basename(snap_path), mimetype="application/json")
     msg_db = sync_db_backup_to_drive_sync()
@@ -323,21 +373,42 @@ def sync_knowledge_to_drive_sync() -> str:
 
 
 def sync_data_files_to_drive_sync() -> str:
+    if not _SYNC_LOCK.acquire(blocking=False):
+        return _SYNC_BUSY_MSG
+    try:
+        return _sync_data_files_to_drive_sync_locked()
+    finally:
+        _SYNC_LOCK.release()
+
+
+def _sync_data_files_to_drive_sync_locked() -> str:
     if not is_drive_configured():
         return "Chưa cấu hình Google Drive."
     export_knowledge_snapshot(KNOWLEDGE_SNAPSHOT_FILE)
+    old_hashes = _load_synced_hashes(DATA_SYNC_STATE_FILE)
+    new_hashes = dict(old_hashes)
     ok_list, err_list = [], []
+    skipped = 0
     for rel_path in DATA_SYNC_FILES:
         fpath = os.path.join(BASE_DIR, rel_path)
         if not os.path.exists(fpath):
             continue
+        cur_hash = compute_file_sha256(fpath)
+        if old_hashes.get(rel_path) == cur_hash:
+            skipped += 1
+            continue
         ok, msg = upload_or_update_drive_file(fpath, os.path.basename(rel_path), mimetype="application/json")
         if ok:
             ok_list.append(os.path.basename(rel_path))
+            new_hashes[rel_path] = cur_hash
         else:
             err_list.append(msg)
+    if ok_list:
+        _save_synced_hashes(DATA_SYNC_STATE_FILE, new_hashes)
     db_msg = sync_db_backup_to_drive_sync()
     summary = f"Đã đồng bộ data: {', '.join(ok_list) or 'không có'}"
+    if skipped:
+        summary += f" ({skipped} tệp không đổi, bỏ qua)"
     if err_list:
         summary += f" | Lỗi: {'; '.join(err_list)}"
     return f"{summary} | {db_msg}"
@@ -351,11 +422,11 @@ def compute_file_sha256(filepath: str) -> str:
     return h.hexdigest()
 
 
-def load_last_synced_file_hashes() -> dict[str, str]:
-    if not os.path.exists(CODE_SYNC_STATE_FILE):
+def _load_synced_hashes(state_file: str) -> dict[str, str]:
+    if not os.path.exists(state_file):
         return {}
     try:
-        with open(CODE_SYNC_STATE_FILE, "r", encoding="utf-8") as f:
+        with open(state_file, "r", encoding="utf-8") as f:
             data = json.load(f)
         if isinstance(data, dict) and isinstance(data.get("files"), dict):
             return {str(k): str(v) for k, v in data["files"].items()}
@@ -364,9 +435,9 @@ def load_last_synced_file_hashes() -> dict[str, str]:
         return {}
 
 
-def save_last_synced_file_hashes(file_hashes: dict[str, str]):
+def _save_synced_hashes(state_file: str, file_hashes: dict[str, str]) -> None:
     try:
-        tmp_state = f"{CODE_SYNC_STATE_FILE}.tmp"
+        tmp_state = f"{state_file}.tmp"
         with open(tmp_state, "w", encoding="utf-8") as f:
             json.dump(
                 {"synced_at": vn_now().strftime("%Y-%m-%d %H:%M:%S"), "files": file_hashes},
@@ -374,12 +445,29 @@ def save_last_synced_file_hashes(file_hashes: dict[str, str]):
                 ensure_ascii=False,
                 indent=2,
             )
-        os.replace(tmp_state, CODE_SYNC_STATE_FILE)
+        os.replace(tmp_state, state_file)
     except (OSError, ValueError, TypeError) as e:
-        _log.warning("%s", f'[GDRIVE-CODE] Lỗi lưu trạng thái hash: {e}')
+        _log.warning("%s", f'[GDRIVE-STATE] Lỗi lưu trạng thái hash: {e}')
+
+
+def load_last_synced_file_hashes() -> dict[str, str]:
+    return _load_synced_hashes(CODE_SYNC_STATE_FILE)
+
+
+def save_last_synced_file_hashes(file_hashes: dict[str, str]) -> None:
+    _save_synced_hashes(CODE_SYNC_STATE_FILE, file_hashes)
 
 
 def sync_code_if_changed_sync(force: bool = False) -> tuple[bool, str]:
+    if not _SYNC_LOCK.acquire(blocking=False):
+        return False, _SYNC_BUSY_MSG
+    try:
+        return _sync_code_if_changed_sync_locked(force)
+    finally:
+        _SYNC_LOCK.release()
+
+
+def _sync_code_if_changed_sync_locked(force: bool = False) -> tuple[bool, str]:
     if not is_drive_configured():
         return False, "Chưa cấu hình Google Drive credentials hoặc GDRIVE_FOLDER_ID."
     try:

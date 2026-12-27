@@ -684,6 +684,10 @@ class _FollowupChannel:
 
     async def send(self, content: Any = None, **kwargs: Any) -> None:
         text = str(content if content is not None else "").strip() or "✅ Đã thực hiện."
+        # Ưu tiên sửa tin "đang suy nghĩ" (ephemeral) để nội dung thay thế đúng chỗ,
+        # chỉ fallback sang followup nếu không sửa được.
+        if await _edit_ephemeral(self._interaction, text[:1900]):
+            return
         await self._interaction.followup.send(text[:1900], ephemeral=True)
 
 
