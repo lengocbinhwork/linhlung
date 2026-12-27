@@ -30,7 +30,7 @@ class TestChannelMapAndHandlers(unittest.TestCase):
         self.assertEqual(config.WATCH_CHANNEL_ID, 1576380046506205194)
         self.assertEqual(config.HOLIDAY_CHANNEL_ID, 1576380046506205194)
         self.assertEqual(config.HALL_OF_FAME_CHANNEL_ID, 1576380378313134340)
-        self.assertEqual(config.AI_TEAM_CHANNEL_ID, 1582430554186326076)
+        self.assertEqual(config.AI_TEAM_CHANNEL_ID, 1586623298182320339)
 
     def test_register_channel_detection(self):
         self.assertTrue(
@@ -76,7 +76,7 @@ class TestChannelMapAndHandlers(unittest.TestCase):
         src = (ROOT / "services/schedulers.py").read_text(encoding="utf-8")
         self.assertEqual(src.count("target_channel_id=AI_TEAM_CHANNEL_ID or WATCH_CHANNEL_ID"), 4)
         self.assertNotIn("target_channel_id=ANNOUNCEMENT_CHANNEL_ID or WATCH_CHANNEL_ID", src)
-        self.assertEqual(schedulers.AI_TEAM_CHANNEL_ID, 1582430554186326076)
+        self.assertEqual(schedulers.AI_TEAM_CHANNEL_ID, 1586623298182320339)
 
 
 

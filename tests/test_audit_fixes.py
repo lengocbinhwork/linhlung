@@ -57,10 +57,10 @@ class TestAuditFixes(unittest.TestCase):
         with patch.object(discord_sender, "get_characters_config", return_value=fake_cfg), \
              patch.object(discord_sender, "get_bot_client", return_value=None), \
              self.assertLogs("linhlung.discord_sender", level="INFO") as cm:
-            ok = asyncio.run(discord_sender.send_webhook("char_1", "test msg", target_channel_id=1582430554186326076))
+            ok = asyncio.run(discord_sender.send_webhook("char_1", "test msg", target_channel_id=1586623298182320339))
         self.assertFalse(ok)
         printed = " ".join(cm.output)
-        self.assertIn("1582430554186326076", printed)
+        self.assertIn("1586623298182320339", printed)
         self.assertIn("chưa cấu hình webhook", printed)
 
     def test_send_bot_log_throttled_cooldown(self):
@@ -79,7 +79,7 @@ class TestAuditFixes(unittest.TestCase):
         with patch.object(discord_sender, "get_characters_config", return_value=fake_cfg), \
              patch.object(discord_sender, "get_bot_client", return_value=None), \
              patch.object(discord_sender, "send_bot_log_throttled", mock_tlog):
-            ok = asyncio.run(discord_sender.send_webhook("char_1", "test msg", target_channel_id=1582430554186326076))
+            ok = asyncio.run(discord_sender.send_webhook("char_1", "test msg", target_channel_id=1586623298182320339))
         self.assertFalse(ok)
         self.assertEqual(mock_tlog.call_count, 1)
 
