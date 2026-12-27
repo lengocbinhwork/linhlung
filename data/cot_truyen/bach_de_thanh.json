@@ -1,0 +1,220 @@
+{
+  "map": "Bạch Đế Thành",
+  "aliases": [
+    "bạch đế thành",
+    "bach de thanh",
+    "bdt"
+  ],
+  "quests": [
+    {
+      "name": "Viên Mạn Thiên [1]",
+      "tier": "3",
+      "area": "Bạch Đế Thành",
+      "coords": "(569, 942)",
+      "condition": "Lựa chọn / vật phẩm: Chọn câu: «Hai mươi mốt năm» | Thưởng: 3"
+    },
+    {
+      "name": "Dương Ngâm Nguyệt [2]",
+      "tier": "3",
+      "area": "Bạch Đế Thành",
+      "coords": "(481, 845)",
+      "condition": "Lựa chọn / vật phẩm: Chọn câu: «Kiểu Trọng Ni» – tên một kiểu đàn cổ cầm | Thưởng: 3"
+    },
+    {
+      "name": "Lan Thọ [3]",
+      "tier": "3",
+      "area": "Bạch Đế Thành",
+      "coords": "(502, 731)",
+      "condition": "Lựa chọn / vật phẩm: Chọn câu thơ: «Áo rét khắp nơi giục dao thước, thành Bạch Đế cao dồn tiếng chày đêm» – âm Hán Việt: «Hàn y xứ xứ thôi đao xích, Bạch Đế thành cao cấp mộ châm» | Thưởng: 3"
+    },
+    {
+      "name": "Lâm Phương Nguyên",
+      "tier": "3",
+      "area": "Bạch Đế Thành",
+      "coords": "(624, 651)",
+      "condition": "Lựa chọn / vật phẩm: Chọn câu: «Chỉnh tiếng đàn, gột lòng đàn, lau ý kiếm» – âm Hán Việt: «Chính cầm âm, trạc cầm tâm, thức kiếm ý» | Thưởng: 3"
+    },
+    {
+      "name": "Tiêu Chuyết",
+      "tier": "3",
+      "area": "Bạch Đế Thành",
+      "coords": "(657, 763)",
+      "condition": "Lựa chọn / vật phẩm: Chọn câu: «Cuộc tranh tài Tứ Nghệ» (cầm, kỳ, thi, họa) | Thưởng: 3"
+    },
+    {
+      "name": "Tống Dung Hề",
+      "tier": "3",
+      "area": "Bạch Đế Thành",
+      "coords": "(652, 871)",
+      "condition": "Lựa chọn / vật phẩm: Chọn tên người: «Liễu Kính Phong» | Thưởng: 3"
+    },
+    {
+      "name": "— Lấy đồ: bản đồ rách —",
+      "tier": "Điểm cốt truyện",
+      "area": "Bạch Đế Thành",
+      "coords": "(816, 946)",
+      "condition": "Lựa chọn / vật phẩm: Nhặt bản đồ rách ở Phù Quang Động Thiên (cho Kỷ Tam Tuân) [4]"
+    },
+    {
+      "name": "Quách Hiệp",
+      "tier": "2",
+      "area": "Bạch Đế Thành",
+      "coords": "(910, 1391)",
+      "condition": "Lựa chọn / vật phẩm: Đưa: Cao Dược Ôn Thị ×1 [5] | Thưởng: 2"
+    },
+    {
+      "name": "Đoạn Thính Huyền",
+      "tier": "2",
+      "area": "Bạch Đế Thành",
+      "coords": "(1309, 1727)",
+      "condition": "Lựa chọn / vật phẩm: Đưa: Lá thư ×1 [6] | Thưởng: 2"
+    },
+    {
+      "name": "— Lấy đồ: mua 2 Bài Luận —",
+      "tier": "Điểm cốt truyện",
+      "area": "Bạch Đế Thành",
+      "coords": "(1309, 1764)",
+      "condition": "Lựa chọn / vật phẩm: Mua 2 Bài Luận: Tống Yêu Tinh và Lục Ly (cho Trì Oa Oa, Vương Hữu Dư) [7]"
+    },
+    {
+      "name": "Trịnh Đà Nhan",
+      "tier": "1",
+      "area": "Bạch Đế Thành",
+      "coords": "(1324, 1777)",
+      "condition": "Lựa chọn / vật phẩm: Chỉ cần nói chuyện [8] | Thưởng: 1"
+    },
+    {
+      "name": "— Lấy đồ: sách Linh Hiến —",
+      "tier": "Điểm cốt truyện",
+      "area": "Bạch Đế Thành",
+      "coords": "(1321, 1797)",
+      "condition": "Lựa chọn / vật phẩm: Lục tìm để lấy sách Linh Hiến (cho Tăng Nhất Tâm) [9]"
+    },
+    {
+      "name": "Tăng Nhất Tâm",
+      "tier": "2",
+      "area": "Bạch Đế Thành",
+      "coords": "(1329, 1787)",
+      "condition": "Lựa chọn / vật phẩm: Đưa: sách Linh Hiến ×1 [10] | Thưởng: 2"
+    },
+    {
+      "name": "Từ Tế Sinh",
+      "tier": "3",
+      "area": "Bạch Đế Thành",
+      "coords": "(1279, 1794)",
+      "condition": "Lựa chọn / vật phẩm: Chọn câu: «Thủy Vận Nghi Tượng Đài» – đài thiên văn chạy bằng sức nước | Thưởng: 3"
+    },
+    {
+      "name": "Trì Qua Qua",
+      "tier": "2",
+      "area": "Bạch Đế Thành",
+      "coords": "(1240, 1825)",
+      "condition": "Lựa chọn / vật phẩm: Đưa: Bài Luận · Tống Yêu Tinh ×1 [11] | Thưởng: 2"
+    },
+    {
+      "name": "Trương Cửu Tư",
+      "tier": "3",
+      "area": "Bạch Đế Thành",
+      "coords": "(1040, 1631)",
+      "condition": "Lựa chọn / vật phẩm: Chọn câu: «Cửu Chương Toán Thuật» – tên một bộ sách toán cổ [12] | Thưởng: 3"
+    },
+    {
+      "name": "Đường Đường",
+      "tier": "2",
+      "area": "Bạch Đế Thành",
+      "coords": "(980, 1604)",
+      "condition": "Lựa chọn / vật phẩm: Đưa: Kẹo hồ lô ×1 [13] | Thưởng: 2"
+    },
+    {
+      "name": "Nguyên Diệu",
+      "tier": "2",
+      "area": "Bạch Đế Thành",
+      "coords": "(840, 1584)",
+      "condition": "Lựa chọn / vật phẩm: Đưa: Văn phòng tứ bảo (bút, mực, giấy, nghiên) ×1 [14] | Thưởng: 2"
+    },
+    {
+      "name": "Âu Dương Xu Ngọc",
+      "tier": "2",
+      "area": "Bạch Đế Thành",
+      "coords": "(876, 1543)",
+      "condition": "Lựa chọn / vật phẩm: Đưa: Thuốc giải rượu ×1 [15] | Thưởng: 2"
+    },
+    {
+      "name": "Mạnh Tranh Minh",
+      "tier": "3",
+      "area": "Bạch Đế Thành",
+      "coords": "(913, 1552)",
+      "condition": "Lựa chọn / vật phẩm: Chọn câu: «Không để lại tên» | Thưởng: 3"
+    },
+    {
+      "name": "Vương Hữu Dư",
+      "tier": "2",
+      "area": "Bạch Đế Thành",
+      "coords": "(1214, 1524)",
+      "condition": "Lựa chọn / vật phẩm: Đưa: Bài Luận · Lục Ly ×1 [16] | Thưởng: 2"
+    },
+    {
+      "name": "Chu Thiên Yển",
+      "tier": "3",
+      "area": "Bạch Đế Thành",
+      "coords": "(1213, 1372)",
+      "condition": "Lựa chọn / vật phẩm: Chọn câu: «Thiên Diễn Vạn Tượng» | Thưởng: 3"
+    },
+    {
+      "name": "Ứng Nhã Sắt",
+      "tier": "2",
+      "area": "Bạch Đế Thành",
+      "coords": "(1332, 1425)",
+      "condition": "Lựa chọn / vật phẩm: Đưa: Cao Dược Ôn Thị ×1 [17] | Thưởng: 2"
+    },
+    {
+      "name": "Ăn No Chưa",
+      "tier": "1",
+      "area": "Bạch Đế Thành",
+      "coords": "(1346, 1452)",
+      "condition": "Lựa chọn / vật phẩm: Chỉ cần nói chuyện [18] | Thưởng: 1"
+    },
+    {
+      "name": "Mạc Thư",
+      "tier": "2",
+      "area": "Bạch Đế Thành",
+      "coords": "(1406, 1465)",
+      "condition": "Lựa chọn / vật phẩm: Đưa: Thuốc cầm máu hạ phẩm (Hạ phẩm chỉ huyết tán) ×1 [19] | Thưởng: 2"
+    },
+    {
+      "name": "Kỷ Tam Tuân",
+      "tier": "2",
+      "area": "Bạch Đế Thành",
+      "coords": "(1423, 1431)",
+      "condition": "Lựa chọn / vật phẩm: Đưa: Bản đồ rách ×1 [20] | Thưởng: 2"
+    },
+    {
+      "name": "Giải Chấp Số",
+      "tier": "3",
+      "area": "Bạch Đế Thành",
+      "coords": "(1525, 1421)",
+      "condition": "Lựa chọn / vật phẩm: Chọn đáp án: «Tám» (tám cái / tám cây – lựa chọn có số 8) | Thưởng: 3"
+    },
+    {
+      "name": "Liễu Khinh Yên",
+      "tier": "2",
+      "area": "Bạch Đế Thành",
+      "coords": "(1540, 1377)",
+      "condition": "Lựa chọn / vật phẩm: Đưa: Cái ô (dù) ×1 | Thưởng: 2"
+    },
+    {
+      "name": "Thẩm Cô Luân",
+      "tier": "3",
+      "area": "Bạch Đế Thành",
+      "coords": "(1425, 935)",
+      "condition": "Lựa chọn / vật phẩm: Chọn câu kết thúc bằng «…nguồn động lực» | Thưởng: 3"
+    },
+    {
+      "name": "Tạ Phong",
+      "tier": "2",
+      "area": "Bạch Đế Thành",
+      "coords": "(1337, 928)",
+      "condition": "Lựa chọn / vật phẩm: Đưa: Đá lửa ×1 | Thưởng: 2"
+    }
+  ]
+}

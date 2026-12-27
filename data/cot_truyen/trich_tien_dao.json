@@ -1,0 +1,291 @@
+{
+  "map": "Trích Tiên Đảo",
+  "aliases": [
+    "trích tiên đảo",
+    "trich tien dao",
+    "ttd",
+    "đảo trích tiên"
+  ],
+  "quests": [
+    {
+      "name": "Vương Tri Chương",
+      "tier": "3 điểm cốt truyện",
+      "area": "Trích Tiên Đảo",
+      "coords": "(797, 835)",
+      "condition": "Lựa chọn / vật phẩm: Chọn hàng 1 | Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Sầm Giao",
+      "tier": "3 điểm cốt truyện",
+      "area": "Trích Tiên Đảo",
+      "coords": "(661, 616)",
+      "condition": "Lựa chọn / vật phẩm: Chọn \"Ẩn Than...\" | Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Vệ Sương",
+      "tier": "3 điểm cốt truyện",
+      "area": "Trích Tiên Đảo",
+      "coords": "(555, 675)",
+      "condition": "Lựa chọn / vật phẩm: Chọn \"Táng Phong...\" | Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Hoắc Quần",
+      "tier": "3 điểm cốt truyện",
+      "area": "Trích Tiên Đảo",
+      "coords": "(624, 663)",
+      "condition": "Lựa chọn / vật phẩm: Chọn \"Vạn Tượng Khai Xuân\" | Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Hạ Trường Không",
+      "tier": "3 điểm cốt truyện",
+      "area": "Trích Tiên Đảo",
+      "coords": "(569, 736)",
+      "condition": "Lựa chọn / vật phẩm: Chọn \"Cổ Thính Lôi\" | Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Việt Phong",
+      "tier": "3 điểm cốt truyện",
+      "area": "Trích Tiên Đảo",
+      "coords": "(501, 691)",
+      "condition": "Lựa chọn / vật phẩm: Chọn \"Rút kiếm vô hối\" | Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Lý Nhất Văn",
+      "tier": "3 điểm cốt truyện",
+      "area": "Trích Tiên Đảo",
+      "coords": "(408, 855)",
+      "condition": "Lựa chọn / vật phẩm: Chọn \"Tôn Tuyết Trần\" | Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Bùi Phong Hồi",
+      "tier": "3 điểm cốt truyện",
+      "area": "Trích Tiên Đảo",
+      "coords": "(632, 582)",
+      "condition": "Lựa chọn / vật phẩm: Chọn \"Trên Đảo chỉ có....\" | Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Ngô Hành",
+      "tier": "3 điểm cốt truyện",
+      "area": "Trích Tiên Đảo",
+      "coords": "(687, 544)",
+      "condition": "Lựa chọn / vật phẩm: Chọn \"Bóng\" | Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Lầu Cao Nguyệt",
+      "tier": "3 điểm cốt truyện",
+      "area": "Trích Tiên Đảo",
+      "coords": "(709, 553)",
+      "condition": "Lựa chọn / vật phẩm: Chọn \"Diệt kẻ bất nghĩa, Chấn nhiếp quỷ thần\" | Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Chung Diệc Tình",
+      "tier": "3 điểm cốt truyện",
+      "area": "Trích Tiên Đảo",
+      "coords": "(769, 569)",
+      "condition": "Lựa chọn / vật phẩm: Chọn \"Tình Thâm Nghĩa Trọng\" | Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Hoa Bi Phát",
+      "tier": "3 điểm cốt truyện",
+      "area": "Trích Tiên Đảo",
+      "coords": "(748, 611)",
+      "condition": "Lựa chọn / vật phẩm: Chọn \"Tô Chấn Y\" | Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Sở Đại Hải",
+      "tier": "3 điểm cốt truyện",
+      "area": "Trích Tiên Đảo",
+      "coords": "(1568, 943)",
+      "condition": "Lựa chọn / vật phẩm: Chọn \"Do ảo giác Thận Cảnh\" | Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Tiêu Dĩnh Dĩnh",
+      "tier": "3 điểm cốt truyện",
+      "area": "Trích Tiên Đảo",
+      "coords": "(1889, 521)",
+      "condition": "Lựa chọn / vật phẩm: Chọn \"Là do con trai tạo nên\" | Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Minh Đại Vận",
+      "tier": "2 điểm cốt truyện",
+      "area": "Trích Tiên Đảo",
+      "coords": "(1783, 811)",
+      "condition": "Lựa chọn / vật phẩm: Đưa: hương* | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Người Tây Vực",
+      "tier": "3 điểm cốt truyện",
+      "area": "Trích Tiên Đảo",
+      "coords": "(1709, 873)",
+      "condition": "Lựa chọn / vật phẩm: Chưa có thông tin | Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Tiểu Xa",
+      "tier": "2 điểm cốt truyện",
+      "area": "Trích Tiên Đảo",
+      "coords": "(1715, 804)",
+      "condition": "Lựa chọn / vật phẩm: Đưa: Trống lắc* | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Du Bà Bà",
+      "tier": "2 điểm cốt truyện",
+      "area": "Trích Tiên Đảo",
+      "coords": "(1763, 782)",
+      "condition": "Lựa chọn / vật phẩm: Đưa: Dưỡng Tâm Tán* | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Khúc Phong Lăng",
+      "tier": "2 điểm cốt truyện",
+      "area": "Trích Tiên Đảo",
+      "coords": "(435, 633)",
+      "condition": "Lựa chọn / vật phẩm: Đưa: Địa Hoàng* | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Uông Đông Vực",
+      "tier": "3 điểm cốt truyện",
+      "area": "Trích Tiên Đảo",
+      "coords": "(259, 1841)",
+      "condition": "Lựa chọn / vật phẩm: Chọn \"Hắc Đạo...\" | Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Châu Thất Quỷ",
+      "tier": "Điểm cốt truyện",
+      "area": "Trích Tiên Đảo",
+      "coords": "(286, 1866)",
+      "condition": "Lựa chọn / vật phẩm: Nhận: Vân Mẫu Hoa Điền => Đưa NPC: Dư Nhược Mộng (726, 441) (Chưa có tác dụng)"
+    },
+    {
+      "name": "A Lãng",
+      "tier": "Điểm cốt truyện",
+      "area": "Trích Tiên Đảo",
+      "coords": "(248, 1837)",
+      "condition": "Lựa chọn / vật phẩm: Chưa có thông tin"
+    },
+    {
+      "name": "Triệu Thu Minh",
+      "tier": "Điểm cốt truyện",
+      "area": "Trích Tiên Đảo",
+      "coords": "(452, 753)",
+      "condition": "Lựa chọn / vật phẩm: Chưa có thông tin"
+    },
+    {
+      "name": "Dịch Hoằng",
+      "tier": "2 điểm cốt truyện",
+      "area": "Trích Tiên Đảo",
+      "coords": "(381, 662)",
+      "condition": "Lựa chọn / vật phẩm: Đưa: \"Hiện Ảnh Thủy\" | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Ninh Phong Tiêu",
+      "tier": "2 điểm cốt truyện",
+      "area": "Trích Tiên Đảo",
+      "coords": "(480, 646)",
+      "condition": "Lựa chọn / vật phẩm: Đưa: Sinh Mạch Tán*; Điều kiện: Cần làm nv lưu phái hoặc nv kỳ ngộ lưu phái LN | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Mẫn Tiểu Thạch",
+      "tier": "2 điểm cốt truyện",
+      "area": "Trích Tiên Đảo",
+      "coords": "(441, 1718)",
+      "condition": "Lựa chọn / vật phẩm: Đưa: Gia vị; NPC ở dưới đáy thuyền | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Phó Kha Lâm",
+      "tier": "2 điểm cốt truyện",
+      "area": "Trích Tiên Đảo",
+      "coords": "(514, 653)",
+      "condition": "Lựa chọn / vật phẩm: Đưa: Quặng Đồng | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Thu Khách Dựa",
+      "tier": "2 điểm cốt truyện",
+      "area": "Trích Tiên Đảo",
+      "coords": "(1826, 449)",
+      "condition": "Lựa chọn / vật phẩm: Đưa: Thuốc giải rượu | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Dụ Thu Mang",
+      "tier": "2 điểm cốt truyện",
+      "area": "Trích Tiên Đảo",
+      "coords": "(831, 844)",
+      "condition": "Lựa chọn / vật phẩm: Tỉnh thần hoàn | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Từ Trần Phi",
+      "tier": "2 điểm cốt truyện",
+      "area": "Trích Tiên Đảo",
+      "coords": "(727, 478)",
+      "condition": "Lựa chọn / vật phẩm: Hoa Đăng | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Hầu Kinh Liễu",
+      "tier": "2 điểm cốt truyện",
+      "area": "Trích Tiên Đảo",
+      "coords": "(433, 644)",
+      "condition": "Lựa chọn / vật phẩm: Đưa: Giấy Trừng Tâm Đường | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "A Sâm",
+      "tier": "2 điểm cốt truyện",
+      "area": "Trích Tiên Đảo",
+      "coords": "(566, 620)",
+      "condition": "Lựa chọn / vật phẩm: Đưa: Cao Dược Ôn Thị | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Ưng Gia",
+      "tier": "2 điểm cốt truyện",
+      "area": "Trích Tiên Đảo",
+      "coords": "(240, 1825)",
+      "condition": "Lựa chọn / vật phẩm: Đưa: Thuốc giải rượu | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Phác Thành Trực",
+      "tier": "3 điểm cốt truyện",
+      "area": "Trích Tiên Đảo",
+      "coords": "(1653, 844)",
+      "condition": "Lựa chọn / vật phẩm: Năng, Duẫn Hứa Thông Qua | Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Thành Tung",
+      "tier": "3 điểm cốt truyện",
+      "area": "Trích Tiên Đảo",
+      "coords": "(1685, 826)",
+      "condition": "Lựa chọn / vật phẩm: Dĩ Trà | Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Đô Tuyên",
+      "tier": "3 điểm cốt truyện",
+      "area": "Trích Tiên Đảo",
+      "coords": "(1697, 877)",
+      "condition": "Lựa chọn / vật phẩm: Bình Lựu | Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Đào Hương",
+      "tier": "2 điểm cốt truyện",
+      "area": "Trích Tiên Đảo",
+      "coords": "(1532, 821)",
+      "condition": "Lựa chọn / vật phẩm: Đào Hoa Tuyết (Rượu mua Đào khê thôn) | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Lệ Tri",
+      "tier": "3 điểm cốt truyện",
+      "area": "Trích Tiên Đảo",
+      "coords": "(1668, 912)",
+      "condition": "Lựa chọn / vật phẩm: Dương Quý Phi | Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Đường Tiểu Lưỡng",
+      "tier": "3 điểm cốt truyện",
+      "area": "Trích Tiên Đảo",
+      "coords": "(1842, 428)",
+      "condition": "Lựa chọn / vật phẩm: Tinh Bản | Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Diệp Phong Viễn",
+      "tier": "3 điểm cốt truyện",
+      "area": "Trích Tiên Đảo",
+      "coords": "(373, 650)",
+      "condition": "Lựa chọn / vật phẩm: Chính truyện chương 7 (CTT còn sống) | Thưởng: 3 điểm cốt truyện"
+    }
+  ]
+}

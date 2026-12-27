@@ -1,0 +1,311 @@
+{
+  "map": "Đào Khê Thôn",
+  "aliases": [
+    "đào khê thôn",
+    "dao khe thon",
+    "dkt"
+  ],
+  "quests": [
+    {
+      "name": "Bàng Tú Tài",
+      "tier": "2 điểm cốt truyện",
+      "area": "Đào Khê Thôn",
+      "coords": "(1001, 1144)",
+      "condition": "Lựa chọn / vật phẩm: \"Đại tỷ, bà mua món này hời đấy\" | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Lý Đường",
+      "tier": "3 điểm cốt truyện",
+      "area": "Đào Khê Thôn",
+      "coords": "(984, 1295)",
+      "condition": "Lựa chọn / vật phẩm: \"Bút của ngươi\" | Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Thiết Đản",
+      "tier": "2 điểm cốt truyện + 1 rương",
+      "area": "Đào Khê Thôn",
+      "coords": "(945, 1183)",
+      "condition": "Lựa chọn / vật phẩm: Đá đẹp *1 [1] | Thưởng: 2 điểm cốt truyện + 1 rương"
+    },
+    {
+      "name": "Đoàn Húc",
+      "tier": "2 điểm cốt truyện",
+      "area": "Đào Khê Thôn",
+      "coords": "(959, 1035)",
+      "condition": "Lựa chọn / vật phẩm: Gia vị *1 [2] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Hác Học",
+      "tier": "3 điểm cốt truyện",
+      "area": "Đào Khê Thôn",
+      "coords": "(985, 1038)",
+      "condition": "Lựa chọn / vật phẩm: \"Đạp tuyết tầm mai\" | Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Hác Học",
+      "tier": "2 điểm cốt truyện",
+      "area": "Đào Khê Thôn",
+      "coords": "(876, 1270)",
+      "condition": "Lựa chọn / vật phẩm: Cá giấm Tây Hồ·Lương *1 (hoặc Cá diếc·Lương *1) [3] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Tiểu Nhạc",
+      "tier": "2 điểm cốt truyện",
+      "area": "Đào Khê Thôn",
+      "coords": "(958, 1063)",
+      "condition": "Lựa chọn / vật phẩm: \"Chỉ vào chân của mình\" | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Tiểu Hồ",
+      "tier": "2 điểm cốt truyện",
+      "area": "Đào Khê Thôn",
+      "coords": "(950, 1172)",
+      "condition": "Lựa chọn / vật phẩm: \"Dự báo trong 3 ngày tới sẽ có mưa\" | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Hồ Mộ Tư",
+      "tier": "2 điểm cốt truyện",
+      "area": "Đào Khê Thôn",
+      "coords": "(921, 1113)",
+      "condition": "Lựa chọn / vật phẩm: Cá mè *1 [4] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Trì Thiếu Thanh",
+      "tier": "3 điểm cốt truyện",
+      "area": "Đào Khê Thôn",
+      "coords": "(961, 983)",
+      "condition": "Lựa chọn / vật phẩm: \"Hồng hà chiếu địa thanh hương khởi, tự đáo Huyền Đô quán lý thời\" | Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Bạch Vân",
+      "tier": "3 điểm cốt truyện",
+      "area": "Đào Khê Thôn",
+      "coords": "(957, 825)",
+      "condition": "Lựa chọn / vật phẩm: \"Đậu nành và kê\" [5] | Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Tiểu Trĩ",
+      "tier": "2 điểm cốt truyện + Cành hoa đào Đào Khê *1",
+      "area": "Đào Khê Thôn",
+      "coords": "(1017, 904)",
+      "condition": "Lựa chọn / vật phẩm: Thứ gì đó đen thui x1 [6] | Thưởng: 2 điểm cốt truyện + Cành hoa đào Đào Khê *1"
+    },
+    {
+      "name": "Ngôn Bà Bà",
+      "tier": "2 điểm cốt truyện",
+      "area": "Đào Khê Thôn",
+      "coords": "(1310, 1283)",
+      "condition": "Lựa chọn / vật phẩm: Khăn trùm đầu *1 [7] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Diệu Diệu",
+      "tier": "2 điểm cốt truyện",
+      "area": "Đào Khê Thôn",
+      "coords": "(1064, 1245)",
+      "condition": "Lựa chọn / vật phẩm: \"Đỗ Quyên\" | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Lâu Mạn Khanh",
+      "tier": "2 điểm cốt truyện",
+      "area": "Đào Khê Thôn",
+      "coords": "(972, 1164)",
+      "condition": "Lựa chọn / vật phẩm: \"Cầu gỗ\" | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Hà Sơ Lộ",
+      "tier": "3 điểm cốt truyện",
+      "area": "Đào Khê Thôn",
+      "coords": "(937, 1149)",
+      "condition": "Lựa chọn / vật phẩm: Chọn cái đầu tùy ý, cái thứ 2 chọn \"Cá hoa vàng\" | Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Thôi Đậu",
+      "tier": "2 điểm cốt truyện",
+      "area": "Đào Khê Thôn",
+      "coords": "(935, 1145)",
+      "condition": "Lựa chọn / vật phẩm: Cá trắm cỏ *1 [8] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "A Phúc",
+      "tier": "2 điểm cốt truyện",
+      "area": "Đào Khê Thôn",
+      "coords": "(994, 1086)",
+      "condition": "Lựa chọn / vật phẩm: Gà luộc (Bạch trảm kê)·Lương [9] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Ninh Ngôn",
+      "tier": "1 điểm cốt truyện + Chén trà sứ Nhữ *1",
+      "area": "Đào Khê Thôn",
+      "coords": "(983, 1084)",
+      "condition": "Lựa chọn / vật phẩm: Hai lựa chọn đều phải chọn 1 lần | Thưởng: 1 điểm cốt truyện + Chén trà sứ Nhữ *1"
+    },
+    {
+      "name": "Lưu Xảo Nhi",
+      "tier": "2 điểm cốt truyện",
+      "area": "Đào Khê Thôn",
+      "coords": "(997, 1136)",
+      "condition": "Lựa chọn / vật phẩm: Trướng Trung Hương *1 (Hương trong màn) [10][11] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "A Phúc",
+      "tier": "2 điểm cốt truyện",
+      "area": "Đào Khê Thôn",
+      "coords": "(937, 1134)",
+      "condition": "Lựa chọn / vật phẩm: \"Hai bình trà, bốn bát trà, hai mươi bốn chén trà\" [12] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Đằng Lão Bá",
+      "tier": "2 điểm cốt truyện",
+      "area": "Đào Khê Thôn",
+      "coords": "(930, 1161)",
+      "condition": "Lựa chọn / vật phẩm: \"Tháng Năm\" | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Lư Nội",
+      "tier": "2 điểm cốt truyện",
+      "area": "Đào Khê Thôn",
+      "coords": "(983, 1069)",
+      "condition": "Lựa chọn / vật phẩm: \"Tám ngày sau\" | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Tịch Nhiên",
+      "tier": "2 điểm cốt truyện",
+      "area": "Đào Khê Thôn",
+      "coords": "(889, 1286)",
+      "condition": "Lựa chọn / vật phẩm: Thuốc mỡ họ Ôn *1 [13] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Trần Hạo",
+      "tier": "2 điểm cốt truyện",
+      "area": "Đào Khê Thôn",
+      "coords": "(813, 1186)",
+      "condition": "Lựa chọn / vật phẩm: Thuốc cầm máu hạ phẩm *1 [14] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Vương Uy",
+      "tier": "3 điểm cốt truyện",
+      "area": "Đào Khê Thôn",
+      "coords": "(836, 1393)",
+      "condition": "Lựa chọn / vật phẩm: \"Từ hoàn thuốc bùn đến gốc đào so với đến nhà Thiết Đản gần hơn\" | Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Vân Thiện Nương",
+      "tier": "2 điểm cốt truyện",
+      "area": "Đào Khê Thôn",
+      "coords": "(687, 1166)",
+      "condition": "Lựa chọn / vật phẩm: Phấn má hồng (Yên chi) *1 [15] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Đại Cần",
+      "tier": "3 điểm cốt truyện",
+      "area": "Đào Khê Thôn",
+      "coords": "(877, 1366)",
+      "condition": "Lựa chọn / vật phẩm: Tùy ý, \"Chim Tích Linh\", \"Khán giả\" | Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Giang Nhất Túc",
+      "tier": "1 điểm cốt truyện",
+      "area": "Đào Khê Thôn",
+      "coords": "(806, 1148)",
+      "condition": "Thưởng: 1 điểm cốt truyện"
+    },
+    {
+      "name": "An Đạo Toàn",
+      "tier": "2 điểm cốt truyện",
+      "area": "Đào Khê Thôn",
+      "coords": "(1066, 1228)",
+      "condition": "Lựa chọn / vật phẩm: Cỏ Lưu Ký Nô *1 [16][17] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Tiểu Ngói",
+      "tier": "2 điểm cốt truyện",
+      "area": "Đào Khê Thôn",
+      "coords": "(957, 1047)",
+      "condition": "Lựa chọn / vật phẩm: Bươm bướm hoa *1 [18] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Tiểu Ngói",
+      "tier": "2 điểm cốt truyện",
+      "area": "Đào Khê Thôn",
+      "coords": "(957, 1047)",
+      "condition": "Lựa chọn / vật phẩm: bà ngoại, cháu ngoại, nhạc mẫu [19] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Hổ Tử",
+      "tier": "2 điểm cốt truyện",
+      "area": "Đào Khê Thôn",
+      "coords": "(994, 1034)",
+      "condition": "Lựa chọn / vật phẩm: Gió mưa lặng lẽ len qua sửa sổ, Gió lay cỏ thấp lộ đàn bò dê, Mười năm sợ dây thừng [20] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Khâu Vân",
+      "tier": "1 điểm cốt truyện + Thanh Lãnh Hàn Mai",
+      "area": "Đào Khê Thôn",
+      "coords": "(993, 1066)",
+      "condition": "Lựa chọn / vật phẩm: không có [21] | Thưởng: 1 điểm cốt truyện + Thanh Lãnh Hàn Mai"
+    },
+    {
+      "name": "A Triết",
+      "tier": "\"Tượng Đất Đào Khê\"",
+      "area": "Đào Khê Thôn",
+      "coords": "(907, 1256)",
+      "condition": "Thưởng: \"Tượng Đất Đào Khê\""
+    },
+    {
+      "name": "Liễu Tri Biệt",
+      "tier": "2 điểm cốt truyện",
+      "area": "Đào Khê Thôn",
+      "coords": "(1005, 1083)",
+      "condition": "Lựa chọn / vật phẩm: Vạn Tượng Giai Xuân *1 (Mua ở Đảo Trích Tiên 746,524) [22] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Dư Tư Triệu",
+      "tier": "3 điểm cốt truyện",
+      "area": "Đào Khê Thôn",
+      "coords": "(837, 1191)",
+      "condition": "Lựa chọn / vật phẩm: Chọn theo thứ tự 1-3-4 [23][24] | Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Sơn Sơn",
+      "tier": "3 điểm cốt truyện",
+      "area": "Đào Khê Thôn",
+      "coords": "(1026, 1072)",
+      "condition": "Lựa chọn / vật phẩm: \"Khổng Phu Tử\", \"Càng cua\", \"Thế núi cứu mẹ\" | Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Dương Tự",
+      "tier": "3 điểm cốt truyện",
+      "area": "Đào Khê Thôn",
+      "coords": "(995, 807)",
+      "condition": "Lựa chọn / vật phẩm: \"Tôn Kiên\" | Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Vi Uyển",
+      "tier": "3 điểm cốt truyện",
+      "area": "Đào Khê Thôn",
+      "coords": "(891, 1241)",
+      "condition": "Lựa chọn / vật phẩm: \"Tướng\" [25] | Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Tiểu Đào Nhân",
+      "tier": "2 điểm cốt truyện + \"Quả dại không tên\" *2",
+      "area": "Đào Khê Thôn",
+      "coords": "(925, 1064)",
+      "condition": "Lựa chọn / vật phẩm: \"Cờ trắng 62, Cờ đen 59\" [26] | Thưởng: 2 điểm cốt truyện + \"Quả dại không tên\" *2"
+    },
+    {
+      "name": "A Phúc",
+      "tier": "2 điểm cốt truyện",
+      "area": "Đào Khê Thôn",
+      "coords": "(995, 1089)",
+      "condition": "Lựa chọn / vật phẩm: Thịt gia cầm *1 | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Đỗ Lương",
+      "tier": "2 điểm cốt truyện",
+      "area": "Đào Khê Thôn",
+      "coords": "(995, 1088)",
+      "condition": "Lựa chọn / vật phẩm: Đưa: Gà Luộc | Thưởng: 2 điểm cốt truyện"
+    }
+  ]
+}

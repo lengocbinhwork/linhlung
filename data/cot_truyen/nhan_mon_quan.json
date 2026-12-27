@@ -1,0 +1,269 @@
+{
+  "map": "Nhạn Môn Quan",
+  "aliases": [
+    "nhạn môn quan",
+    "nhan mon quan",
+    "nmq"
+  ],
+  "quests": [
+    {
+      "name": "Thang Long",
+      "tier": "2 điểm cốt truyện",
+      "area": "Nhạn Môn Quan",
+      "coords": "(406, 840)",
+      "condition": "Lựa chọn / vật phẩm: Thuốc rửa mặt Cao Nguyệt *1 [1][2] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "A Niệm",
+      "tier": "2 điểm cốt truyện",
+      "area": "Nhạn Môn Quan",
+      "coords": "(396, 849)",
+      "condition": "Lựa chọn / vật phẩm: Rau quả *1 [3] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Trương Thanh",
+      "tier": "1 điểm cốt truyện",
+      "area": "Nhạn Môn Quan",
+      "coords": "(393, 918)",
+      "condition": "Lựa chọn / vật phẩm: Xem ghi chú [4] | Thưởng: 1 điểm cốt truyện"
+    },
+    {
+      "name": "Tô Xương",
+      "tier": "1 điểm cốt truyện và \"Cơm chan chua Tô Ký\"",
+      "area": "Nhạn Môn Quan",
+      "coords": "(357, 875)",
+      "condition": "Thưởng: 1 điểm cốt truyện và \"Cơm chan chua Tô Ký\""
+    },
+    {
+      "name": "Lệnh Quế",
+      "tier": "3 điểm cốt truyện",
+      "area": "Nhạn Môn Quan",
+      "coords": "(327, 860)",
+      "condition": "Lựa chọn / vật phẩm: \"Bốn thước năm tấc\" | Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Lý Lạc",
+      "tier": "3 điểm cốt truyện",
+      "area": "Nhạn Môn Quan",
+      "coords": "(379, 907)",
+      "condition": "Lựa chọn / vật phẩm: \"Huyền Cơ\" | Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Lý Tầm",
+      "tier": "3 điểm cốt truyện",
+      "area": "Nhạn Môn Quan",
+      "coords": "(346, 610)",
+      "condition": "Lựa chọn / vật phẩm: \"Giáp quang hướng nhật kim lân khai\" | Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Tống Nguyệt Nô",
+      "tier": "3 điểm cốt truyện",
+      "area": "Nhạn Môn Quan",
+      "coords": "(369, 758)",
+      "condition": "Lựa chọn / vật phẩm: \"Lòng khiêm nhường, đầu mối của lễ\" | Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Kỳ Thư Kiếm",
+      "tier": "2 điểm cốt truyện",
+      "area": "Nhạn Môn Quan",
+      "coords": "(360, 586)",
+      "condition": "Lựa chọn / vật phẩm: \"Lý Mục\" | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Hạng Giới",
+      "tier": "3 điểm cốt truyện",
+      "area": "Nhạn Môn Quan",
+      "coords": "(576, 536)",
+      "condition": "Lựa chọn / vật phẩm: \"Tần\", \"Viên Nguyên\" | Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Bạch Tả Sư",
+      "tier": "2 điểm cốt truyện",
+      "area": "Nhạn Môn Quan",
+      "coords": "(654, 695)",
+      "condition": "Lựa chọn / vật phẩm: Canh chạch nấu đậu (Nê thu bảo nguyên thang) *1 [5] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Văn Bân",
+      "tier": "2 điểm cốt truyện",
+      "area": "Nhạn Môn Quan",
+      "coords": "(634, 683)",
+      "condition": "Lựa chọn / vật phẩm: \"Năm ngày\" | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Vương Đình",
+      "tier": "Không thưởng",
+      "area": "Nhạn Môn Quan",
+      "coords": "(640, 734)",
+      "condition": "Lựa chọn / vật phẩm: \"Heo\" | Thưởng: Không thưởng"
+    },
+    {
+      "name": "Thẩm Đào",
+      "tier": "Không thưởng",
+      "area": "Nhạn Môn Quan",
+      "coords": "(647, 745)",
+      "condition": "Lựa chọn / vật phẩm: Chọn tên | Thưởng: Không thưởng"
+    },
+    {
+      "name": "Lại Vô Bệnh",
+      "tier": "3 điểm cốt truyện",
+      "area": "Nhạn Môn Quan",
+      "coords": "(631, 759)",
+      "condition": "Lựa chọn / vật phẩm: \"Một canh giờ đi tám dặm\" | Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Cam Ấn",
+      "tier": "1 điểm cốt truyện và \"Bánh hấp cao lương\"",
+      "area": "Nhạn Môn Quan",
+      "coords": "(497, 863)",
+      "condition": "Thưởng: 1 điểm cốt truyện và \"Bánh hấp cao lương\""
+    },
+    {
+      "name": "Cam Ấn [6]",
+      "tier": "3 điểm cốt truyện",
+      "area": "Nhạn Môn Quan",
+      "coords": "(497, 863)",
+      "condition": "Lựa chọn / vật phẩm: \"Tây\" | Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Du Lăng Hiểu",
+      "tier": "2 điểm cốt truyện",
+      "area": "Nhạn Môn Quan",
+      "coords": "(345, 807)",
+      "condition": "Lựa chọn / vật phẩm: \"Giáp\" | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Tần Minh",
+      "tier": "1 điểm cốt truyện",
+      "area": "Nhạn Môn Quan",
+      "coords": "(338, 821)",
+      "condition": "Lựa chọn / vật phẩm: Xem ghi chú [7] | Thưởng: 1 điểm cốt truyện"
+    },
+    {
+      "name": "Sơn Nại",
+      "tier": "2 điểm cốt truyện",
+      "area": "Nhạn Môn Quan",
+      "coords": "(397, 751)",
+      "condition": "Lựa chọn / vật phẩm: \"Mận\" (Lý tử) | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Ninh Bảo Bảo",
+      "tier": "Không thưởng",
+      "area": "Nhạn Môn Quan",
+      "coords": "(203, 794)",
+      "condition": "Lựa chọn / vật phẩm: \"Mì lạnh\" | Thưởng: Không thưởng"
+    },
+    {
+      "name": "Thúy Kiều",
+      "tier": "3 điểm cốt truyện",
+      "area": "Nhạn Môn Quan",
+      "coords": "(602, 861)",
+      "condition": "Lựa chọn / vật phẩm: \"Phàn Lâu\" | Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Bình Hạo",
+      "tier": "2 điểm cốt truyện",
+      "area": "Nhạn Môn Quan",
+      "coords": "(782, 780)",
+      "condition": "Lựa chọn / vật phẩm: Cá ngâm rượu ·Lương *1 [8] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Tần Song Liên",
+      "tier": "2 điểm cốt truyện",
+      "area": "Nhạn Môn Quan",
+      "coords": "(230, 753)",
+      "condition": "Lựa chọn / vật phẩm: Địa Hoàng *1 [9] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Tần Song Liên [10]",
+      "tier": "3 điểm cốt truyện",
+      "area": "Nhạn Môn Quan",
+      "coords": "(230, 753)",
+      "condition": "Lựa chọn / vật phẩm: \"Hoa Mai\" | Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Hoàng Phủ Đoan",
+      "tier": "1 điểm cốt truyện",
+      "area": "Nhạn Môn Quan",
+      "coords": "(596, 645)",
+      "condition": "Lựa chọn / vật phẩm: Xem ghi chú [11] | Thưởng: 1 điểm cốt truyện"
+    },
+    {
+      "name": "Lý Đa Phúc",
+      "tier": "1 điểm cốt truyện và \"Sườn heo tỏi\"",
+      "area": "Nhạn Môn Quan",
+      "coords": "(317, 760)",
+      "condition": "Thưởng: 1 điểm cốt truyện và \"Sườn heo tỏi\""
+    },
+    {
+      "name": "Phàn Tinh",
+      "tier": "2 điểm cốt truyện và \"Da hồ ly\"",
+      "area": "Nhạn Môn Quan",
+      "coords": "(444, 831)",
+      "condition": "Lựa chọn / vật phẩm: Giang Sơn Bút Ký *1 | Thưởng: 2 điểm cốt truyện và \"Da hồ ly\""
+    },
+    {
+      "name": "Sầm Ngạn [12]",
+      "tier": "2 điểm cốt truyện",
+      "area": "Nhạn Môn Quan",
+      "coords": "(393, 672)",
+      "condition": "Lựa chọn / vật phẩm: Da hồ ly *1 | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Hoàng Nhị Lan",
+      "tier": "Không thưởng",
+      "area": "Nhạn Môn Quan",
+      "coords": "(418, 633)",
+      "condition": "Lựa chọn / vật phẩm: Thuốc giải rượu *1 | Thưởng: Không thưởng"
+    },
+    {
+      "name": "Mã Kỳ",
+      "tier": "2 điểm cốt truyện",
+      "area": "Nhạn Môn Quan",
+      "coords": "(680, 711)",
+      "condition": "Lựa chọn / vật phẩm: Thuốc hồi phục *1 | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Vương Bưu",
+      "tier": "Không thưởng",
+      "area": "Nhạn Môn Quan",
+      "coords": "(543, 451)",
+      "condition": "Thưởng: Không thưởng"
+    },
+    {
+      "name": "Minh Từ",
+      "tier": "2 điểm cốt truyện",
+      "area": "Nhạn Môn Quan",
+      "coords": "(401, 680)",
+      "condition": "Lựa chọn / vật phẩm: \"Bạch Long Ký\" *1 [13] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Chu A Ngưu",
+      "tier": "2 điểm cốt truyện",
+      "area": "Nhạn Môn Quan",
+      "coords": "(578, 616)",
+      "condition": "Lựa chọn / vật phẩm: Kẹo liễu hoa (Liên Vân Trại) ⇒ nhận \"Cao dược\" [14][15] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Tạ Vũ Qua [16]",
+      "tier": "2 điểm cốt truyện",
+      "area": "Nhạn Môn Quan",
+      "coords": "(542, 817)",
+      "condition": "Lựa chọn / vật phẩm: Lưu Ký Nô Thảo*1 | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Trương Loạn Pháp",
+      "tier": "3 điểm cốt truyện",
+      "area": "Nhạn Môn Quan",
+      "coords": "(750, 771)",
+      "condition": "Lựa chọn / vật phẩm: Xem ghi chú [17][18] | Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Trương Loạn Pháp",
+      "tier": "3 điểm cốt truyện",
+      "area": "Nhạn Môn Quan",
+      "coords": "(778, 792)",
+      "condition": "Lựa chọn / vật phẩm: Xem ghi chú [19][20] | Thưởng: 3 điểm cốt truyện"
+    }
+  ]
+}

@@ -1,0 +1,151 @@
+{
+  "map": "Biên Cảnh Tống Liêu",
+  "aliases": [
+    "biên cảnh tống liêu",
+    "bien canh tong lieu",
+    "bctl",
+    "tống liêu"
+  ],
+  "quests": [
+    {
+      "name": "Triển Bổ Khoái",
+      "tier": "Điểm cốt truyện",
+      "area": "Biên Cảnh Tống Liêu",
+      "coords": "(503, 746)",
+      "condition": "Lựa chọn / vật phẩm: Chỉ hạ huyết tán *1"
+    },
+    {
+      "name": "Khúc Đạt",
+      "tier": "3 điểm cốt truyện",
+      "area": "Biên Cảnh Tống Liêu",
+      "coords": "(368, 842)",
+      "condition": "Lựa chọn / vật phẩm: \"Cửu Hiện Thần Long Uy Thiếu Thương\" | Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Đới Nguyên",
+      "tier": "2 điểm cốt truyện",
+      "area": "Biên Cảnh Tống Liêu",
+      "coords": "(364, 784)",
+      "condition": "Lựa chọn / vật phẩm: Lúa mì *1 [1] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Thợ Nghĩa Quân",
+      "tier": "2 điểm cốt truyện",
+      "area": "Biên Cảnh Tống Liêu",
+      "coords": "(368, 778)",
+      "condition": "Lựa chọn / vật phẩm: Quặng sắt thô *1 [2] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Mạnh Hậu",
+      "tier": "2 điểm cốt truyện",
+      "area": "Biên Cảnh Tống Liêu",
+      "coords": "(273, 821)",
+      "condition": "Lựa chọn / vật phẩm: \"Thạch Kính Đường\" | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Thường Thắng",
+      "tier": "2 điểm cốt truyện",
+      "area": "Biên Cảnh Tống Liêu",
+      "coords": "(290, 782)",
+      "condition": "Lựa chọn / vật phẩm: Súng hỏa mai *1 [3] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Đàm Tử Quang",
+      "tier": "2 điểm cốt truyện",
+      "area": "Biên Cảnh Tống Liêu",
+      "coords": "(314, 755)",
+      "condition": "Lựa chọn / vật phẩm: \"Công kỳ vô bị, xuất kỳ bất ý\" | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Tiêu Mậu Tài",
+      "tier": "1 điểm cốt truyện",
+      "area": "Biên Cảnh Tống Liêu",
+      "coords": "(384, 598)",
+      "condition": "Thưởng: 1 điểm cốt truyện"
+    },
+    {
+      "name": "Đoạn Cảnh Trụ",
+      "tier": "1 điểm cốt truyện",
+      "area": "Biên Cảnh Tống Liêu",
+      "coords": "(794, 645)",
+      "condition": "Lựa chọn / vật phẩm: Xem ghi chú [4] | Thưởng: 1 điểm cốt truyện"
+    },
+    {
+      "name": "Đàm Tử Quang",
+      "tier": "3 điểm cốt truyện",
+      "area": "Biên Cảnh Tống Liêu",
+      "coords": "(304, 825)",
+      "condition": "Lựa chọn / vật phẩm: \"Đỗ Quyên Túy Ngư\" (Cá say Đỗ Quyên) | Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Tiểu Giang",
+      "tier": "2 điểm cốt truyện",
+      "area": "Biên Cảnh Tống Liêu",
+      "coords": "(491, 208)",
+      "condition": "Lựa chọn / vật phẩm: Diều *1 [5] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Khổng Lục",
+      "tier": "2 điểm cốt truyện",
+      "area": "Biên Cảnh Tống Liêu",
+      "coords": "(495, 189)",
+      "condition": "Lựa chọn / vật phẩm: Tứ Phương Dưỡng Vinh Đan *1 [6] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Trần Tuyết Nghê",
+      "tier": "1 điểm cốt truyện",
+      "area": "Biên Cảnh Tống Liêu",
+      "coords": "(345, 530)",
+      "condition": "Thưởng: 1 điểm cốt truyện"
+    },
+    {
+      "name": "Trần Tuyết Nghê",
+      "tier": "2 điểm cốt truyện và Gà ăn mày·Tuyệt",
+      "area": "Biên Cảnh Tống Liêu",
+      "coords": "(748, 809)",
+      "condition": "Lựa chọn / vật phẩm: Cỏ Tiên Hạc *1 [7] | Thưởng: 2 điểm cốt truyện và Gà ăn mày·Tuyệt"
+    },
+    {
+      "name": "Mã Chất [8]",
+      "tier": "2 điểm cốt truyện",
+      "area": "Biên Cảnh Tống Liêu",
+      "coords": "(377, 807)",
+      "condition": "Lựa chọn / vật phẩm: Gia vị *1 [9] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Hạ Tuấn Kiệt",
+      "tier": "2 điểm cốt truyện và Đao ngọc 7 lỗ",
+      "area": "Biên Cảnh Tống Liêu",
+      "coords": "(311, 462)",
+      "condition": "Lựa chọn / vật phẩm: Văn phòng tứ bảo *1 [10] | Thưởng: 2 điểm cốt truyện và Đao ngọc 7 lỗ"
+    },
+    {
+      "name": "Cố Nhẫn Đông",
+      "tier": "2 điểm cốt truyện",
+      "area": "Biên Cảnh Tống Liêu",
+      "coords": "(680, 362)",
+      "condition": "Lựa chọn / vật phẩm: \"Hồ Già Thập Bát Phách\" | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Quan Phổ Tây",
+      "tier": "Một hộp nến hoa *1",
+      "area": "Biên Cảnh Tống Liêu",
+      "coords": "(389, 811)",
+      "condition": "Lựa chọn / vật phẩm: Xem ghi chú [11] | Thưởng: Một hộp nến hoa *1"
+    },
+    {
+      "name": "Tạ Vũ Qua",
+      "tier": "2 điểm cốt truyện và Mê yên",
+      "area": "Biên Cảnh Tống Liêu",
+      "coords": "(307, 770)",
+      "condition": "Lựa chọn / vật phẩm: Bánh Hồ·Lương *1 [12] | Thưởng: 2 điểm cốt truyện và Mê yên"
+    },
+    {
+      "name": "Diệp Chiết Liễu",
+      "tier": "1 điểm cốt truyện và một cây rìu sắt",
+      "area": "Biên Cảnh Tống Liêu",
+      "coords": "(660, 615)",
+      "condition": "Lựa chọn / vật phẩm: \"Rìu sắt\" [13] | Thưởng: 1 điểm cốt truyện và một cây rìu sắt"
+    }
+  ]
+}

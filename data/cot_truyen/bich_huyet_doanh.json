@@ -1,0 +1,101 @@
+{
+  "map": "Bích Huyết Doanh",
+  "aliases": [
+    "bích huyết doanh",
+    "bich huyet doanh",
+    "bhd"
+  ],
+  "quests": [
+    {
+      "name": "Sử Tiến",
+      "tier": "1 điểm cốt truyện [1]",
+      "area": "Bích Huyết Doanh",
+      "coords": "(445, 578)",
+      "condition": "Lựa chọn / vật phẩm: Không có | Thưởng: 1 điểm cốt truyện [1]"
+    },
+    {
+      "name": "Triệu Dịch Nhàn",
+      "tier": "2 điểm cốt truyện và 2 Danh tiếng giang hồ",
+      "area": "Bích Huyết Doanh",
+      "coords": "(516, 560)",
+      "condition": "Lựa chọn / vật phẩm: Hắc Bạch Linh Lung Tử *1 [2] | Thưởng: 2 điểm cốt truyện và 2 Danh tiếng giang hồ"
+    },
+    {
+      "name": "Chu Thông",
+      "tier": "1 điểm cốt truyện [3]",
+      "area": "Bích Huyết Doanh",
+      "coords": "(229, 663)",
+      "condition": "Lựa chọn / vật phẩm: Không có | Thưởng: 1 điểm cốt truyện [3]"
+    },
+    {
+      "name": "Hàn Nguyên Nghĩa",
+      "tier": "2 điểm cốt truyện",
+      "area": "Bích Huyết Doanh",
+      "coords": "(721, 385)",
+      "condition": "Lựa chọn / vật phẩm: Thái Bình Hữu Tượng *1 [4] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Giả Thời Dụng",
+      "tier": "2 điểm cốt truyện và 2 Danh tiếng giang hồ",
+      "area": "Bích Huyết Doanh",
+      "coords": "(358, 373)",
+      "condition": "Lựa chọn / vật phẩm: Xem ghi chú [5][6] | Thưởng: 2 điểm cốt truyện và 2 Danh tiếng giang hồ"
+    },
+    {
+      "name": "Phạm Cảnh",
+      "tier": "2 điểm cốt truyện và 2 Danh tiếng giang hồ",
+      "area": "Bích Huyết Doanh",
+      "coords": "(400, 477)",
+      "condition": "Lựa chọn / vật phẩm: Mơ Diêm Tân *1 [7] | Thưởng: 2 điểm cốt truyện và 2 Danh tiếng giang hồ"
+    },
+    {
+      "name": "Giả Ngạn",
+      "tier": "2 điểm cốt truyện và 2 Danh tiếng giang hồ",
+      "area": "Bích Huyết Doanh",
+      "coords": "(512, 487)",
+      "condition": "Lựa chọn / vật phẩm: Quặng sắt thô *1 [8] | Thưởng: 2 điểm cốt truyện và 2 Danh tiếng giang hồ"
+    },
+    {
+      "name": "Ngô Mộng Đắc",
+      "tier": "2 điểm cốt truyện và 2 Danh tiếng giang hồ",
+      "area": "Bích Huyết Doanh",
+      "coords": "(182, 470)",
+      "condition": "Lựa chọn / vật phẩm: Mì Thiểm Tây·Lương *1 [9] | Thưởng: 2 điểm cốt truyện và 2 Danh tiếng giang hồ"
+    },
+    {
+      "name": "Vệ Kiều Hàn",
+      "tier": "2 điểm cốt truyện và 2 Danh tiếng giang hồ",
+      "area": "Bích Huyết Doanh",
+      "coords": "(230, 478)",
+      "condition": "Lựa chọn / vật phẩm: Hoàng Tinh *1 [10] | Thưởng: 2 điểm cốt truyện và 2 Danh tiếng giang hồ"
+    },
+    {
+      "name": "Tào Hảo Khanh",
+      "tier": "2 điểm cốt truyện, 2 Danh tiếng giang hồ và Thương cũ của Chủng Soái",
+      "area": "Bích Huyết Doanh",
+      "coords": "(827, 550)",
+      "condition": "Lựa chọn / vật phẩm: Xem ghi chú [11][12] | Thưởng: 2 điểm cốt truyện, 2 Danh tiếng giang hồ và Thương cũ của Chủng Soái"
+    },
+    {
+      "name": "Kim Đào",
+      "tier": "Tướng Quân Túy (Dùng để đưa ra trong phó bản Bích Huyết Minh Sa)",
+      "area": "Bích Huyết Doanh",
+      "coords": "(156, 430)",
+      "condition": "Lựa chọn / vật phẩm: Thuốc giải rượu *1 [13] | Thưởng: Tướng Quân Túy (Dùng để đưa ra trong phó bản Bích Huyết Minh Sa)"
+    },
+    {
+      "name": "Hứa Khinh Vân",
+      "tier": "2 điểm cốt truyện và 2 Danh tiếng giang hồ",
+      "area": "Bích Huyết Doanh",
+      "coords": "(754, 450)",
+      "condition": "Lựa chọn / vật phẩm: Hạt giống hoa Quỳnh *1 [14][15] | Thưởng: 2 điểm cốt truyện và 2 Danh tiếng giang hồ"
+    },
+    {
+      "name": "Tào Tất An",
+      "tier": "2 điểm cốt truyện và 2 Danh tiếng giang hồ",
+      "area": "Bích Huyết Doanh",
+      "coords": "(651, 254)",
+      "condition": "Lựa chọn / vật phẩm: Thư gửi Tào Tất An *1 [16][17] | Thưởng: 2 điểm cốt truyện và 2 Danh tiếng giang hồ"
+    }
+  ]
+}

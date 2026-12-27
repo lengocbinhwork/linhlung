@@ -1,0 +1,87 @@
+{
+  "map": "Dược Vương Cốc",
+  "aliases": [
+    "dược vương cốc",
+    "duoc vuong coc",
+    "dvc"
+  ],
+  "quests": [
+    {
+      "name": "A Nguyên",
+      "tier": "2 điểm cốt truyện",
+      "area": "Dược Vương Cốc",
+      "coords": "(451, 440)",
+      "condition": "Lựa chọn / vật phẩm: Hoa Đăng *1 | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Tương Phỉ",
+      "tier": "2 điểm cốt truyện",
+      "area": "Dược Vương Cốc",
+      "coords": "(487, 488)",
+      "condition": "Lựa chọn / vật phẩm: Hoa Tía Tô (Xích Tô Hoa) *1 [1] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Ân Ly",
+      "tier": "2 điểm cốt truyện",
+      "area": "Dược Vương Cốc",
+      "coords": "(400, 398)",
+      "condition": "Lựa chọn / vật phẩm: Ô mai (Diêm tân mai tử) *1 [2] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Nghiêu Trạch",
+      "tier": "2 điểm cốt truyện",
+      "area": "Dược Vương Cốc",
+      "coords": "(377, 352)",
+      "condition": "Lựa chọn / vật phẩm: Hương (Nhang) *1 [3] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Diệu Trân",
+      "tier": "2 điểm cốt truyện",
+      "area": "Dược Vương Cốc",
+      "coords": "(352, 362)",
+      "condition": "Lựa chọn / vật phẩm: Sinh Mạch Tán-Hạ *1 [4] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Du Dịch",
+      "tier": "2 điểm cốt truyện",
+      "area": "Dược Vương Cốc",
+      "coords": "(455, 393)",
+      "condition": "Lựa chọn / vật phẩm: Bạng Lâm Tiên·Lương *1 [5] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Ngân Tương Ngọc",
+      "tier": "2 điểm cốt truyện",
+      "area": "Dược Vương Cốc",
+      "coords": "(526, 254)",
+      "condition": "Lựa chọn / vật phẩm: Hổ Vải *1 [6] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Mặc Vi Mang",
+      "tier": "2 điểm cốt truyện",
+      "area": "Dược Vương Cốc",
+      "coords": "(437, 442)",
+      "condition": "Lựa chọn / vật phẩm: Bút Ký Hạ Văn *1 [7][8] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Triệu Miễn Thành",
+      "tier": "2 điểm cốt truyện",
+      "area": "Dược Vương Cốc",
+      "coords": "(618, 334)",
+      "condition": "Lựa chọn / vật phẩm: Lưu Ký Nô Thảo *1 [9] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Kỷ Tiểu Chiêu",
+      "tier": "2 điểm cốt truyện",
+      "area": "Dược Vương Cốc",
+      "coords": "(605, 363)",
+      "condition": "Lựa chọn / vật phẩm: Sinh Cơ Tán - Hạ *1 [10] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Ngụy Chiếu [12]",
+      "tier": "Điểm cốt truyện",
+      "area": "Dược Vương Cốc",
+      "coords": "(510, 249)",
+      "condition": "Lựa chọn / vật phẩm: Bút Ký Giang Sơn *1 [11]"
+    }
+  ]
+}

@@ -1,0 +1,850 @@
+{
+  "map": "Hàng Châu",
+  "aliases": [
+    "hàng châu",
+    "hang chau",
+    "hc"
+  ],
+  "quests": [
+    {
+      "name": "Lý Thanh",
+      "tier": "1 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1169, 781)",
+      "condition": "Thưởng: 1 điểm cốt truyện"
+    },
+    {
+      "name": "Nguyễn Thành Nghĩa",
+      "tier": "2 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1142, 776)",
+      "condition": "Lựa chọn / vật phẩm: Địa Hoàng *1 [1] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Cao Đại Sơn",
+      "tier": "3 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1236, 862)",
+      "condition": "Lựa chọn / vật phẩm: \"Tế Điệt Văn Cảo\" | Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Vương Bà",
+      "tier": "2 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1248, 882)",
+      "condition": "Lựa chọn / vật phẩm: Lụa/Gấm *1 (Đoạn) [2] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Tiểu Dược Đồng",
+      "tier": "3 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1308, 848)",
+      "condition": "Lựa chọn / vật phẩm: \"Đương quy\", \"Bạch đầu ông\", \"Nhân sâm\", \"Sinh địa\" | Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Trương Quân Ngư",
+      "tier": "2 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1291, 836)",
+      "condition": "Lựa chọn / vật phẩm: Thúy Hiểu Hoa *1 [3] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Kiểu Nương",
+      "tier": "1 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1102, 906)",
+      "condition": "Thưởng: 1 điểm cốt truyện"
+    },
+    {
+      "name": "Nha Dịch",
+      "tier": "1 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1374, 1026)",
+      "condition": "Thưởng: 1 điểm cốt truyện"
+    },
+    {
+      "name": "Trình Lễ",
+      "tier": "1 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1269, 1144)",
+      "condition": "Thưởng: 1 điểm cốt truyện"
+    },
+    {
+      "name": "Ông chủ sạp tranh chữ",
+      "tier": "2 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1294, 1183)",
+      "condition": "Lựa chọn / vật phẩm: \"Khổ Duẫn Thiếp\" | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Mạnh Tiên Sinh",
+      "tier": "2 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1260, 1252)",
+      "condition": "Lựa chọn / vật phẩm: Trăng đêm rằm tháng Giêng | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Kim Phát Tài",
+      "tier": "3 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1077, 1003)",
+      "condition": "Lựa chọn / vật phẩm: \"Tiểu Chân\" | Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Tiêu Hữu Tình",
+      "tier": "1 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1078, 1002)",
+      "condition": "Lựa chọn / vật phẩm: \"Có thể giới thiệu về ô nhà ngươi không\" | Thưởng: 1 điểm cốt truyện"
+    },
+    {
+      "name": "Vu Thọ",
+      "tier": "2 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1288, 1263)",
+      "condition": "Lựa chọn / vật phẩm: Văn phòng tứ bảo *1 [4] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Tiểu Thần",
+      "tier": "2 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1326, 1374)",
+      "condition": "Lựa chọn / vật phẩm: \"Nghiêu Đế\", \"Một ngàn ba trăm hai mươi bảy\" | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Công Tôn Thắng",
+      "tier": "1 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1369, 1356)",
+      "condition": "Lựa chọn / vật phẩm: Xem ghi chú [5] | Thưởng: 1 điểm cốt truyện"
+    },
+    {
+      "name": "Phương Nhược Hiên",
+      "tier": "2 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1402, 1381)",
+      "condition": "Lựa chọn / vật phẩm: Hương (Nhang) *1 [6] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Đạo Ngữ",
+      "tier": "1 điểm và \"Đạo Đức Kinh\"",
+      "area": "Hàng Châu",
+      "coords": "(1411, 1356)",
+      "condition": "Thưởng: 1 điểm và \"Đạo Đức Kinh\""
+    },
+    {
+      "name": "Đan Dương Tử",
+      "tier": "Bác Kim Chấn Ngọc Tương Quan Kỷ Lục",
+      "area": "Hàng Châu",
+      "coords": "(1421, 1382)",
+      "condition": "Thưởng: Bác Kim Chấn Ngọc Tương Quan Kỷ Lục"
+    },
+    {
+      "name": "Tiêm Tiêm",
+      "tier": "2 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1265, 1433)",
+      "condition": "Lựa chọn / vật phẩm: Bánh nướng *1 [7] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Chu Quăng",
+      "tier": "2 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1227, 1409)",
+      "condition": "Lựa chọn / vật phẩm: \"Tám phần bảy đấu\" | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Cẩu Tử",
+      "tier": "2 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1212, 1445)",
+      "condition": "Lựa chọn / vật phẩm: \"Quy định là do tỷ tỷ phát minh, nương tử quân là do tỷ tỷ phát minh\" | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Bao Tiểu Văn",
+      "tier": "3 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1194, 1439)",
+      "condition": "Lựa chọn / vật phẩm: \"Mùa hè mở cửa đóng then trời, mùa đông mở then đóng cửa trời\" | Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Lục Mính",
+      "tier": "1 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1087, 1396)",
+      "condition": "Thưởng: 1 điểm cốt truyện"
+    },
+    {
+      "name": "Giang Đại Nương",
+      "tier": "1 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1068, 1408)",
+      "condition": "Thưởng: 1 điểm cốt truyện"
+    },
+    {
+      "name": "Vương Đức Thuận",
+      "tier": "2 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1025, 1355)",
+      "condition": "Lựa chọn / vật phẩm: Băng Tuyết Lãnh Nguyên Tử·Lương *1 [8][9] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Lính Hoài Viễn Doanh",
+      "tier": "2 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1194, 761)",
+      "condition": "Lựa chọn / vật phẩm: \"Trận Xích Bích\" | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Mã Đại Nương",
+      "tier": "2 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(948, 1337)",
+      "condition": "Lựa chọn / vật phẩm: \"Đồng Tâm Kết\" | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Tiểu Sơn",
+      "tier": "2 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(946, 1303)",
+      "condition": "Lựa chọn / vật phẩm: Băng Đường Cao·Lương *1 [10] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Phùng Xuy",
+      "tier": "1 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(921, 1204)",
+      "condition": "Thưởng: 1 điểm cốt truyện"
+    },
+    {
+      "name": "Tào Mật",
+      "tier": "2 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(899, 1177)",
+      "condition": "Lựa chọn / vật phẩm: \"Ngươi nói nhảm\" | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Tấn Sĩ Minh",
+      "tier": "2 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(888, 1105)",
+      "condition": "Lựa chọn / vật phẩm: Hắc Bạch Linh Lung Tử *1 [11] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Tấn Sĩ Minh",
+      "tier": "3 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(888, 1105)",
+      "condition": "Lựa chọn / vật phẩm: \"Hoành xuy ngọc địch lý mai hoa\" [12] | Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Quách Lộ",
+      "tier": "1 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(885, 1041)",
+      "condition": "Thưởng: 1 điểm cốt truyện"
+    },
+    {
+      "name": "Liễu Thập Thất",
+      "tier": "2 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(890, 1027)",
+      "condition": "Lựa chọn / vật phẩm: Văn phòng tứ bảo *1 [13] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Định An",
+      "tier": "2 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(767, 1291)",
+      "condition": "Lựa chọn / vật phẩm: \"Thiên Tự Văn\" | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Mao Mao",
+      "tier": "2 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(707, 1145)",
+      "condition": "Lựa chọn / vật phẩm: \"Cộng Công\" | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Thư Ngọc Mẫn",
+      "tier": "3 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(739, 1066)",
+      "condition": "Lựa chọn / vật phẩm: \"Thuần thái lư ngư\", \"Tư cố hương\" | Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Dịch Phương Nguyệt",
+      "tier": "Tổng cộng thưởng 2 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(772, 1056)",
+      "condition": "Lựa chọn / vật phẩm: Mẫu Đơn và Thược Dược đều chọn 1 lần | Thưởng: Tổng cộng thưởng 2 điểm cốt truyện"
+    },
+    {
+      "name": "Ông chủ tiệm sách",
+      "tier": "2 điểm cốt truyện và \"Giang Sơn Bút Ký\"",
+      "area": "Hàng Châu",
+      "coords": "(809, 1070)",
+      "condition": "Lựa chọn / vật phẩm: \"Chu Trát\" | Thưởng: 2 điểm cốt truyện và \"Giang Sơn Bút Ký\""
+    },
+    {
+      "name": "Thương nhân đồ sứ",
+      "tier": "3 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(800, 1069)",
+      "condition": "Lựa chọn / vật phẩm: \"Nhữ Diêu\" | Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Tịnh Dục",
+      "tier": "3 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(751, 965)",
+      "condition": "Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Vương Đại Gia",
+      "tier": "2 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(921, 861)",
+      "condition": "Lựa chọn / vật phẩm: \"Xưởng rượu\" | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Điếm Tiểu Nhị",
+      "tier": "1 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(917, 875)",
+      "condition": "Thưởng: 1 điểm cốt truyện"
+    },
+    {
+      "name": "Lâm Độc Thăng",
+      "tier": "1 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(966, 884)",
+      "condition": "Thưởng: 1 điểm cốt truyện"
+    },
+    {
+      "name": "Lưu Sĩ Thụy",
+      "tier": "1 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(988, 898)",
+      "condition": "Thưởng: 1 điểm cốt truyện"
+    },
+    {
+      "name": "Nhạc Đại Thẩm",
+      "tier": "3 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1027, 869)",
+      "condition": "Lựa chọn / vật phẩm: \"Năm mươi\" | Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Ăn xin",
+      "tier": "3 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1098, 975)",
+      "condition": "Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "A Yến",
+      "tier": "1 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1018, 974)",
+      "condition": "Thưởng: 1 điểm cốt truyện"
+    },
+    {
+      "name": "Mộ Tiểu Hà",
+      "tier": "2 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1009, 980)",
+      "condition": "Lựa chọn / vật phẩm: Cá giấm Tây Hồ·Lương *1 [14] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Dư Dương",
+      "tier": "2 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1009, 978)",
+      "condition": "Lựa chọn / vật phẩm: Canh tôm nõn ngũ nhân·Lương *1 [15] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Mạnh Tiên Sinh",
+      "tier": "3 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1288, 1195)",
+      "condition": "Lựa chọn / vật phẩm: \"Mẫn nhi hiếu học, bất sỉ hạ vấn\" | Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Phùng Đại Trù",
+      "tier": "1 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(948, 1453)",
+      "condition": "Thưởng: 1 điểm cốt truyện"
+    },
+    {
+      "name": "Vạn Khiêm",
+      "tier": "3 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(934, 864)",
+      "condition": "Lựa chọn / vật phẩm: \"Vạn vạn ngàn ngàn ngàn ngàn vạn\" | Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Bách Hí Sinh",
+      "tier": "2 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1038, 994)",
+      "condition": "Lựa chọn / vật phẩm: Kim Ngân Hoa *1 [16][17] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Ngô Liên Nhi",
+      "tier": "2 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1132, 1092)",
+      "condition": "Lựa chọn / vật phẩm: \"Thái chi dục di?\" | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "A Bội",
+      "tier": "2 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1422, 825)",
+      "condition": "Lựa chọn / vật phẩm: \"Không công bằng, hắn nhiều hơn\" | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Trương Nghiên Chi",
+      "tier": "3 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1439, 898)",
+      "condition": "Lựa chọn / vật phẩm: \"Muối, Củ cải, Cơm\" | Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Nhâm Hoài Tham",
+      "tier": "2 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1353, 918)",
+      "condition": "Lựa chọn / vật phẩm: \"Kim Sơn Tây Kiến Yên Trần Phi...\" | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Vương Thuận Nghĩa",
+      "tier": "3 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1095, 1448)",
+      "condition": "Lựa chọn / vật phẩm: \"Tây Nam Phương\", \"Hồ Châu\", \"Mã Kế Thủ Lĩnh\" | Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Xảo Nhi",
+      "tier": "3 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1062, 941)",
+      "condition": "Lựa chọn / vật phẩm: \"Bạch Cư Dị 《Hàng Châu Xuân Vọng》\" | Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Tôn Nhị Nương",
+      "tier": "1 điểm cốt truyện và \"Hộp cơm\"",
+      "area": "Hàng Châu",
+      "coords": "(969, 990)",
+      "condition": "Lựa chọn / vật phẩm: Đáp ứng giúp đưa cơm hộp | Thưởng: 1 điểm cốt truyện và \"Hộp cơm\""
+    },
+    {
+      "name": "Trương Thanh",
+      "tier": "2 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1162, 1421)",
+      "condition": "Lựa chọn / vật phẩm: Hộp cơm *1 [18] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Vương Diệu Tiêu",
+      "tier": "2 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(945, 1001)",
+      "condition": "Lựa chọn / vật phẩm: Tượng phật đồng thanh *1 [19] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Tô An Nho",
+      "tier": "3 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1097, 909)Tầng 2",
+      "condition": "Lựa chọn / vật phẩm: \"Không phải\", \"Trần Thiếu Du\" | Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Lý Thẩm",
+      "tier": "2 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1156, 1497)",
+      "condition": "Lựa chọn / vật phẩm: Thứ gì đó đen sì *1 [20] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Bạch Bân Lang",
+      "tier": "1 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1121, 1247)",
+      "condition": "Thưởng: 1 điểm cốt truyện"
+    },
+    {
+      "name": "Phương Giả",
+      "tier": "1 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1144, 1208)",
+      "condition": "Thưởng: 1 điểm cốt truyện"
+    },
+    {
+      "name": "Lưu Phong",
+      "tier": "3 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(951, 917)",
+      "condition": "Lựa chọn / vật phẩm: \"Đương quy, Thục địa hoàng, Xuyên khung, Bạch thược\" | Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Tôn Thị",
+      "tier": "2 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1039, 821)",
+      "condition": "Lựa chọn / vật phẩm: Gia Khánh Tử (Mận) *1 [21] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Hà Sở Đạo",
+      "tier": "3 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(838, 1483)",
+      "condition": "Lựa chọn / vật phẩm: \"Hướng Tú\", \"An ủi hắn\" | Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Liên Liên",
+      "tier": "2 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1215, 1468)",
+      "condition": "Lựa chọn / vật phẩm: Kim Ngân Hoa *1 [22] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "A Uân",
+      "tier": "2 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(835, 690)",
+      "condition": "Lựa chọn / vật phẩm: Tiên Hạc Thảo *1 [23] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Cúc Lan",
+      "tier": "1 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1366, 1132)",
+      "condition": "Thưởng: 1 điểm cốt truyện"
+    },
+    {
+      "name": "Thi Khách Gia",
+      "tier": "1 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1183, 1109)",
+      "condition": "Thưởng: 1 điểm cốt truyện"
+    },
+    {
+      "name": "Tử Kinh",
+      "tier": "\"Tây Hồ Liên Hoa\" và sưu tầm \"Nhân Gian Nguyệt Lão\"",
+      "area": "Hàng Châu",
+      "coords": "(1072, 1043)",
+      "condition": "Lựa chọn / vật phẩm: Xem ghi chú [24] | Thưởng: \"Tây Hồ Liên Hoa\" và sưu tầm \"Nhân Gian Nguyệt Lão\""
+    },
+    {
+      "name": "Thạch Khả Dật",
+      "tier": "1 điểm cốt truyện và \"Minh Tiền Long Tỉnh\"",
+      "area": "Hàng Châu",
+      "coords": "(1165, 1140)",
+      "condition": "Thưởng: 1 điểm cốt truyện và \"Minh Tiền Long Tỉnh\""
+    },
+    {
+      "name": "Bách Thảo Sinh",
+      "tier": "2 điểm và danh hiệu \"Kỳ Hoa Danh Khảo Nhị\"",
+      "area": "Hàng Châu",
+      "coords": "(1322, 928)",
+      "condition": "Lựa chọn / vật phẩm: Lưu Quang Hoa *1 [25] | Thưởng: 2 điểm và danh hiệu \"Kỳ Hoa Danh Khảo Nhị\""
+    },
+    {
+      "name": "Ôn Địch",
+      "tier": "1 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1162, 1108)",
+      "condition": "Thưởng: 1 điểm cốt truyện"
+    },
+    {
+      "name": "Cao Hàn",
+      "tier": "1 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(935, 1294)",
+      "condition": "Lựa chọn / vật phẩm: Xem ghi chú [26][27] | Thưởng: 1 điểm cốt truyện"
+    },
+    {
+      "name": "Diêu Tiểu Đệ",
+      "tier": "1 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1007, 968)",
+      "condition": "Lựa chọn / vật phẩm: Xem ghi chú [28] | Thưởng: 1 điểm cốt truyện"
+    },
+    {
+      "name": "Thái Mậu",
+      "tier": "1 điểm cốt truyện và \"Hắc Bạch Linh Lung Tử\"",
+      "area": "Hàng Châu",
+      "coords": "(1261, 1084)",
+      "condition": "Thưởng: 1 điểm cốt truyện và \"Hắc Bạch Linh Lung Tử\""
+    },
+    {
+      "name": "Trương Quân Ngư",
+      "tier": "2 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1291, 836)",
+      "condition": "Lựa chọn / vật phẩm: Thúy Hiểu Hoa *1 [29] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Vương Bình",
+      "tier": "2 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(874, 937)",
+      "condition": "Lựa chọn / vật phẩm: Canh cá trắm tứ hợp*1 [30] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Hạ Khinh",
+      "tier": "2 điểm cốt truyện",
+      "area": "Hàng Châu (Vào Yên Hồng Các)",
+      "coords": "(1095, 941)",
+      "condition": "Lựa chọn / vật phẩm: Lưu Quang Hoa *1 (Vào Yên Hồng Các) [31] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Lưu Lão Đầu",
+      "tier": "2 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1008, 909)",
+      "condition": "Lựa chọn / vật phẩm: \"Nói đúng lắm\" | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Tiết Diệu Thủ",
+      "tier": "2 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1289, 853)",
+      "condition": "Lựa chọn / vật phẩm: Túi tiền *1 [32][33] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Tiết Cực Ách",
+      "tier": "1 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1130, 1413)",
+      "condition": "Thưởng: 1 điểm cốt truyện"
+    },
+    {
+      "name": "Lô Nhi",
+      "tier": "1 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1106, 1407)",
+      "condition": "Thưởng: 1 điểm cốt truyện"
+    },
+    {
+      "name": "Tiết Cực Ách",
+      "tier": "1 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1130, 1413)",
+      "condition": "Lựa chọn / vật phẩm: Xem ghi chú [34][35] | Thưởng: 1 điểm cốt truyện"
+    },
+    {
+      "name": "Mao Thúc",
+      "tier": "1 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1208, 1455)",
+      "condition": "Lựa chọn / vật phẩm: Xem ghi chú [36][37] | Thưởng: 1 điểm cốt truyện"
+    },
+    {
+      "name": "Xảo Duyệt",
+      "tier": "2 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1113, 1044)",
+      "condition": "Lựa chọn / vật phẩm: Phấn má (Yên Chi) *1 [38][39] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Uông Quán Sơn",
+      "tier": "3 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1059, 989)",
+      "condition": "Lựa chọn / vật phẩm: Xem ghi chú [40] | Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Triệu Sở Quân",
+      "tier": "2 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1015, 892)",
+      "condition": "Lựa chọn / vật phẩm: Xem ghi chú [41][42] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Đỗ A Khang",
+      "tier": "1 điểm cốt truyện và \"Tây Hồ Liên Hoa\"",
+      "area": "Hàng Châu",
+      "coords": "(1230, 1412)",
+      "condition": "Lựa chọn / vật phẩm: \"Sao lại mưa rồi\", \"Không xong\" [43] | Thưởng: 1 điểm cốt truyện và \"Tây Hồ Liên Hoa\""
+    },
+    {
+      "name": "Tang Thẩm",
+      "tier": "2 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1163, 1132)",
+      "condition": "Lựa chọn / vật phẩm: Hạt giống Từ Châu *1 [44] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Hồng Y Nhi",
+      "tier": "3 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1284, 1203)",
+      "condition": "Lựa chọn / vật phẩm: \"Hàng Châu\" [45] | Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Ngô Lễ",
+      "tier": "3 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1208, 823)",
+      "condition": "Lựa chọn / vật phẩm: Xem ghi chú [46] | Thưởng: 3 điểm cốt truyện"
+    },
+    {
+      "name": "Lỗ Tiến",
+      "tier": "1 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1138, 757)",
+      "condition": "Thưởng: 1 điểm cốt truyện"
+    },
+    {
+      "name": "Nguyễn Tiểu Thất",
+      "tier": "2 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1009, 773)",
+      "condition": "Lựa chọn / vật phẩm: Thư nhà của Nguyễn Tiểu Nhị *1 [47] [48] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Nguyễn Tiểu Ngũ",
+      "tier": "1 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1239, 925)",
+      "condition": "Lựa chọn / vật phẩm: Xem ghi chú [49] | Thưởng: 1 điểm cốt truyện"
+    },
+    {
+      "name": "Chu Tam Gia",
+      "tier": "1 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1053, 934)",
+      "condition": "Lựa chọn / vật phẩm: Xem ghi chú [50] | Thưởng: 1 điểm cốt truyện"
+    },
+    {
+      "name": "Tiết Diệu Thủ",
+      "tier": "2 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1289, 852)",
+      "condition": "Lựa chọn / vật phẩm: Túi tiền *1 [51][52] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Lam Thực",
+      "tier": "1 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1278, 832)",
+      "condition": "Thưởng: 1 điểm cốt truyện"
+    },
+    {
+      "name": "Trí Viễn",
+      "tier": "2 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(740, 993)",
+      "condition": "Lựa chọn / vật phẩm: Chuỗi phật châu rơi vãi *1 [53] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Thư Sinh",
+      "tier": "2 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1350, 832)",
+      "condition": "Lựa chọn / vật phẩm: Kinh thư rơi vãi *1 [54] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Cổ Nhược Chuyết",
+      "tier": "2 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1362, 914)",
+      "condition": "Lựa chọn / vật phẩm: \"Hình Uyển\" Phổ *1 [55] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Đổng Thanh Hoa",
+      "tier": "2 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1054, 1003)",
+      "condition": "Lựa chọn / vật phẩm: Miếng sứ vỡ *1 [56] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Tiết Vọng Hồ",
+      "tier": "2 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1096, 978)",
+      "condition": "Lựa chọn / vật phẩm: Trang sách *1 [57] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Tiết Chân",
+      "tier": "1 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1093, 918)",
+      "condition": "Thưởng: 1 điểm cốt truyện"
+    },
+    {
+      "name": "Nghê Luật",
+      "tier": "1 điểm và \"Liễu Địch\"",
+      "area": "Hàng Châu",
+      "coords": "(1063, 930)",
+      "condition": "Lựa chọn / vật phẩm: Xem ghi chú [58][59] | Thưởng: 1 điểm và \"Liễu Địch\""
+    },
+    {
+      "name": "Nghê Luật",
+      "tier": "1 điểm và \"Liễu Địch\"",
+      "area": "Hàng Châu",
+      "coords": "(1064, 928)",
+      "condition": "Lựa chọn / vật phẩm: Xem ghi chú [60][61] | Thưởng: 1 điểm và \"Liễu Địch\""
+    },
+    {
+      "name": "Tiểu Hồng",
+      "tier": "2 điểm và \"Hoài Viễn Doanh Lệnh Bài\"",
+      "area": "Hàng Châu",
+      "coords": "(1076, 911)",
+      "condition": "Lựa chọn / vật phẩm: Diều *1 [62] | Thưởng: 2 điểm và \"Hoài Viễn Doanh Lệnh Bài\""
+    },
+    {
+      "name": "Phương Nương",
+      "tier": "2 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1092, 886)",
+      "condition": "Lựa chọn / vật phẩm: Khăn tay có hương thơm *1 [63] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Quế Chi",
+      "tier": "2 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1102, 899)",
+      "condition": "Lựa chọn / vật phẩm: Thuốc cầm máu hạ phẩm *1 | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Lính Hoài Viễn Doanh",
+      "tier": "2 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1157, 785)",
+      "condition": "Lựa chọn / vật phẩm: Hộ tâm kính vỡ *1 [64][65] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Lính Hoài Viễn Doanh",
+      "tier": "2 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1190, 747)",
+      "condition": "Lựa chọn / vật phẩm: Ấn chương thống lĩnh Sấu Mã Môn *1 [66] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Chu Cần",
+      "tier": "2 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1235, 825)",
+      "condition": "Lựa chọn / vật phẩm: Bảo vật quý hiếm*1 [67] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Trần Thụy và Lý Tường",
+      "tier": "2 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(1348, 1185)",
+      "condition": "Lựa chọn / vật phẩm: Xem ghi chú [68][69] | Thưởng: 2 điểm cốt truyện"
+    },
+    {
+      "name": "Kim Lam Nhi",
+      "tier": "3 điểm cốt truyện",
+      "area": "Hàng Châu",
+      "coords": "(956, 892)",
+      "condition": "Lựa chọn / vật phẩm: Mứt mận *1 [70][71] | Thưởng: 3 điểm cốt truyện"
+    }
+  ]
+}

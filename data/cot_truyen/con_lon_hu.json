@@ -1,0 +1,220 @@
+{
+  "map": "Côn Lôn Hư",
+  "aliases": [
+    "côn lôn hư",
+    "con lon hu",
+    "clh"
+  ],
+  "quests": [
+    {
+      "name": "Minh Trúc",
+      "tier": "2",
+      "area": "Côn Lôn Hư",
+      "coords": "(1084, 1794)",
+      "condition": "Lựa chọn / vật phẩm: Đưa: Đại Tỉnh Hồi Hồn Đan ×1 | Thưởng: 2"
+    },
+    {
+      "name": "Lấy đồ: nói chuyện Phượng Sương Ngân",
+      "tier": "Điểm cốt truyện",
+      "area": "Côn Lôn Hư",
+      "coords": "(1339, 918)",
+      "condition": "Lựa chọn / vật phẩm: Nói chuyện với Phượng Sương Ngân để lấy Phương Chí (cho bước #30 (Hương Tuyết))"
+    },
+    {
+      "name": "Phượng Tế Tế",
+      "tier": "2",
+      "area": "Côn Lôn Hư",
+      "coords": "(1384, 871)",
+      "condition": "Lựa chọn / vật phẩm: Đưa: Tơ lụa ×1 [1] | Thưởng: 2"
+    },
+    {
+      "name": "Lấy đồ: nói chuyện Phượng Minh Thi",
+      "tier": "Điểm cốt truyện",
+      "area": "Côn Lôn Hư",
+      "coords": "(1365, 831)",
+      "condition": "Lựa chọn / vật phẩm: Nói chuyện với Phượng Minh Thi để lấy bức tranh hoa văn (cho bước #32 (Dương Vân))"
+    },
+    {
+      "name": "Câu cá ở nhà tắm Phượng Thành",
+      "tier": "Điểm cốt truyện",
+      "area": "Côn Lôn Hư",
+      "coords": "(1453, 819)",
+      "condition": "Lựa chọn / vật phẩm: Câu cá tới khi có đủ: Đôi giày nhỏ tinh xảo, Cỏ tuyết liên, Sổ khóa học, Bình hương lộ, Chuông nhỏ [2]"
+    },
+    {
+      "name": "Phượng Bích Lệ",
+      "tier": "2",
+      "area": "Côn Lôn Hư",
+      "coords": "(1468, 818)",
+      "condition": "Lựa chọn / vật phẩm: Đưa: Bánh bao ×1 [3] | Thưởng: 2"
+    },
+    {
+      "name": "Tắm suối để vào Kỳ Diệu Chi Cảnh",
+      "tier": "Điểm cốt truyện",
+      "area": "Côn Lôn Hư",
+      "coords": "(1479, 815)",
+      "condition": "Lựa chọn / vật phẩm: Đứng yên (treo máy) đúng tọa độ này = đang tắm. Khoảng 2–5 phút, màn hình hiện nhiều bóng quỷ nhỏ = đã vào «Kỳ Diệu Chi Cảnh» [4]"
+    },
+    {
+      "name": "Tiểu hồ ly (con cáo nhỏ)",
+      "tier": "2",
+      "area": "Côn Lôn Hư",
+      "coords": "(1494, 814)",
+      "condition": "Lựa chọn / vật phẩm: Đưa: Chuông nhỏ ×1 (câu cá ở nhà tắm mà có) [5] | Thưởng: 2"
+    },
+    {
+      "name": "Con khỉ",
+      "tier": "2",
+      "area": "Côn Lôn Hư",
+      "coords": "(1440, 830)",
+      "condition": "Lựa chọn / vật phẩm: Đưa: Quả dại ×1 [6] | Thưởng: 2"
+    },
+    {
+      "name": "Phượng Tiểu Hà",
+      "tier": "2",
+      "area": "Côn Lôn Hư",
+      "coords": "(1438, 862)",
+      "condition": "Lựa chọn / vật phẩm: Đưa: Sổ bài học ×1 [7] | Thưởng: 2"
+    },
+    {
+      "name": "Trần đại nương",
+      "tier": "2",
+      "area": "Côn Lôn Hư",
+      "coords": "(1416, 887)",
+      "condition": "Lựa chọn / vật phẩm: Đưa: Đôi giày nhỏ tinh xảo ×1 [8] | Thưởng: 2"
+    },
+    {
+      "name": "Ngô Thục",
+      "tier": "2",
+      "area": "Côn Lôn Hư",
+      "coords": "(1469, 881)",
+      "condition": "Lựa chọn / vật phẩm: Đưa: Văn phòng tứ bảo ×1 [9] | Thưởng: 2"
+    },
+    {
+      "name": "Lấy đồ: tấm vải kỳ lạ",
+      "tier": "Điểm cốt truyện",
+      "area": "Côn Lôn Hư",
+      "coords": "(1470, 865)",
+      "condition": "Lựa chọn / vật phẩm: Nhặt tấm vải dệt kỳ lạ (cho bước #15 (A Hiên)) [10]"
+    },
+    {
+      "name": "A Hiên",
+      "tier": "2",
+      "area": "Côn Lôn Hư",
+      "coords": "(1437, 796)",
+      "condition": "Lựa chọn / vật phẩm: Đưa: Tấm vải dệt kỳ lạ ×1 [11] | Thưởng: 2"
+    },
+    {
+      "name": "Phượng Tân Di",
+      "tier": "2",
+      "area": "Côn Lôn Hư",
+      "coords": "(1446, 789)",
+      "condition": "Lựa chọn / vật phẩm: Đưa: Một bình hương lộ ×1 [12] | Thưởng: 2"
+    },
+    {
+      "name": "Phượng Tiểu Khởi",
+      "tier": "2",
+      "area": "Côn Lôn Hư",
+      "coords": "(1410, 727)",
+      "condition": "Lựa chọn / vật phẩm: Đưa: Văn phòng tứ bảo ×1 [13] | Thưởng: 2"
+    },
+    {
+      "name": "Sa Lăng",
+      "tier": "2",
+      "area": "Côn Lôn Hư",
+      "coords": "(1353, 691)",
+      "condition": "Lựa chọn / vật phẩm: Đưa: Thư Khí Đan của cô Ngô ×1 [14] | Thưởng: 2"
+    },
+    {
+      "name": "Phượng Tuyết Thông",
+      "tier": "2",
+      "area": "Côn Lôn Hư",
+      "coords": "(1305, 687)",
+      "condition": "Lựa chọn / vật phẩm: Đưa: Cỏ tuyết liên ×1 [15] | Thưởng: 2"
+    },
+    {
+      "name": "Khâu Cát Tường",
+      "tier": "2",
+      "area": "Côn Lôn Hư",
+      "coords": "(1332, 686)",
+      "condition": "Lựa chọn / vật phẩm: Đưa: Quả thần bí ×1 [16] | Thưởng: 2"
+    },
+    {
+      "name": "Lấy đồ: bản vẽ cơ quan",
+      "tier": "Điểm cốt truyện",
+      "area": "Côn Lôn Hư",
+      "coords": "(1330, 648)",
+      "condition": "Lựa chọn / vật phẩm: Nhặt \"Cơ Quát Đồ Phổ\" (cho bước #22 (Lâm Thiện)) [17]"
+    },
+    {
+      "name": "Lâm Thiện",
+      "tier": "2",
+      "area": "Côn Lôn Hư",
+      "coords": "(1311, 651)",
+      "condition": "Lựa chọn / vật phẩm: Đưa: Cơ Quát Đồ Phổ ×1 [18] | Thưởng: 2"
+    },
+    {
+      "name": "Phượng Mạch",
+      "tier": "Điểm cốt truyện",
+      "area": "Côn Lôn Hư",
+      "coords": "(1216, 703)",
+      "condition": "Lựa chọn / vật phẩm: Đưa: Cao Dược Ôn Thị ×1"
+    },
+    {
+      "name": "Lấy đồ: bản nhạc Chức Nhiễm Ca",
+      "tier": "Điểm cốt truyện",
+      "area": "Côn Lôn Hư",
+      "coords": "(1151, 727)",
+      "condition": "Lựa chọn / vật phẩm: Nhặt bản nhạc «Chức Nhiễm Ca» (cho bước #26 (Lục Nguyên Hành)) [19]"
+    },
+    {
+      "name": "Lục Nguyên Hành",
+      "tier": "2",
+      "area": "Côn Lôn Hư",
+      "coords": "(1167, 729)",
+      "condition": "Lựa chọn / vật phẩm: Đưa: Bản nhạc «Chức Nhiễm Ca» ×1 [20] | Thưởng: 2"
+    },
+    {
+      "name": "Phượng Chi Tinh",
+      "tier": "Điểm cốt truyện",
+      "area": "Côn Lôn Hư",
+      "coords": "(1211, 748)",
+      "condition": "Lựa chọn / vật phẩm: Đưa: Quặng sắt thô ×1"
+    },
+    {
+      "name": "Phượng Không Sí",
+      "tier": "3",
+      "area": "Côn Lôn Hư",
+      "coords": "(1225, 767)",
+      "condition": "Lựa chọn / vật phẩm: Chọn câu: «Tên của phường chủ» | Thưởng: 3"
+    },
+    {
+      "name": "Đồ Thu Ninh",
+      "tier": "3",
+      "area": "Côn Lôn Hư",
+      "coords": "(1228, 864)",
+      "condition": "Lựa chọn / vật phẩm: Chọn câu: «Nhuộm Thiên Ti Tẫn» | Thưởng: 3"
+    },
+    {
+      "name": "Hương Tuyết",
+      "tier": "2",
+      "area": "Côn Lôn Hư",
+      "coords": "(940, 999)",
+      "condition": "Lựa chọn / vật phẩm: Đưa: Phương Chí ×1 [21] | Thưởng: 2"
+    },
+    {
+      "name": "Cung Tịnh",
+      "tier": "2",
+      "area": "Côn Lôn Hư",
+      "coords": "(772, 956)",
+      "condition": "Lựa chọn / vật phẩm: Đưa: Văn phòng tứ bảo ×1 [22] | Thưởng: 2"
+    },
+    {
+      "name": "Dương Vân Phần thưởng ghi số",
+      "tier": "2",
+      "area": "Côn Lôn Hư",
+      "coords": "(31, 1175)bảng gốc cột",
+      "condition": "Lựa chọn / vật phẩm: Đưa: Bức tranh có hoa văn độc đáo ×1 [23] điểm cốt truyện tương ứng (ví dụ 2, 3). | Thưởng: 2"
+    }
+  ]
+}

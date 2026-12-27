@@ -57,7 +57,11 @@ class TestFts5Search(unittest.TestCase):
         self.assertGreater(counts["knowledge"], 0)
         self.assertGreater(counts["ky_ngo"], 0)
         self.assertGreater(counts["nhan_gian"], 0)
-        self.assertEqual(counts["total"], counts["knowledge"] + counts["ky_ngo"] + counts["nhan_gian"])
+        # Từ V8 có 8 nguồn thư mục; total phải bằng tổng TẤT CẢ nguồn (kể cả 6 mục mới,
+        # kể cả khi thư mục mới đang có dữ liệu).
+        for key in ("thanh_tuu", "tham_hiem", "cot_truyen", "dau_chan", "phong_vat", "nghe_nghiep"):
+            self.assertIn(key, counts)
+        self.assertEqual(counts["total"], sum(v for k, v in counts.items() if k != "total"))
 
         # Lập chỉ mục lặp lại không nhân đôi bản ghi
         counts2 = fts_search.index_json_knowledge_sources()
