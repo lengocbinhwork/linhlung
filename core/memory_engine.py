@@ -596,6 +596,30 @@ def format_history(limit: int = 12) -> str:
     return "\n".join(lines)
 
 
+def get_recent_speaker_messages(speaker: str, limit: int = 4) -> list[str]:
+    """Đọc tối đa ``limit`` tin gần nhất của đúng một nhân vật, trả từ cũ đến mới."""
+    name = (speaker or "").strip()
+    if not name:
+        return []
+    try:
+        safe_limit = max(1, int(limit))
+    except (TypeError, ValueError):
+        safe_limit = 4
+    with _DB_LOCK:
+        with _connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT text
+                FROM short_memory
+                WHERE speaker = ?
+                ORDER BY id DESC
+                LIMIT ?
+                """,
+                (name, safe_limit),
+            ).fetchall()
+    return [str(r["text"] or "") for r in reversed(rows) if str(r["text"] or "").strip()]
+
+
 def pick_topic() -> str:
     topics = get_characters_config().get("TOPICS") or ["nhịp sinh hoạt bang hội Linh Lung"]
     avail = [t for t in topics if t not in _RECENT_TOPICS[-3:]] or topics

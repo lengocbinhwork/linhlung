@@ -3,6 +3,7 @@ from shared.errors import DB_ERRORS, JSON_ERRORS
 _log = get_logger("schedulers")
 
 import asyncio
+import importlib
 import json
 import os
 import random
@@ -50,6 +51,8 @@ HOLIDAY_ACTIVE: bool = False
 REMINDER_ACTIVE: bool = False
 event_dispatch_lock = asyncio.Lock()
 RECENT_AUTOCHAT_TOPICS: list[tuple[float, str]] = []
+_RECENT_AUTOCHAT_LOOKUPS: list[str] = []
+_AUTOCHAT_TAG = "[AUTOCHAT]"
 
 
 def _pick_fresh_autochat_topic(window_sec: int = 7200) -> str:
@@ -67,6 +70,39 @@ def _pick_fresh_autochat_topic(window_sec: int = 7200) -> str:
     if len(RECENT_AUTOCHAT_TOPICS) > 30:
         del RECENT_AUTOCHAT_TOPICS[:-30]
     return chosen
+
+
+def _pick_random_lookup_snippet(max_lines: int = 12) -> tuple[str, str]:
+    """Bốc một mục thật từ kho tra cứu local (không gọi API), tránh lặp các mục vừa dùng."""
+    try:
+        safe_lines = max(1, min(20, int(max_lines)))
+    except (TypeError, ValueError):
+        safe_lines = 12
+    try:
+        # Import trong hàm để services/ không tạo cạnh phụ thuộc tĩnh ngược lên core/.
+        lookup_service = importlib.import_module("core.lookup_service")
+        candidates: list[tuple[object, str, str, str]] = []
+        for category in lookup_service.map_categories():
+            kind = str(getattr(category, "kind", "") or getattr(category, "key", ""))
+            for map_name in lookup_service.list_map_names(kind):
+                key = f"{kind}:{map_name}"
+                if key not in _RECENT_AUTOCHAT_LOOKUPS:
+                    candidates.append((category, kind, key, map_name))
+        if not candidates:
+            return "", ""
+        random.shuffle(candidates)
+        for category, kind, key, map_name in candidates:
+            lines = lookup_service.folder_map_lines(kind, map_name, max_lines=safe_lines)
+            snippet = "\n".join(str(line) for line in lines if str(line).strip()).strip()
+            if not snippet:
+                continue
+            _RECENT_AUTOCHAT_LOOKUPS.append(key)
+            if len(_RECENT_AUTOCHAT_LOOKUPS) > 20:
+                del _RECENT_AUTOCHAT_LOOKUPS[:-20]
+            return f"{category.label}: {map_name}", snippet
+    except (KeyError, AttributeError, OSError, ValueError, TypeError) as err:
+        _log.info("%s", f"[AUTO_CHAT] Bỏ qua kho tra cứu local: {err}")
+    return "", ""
 
 WEEKDAY_MAP_SHORT = {
     0: "mon",
@@ -154,7 +190,7 @@ async def _maybe_volley_after_turn(
     if isinstance(counts, dict) and counts.get(partner_key, 0) >= max_per_char:
         return None
     ask_inst = (
-        f"{self_name} vừa nói về ({topic_hint}). Hãy trả lời tiếp hoặc hỏi vặn/trêu lại {self_name} "
+        f"{_AUTOCHAT_TAG} {self_name} vừa nói về ({topic_hint}). Hãy trả lời tiếp hoặc hỏi vặn/trêu lại {self_name} "
         "ngay đúng ý vừa rồi trong 1 đoạn ngắn gọn (1-2 câu), không xuống dòng tách đoạn."
     )
     spoke = await speak_as(
@@ -175,6 +211,7 @@ async def _maybe_volley_after_turn(
 async def auto_chat_loop(bot):
     await bot.wait_until_ready()
     batch_idx = 0
+    opening_angle_idx = 0
     while not bot.is_closed():
         try:
             if is_auto_chat_blocked():
@@ -201,6 +238,7 @@ async def auto_chat_loop(bot):
             day_topic = await asyncio.to_thread(_pick_fresh_autochat_topic)
 
             cfg = get_characters_config()
+            opening_angles = cfg.get("OPENING_ANGLES") or []
             stopwords = cfg["VN_STOPWORDS"]
             day_arch = await asyncio.to_thread(search_historical_context, day_topic, stopwords)
             base_k = await asyncio.to_thread(format_relevant_knowledge, day_topic, stopwords, 3)
@@ -266,12 +304,30 @@ async def auto_chat_loop(bot):
                             f"Hãy mang chuyện đó về kênh Tổ đội AI kể lại tự nhiên cho {partner_name} nghe và rủ {partner_name} bàn tán cùng (1 đoạn 1-2 câu, nhắc tên ingame hoặc vai trò nếu hợp lý)."
                         )
                     else:
-                        turn_k = base_k
-                        turn_topic = day_topic
-                        prompt_inst = (
-                            f"[{get_vn_time_context()['summary']}] Đợt đối thoại (#{batch_idx}), lượt {turn_no}/{batch_char_limit}. "
-                            f"Chủ đề: {day_topic} ({period_hint}). Hãy đối đáp tự nhiên với {partner_name}, 1 đoạn ngắn gọn (1-2 câu), không lặp ý."
-                        )
+                        lookup_label, lookup_snippet = ("", "")
+                        if random.random() < 0.5:
+                            lookup_label, lookup_snippet = await asyncio.to_thread(_pick_random_lookup_snippet)
+                        if lookup_snippet:
+                            turn_k = f"[DỮ LIỆU TRA CỨU THẬT — {lookup_label}]:\n{lookup_snippet}\n\n{base_k}".strip()
+                            turn_topic = lookup_label
+                            prompt_inst = (
+                                f"[{get_vn_time_context()['summary']}] Đợt đối thoại (#{batch_idx}), lượt {turn_no}/{batch_char_limit}. "
+                                f"Chủ đề nền: {day_topic} ({period_hint}). Bạn vừa xem ghi chép thật ở {lookup_label}; "
+                                f"hãy nhắc tự nhiên một chi tiết đáng chú ý (tên mục/map, tọa độ (x, y) nếu có) và bàn tán với {partner_name}, "
+                                "1 đoạn 1-2 câu, không liệt kê dài, không hướng dẫn từng bước."
+                            )
+                        else:
+                            turn_k = base_k
+                            turn_topic = day_topic
+                            prompt_inst = (
+                                f"[{get_vn_time_context()['summary']}] Đợt đối thoại (#{batch_idx}), lượt {turn_no}/{batch_char_limit}. "
+                                f"Chủ đề: {day_topic} ({period_hint}). Hãy đối đáp tự nhiên với {partner_name}, 1 đoạn ngắn gọn (1-2 câu), không lặp ý."
+                            )
+                    if opening_angles:
+                        angle = opening_angles[opening_angle_idx % len(opening_angles)]
+                        opening_angle_idx += 1
+                        prompt_inst += f"\nGóc mở đầu gợi ý (tự nhiên, không chép nguyên văn): {angle}"
+                    prompt_inst = f"{_AUTOCHAT_TAG} {prompt_inst}"
                     spoke = await speak_as(
                         next_speaker,
                         prompt_inst,

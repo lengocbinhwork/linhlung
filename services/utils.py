@@ -462,7 +462,6 @@ def strip_rp_action_markup(text: str) -> str:
 
 
 def strip_repetitive_openers(text: str, recent_history_text: str = "") -> str:
-    import random as _rnd
     s = (text or "").strip()
     if not s:
         return s
@@ -474,11 +473,49 @@ def strip_repetitive_openers(text: str, recent_history_text: str = "") -> str:
     if len(rest) < 8:
         return s
     low_hist = (recent_history_text or "").lower()
-    appeared_recently = bool(opener_word and opener_word in low_hist)
-    # Nếu từ đệm đã xuất hiện trong 2-3 lượt gần nhất -> cắt bỏ 100%; nếu chưa -> giữ ~25% để tự nhiên
-    if appeared_recently or _rnd.random() >= 0.25:
+    # So khớp nguyên từ/cụm, không so chuỗi con: "hừ" trong "hững hờ" không phải lặp từ đệm.
+    appeared_recently = bool(
+        opener_word
+        and re.search(rf"(?<!\w){re.escape(opener_word)}(?!\w)", low_hist, flags=re.UNICODE)
+    )
+    # Chỉ cắt khi từ đệm đã xuất hiện thật sự trong lịch sử gần; lần đầu dùng thì giữ tự nhiên.
+    if appeared_recently:
         return rest[0].upper() + rest[1:]
     return s
+
+
+def dedupe_repeated_phrase(text: str) -> str:
+    """Khử lỗi dính chữ lặp do thay tọa độ, vd "khu vực khu vực lân cận"."""
+    s = (text or "").strip()
+    if not s:
+        return s
+    # "khu vực khu vực lân cận" -> "khu vực lân cận" (và các từ lặp liền kề nói chung).
+    s = re.sub(r"(?<!\w)(\w+)(?:\s+\1)+(?!\w)", r"\1", s, flags=re.IGNORECASE | re.UNICODE)
+    s = re.sub(
+        r"(?<!\w)(khu\s+vực)(?:\s+\1)+(?!\w)",
+        r"\1",
+        s,
+        flags=re.IGNORECASE | re.UNICODE,
+    )
+    # "khu vực lân cận của khu vực lân cận" -> "khu vực lân cận".
+    near_area = r"khu\s+vực\s+lân\s+cận"
+    s = re.sub(
+        rf"(?<!\w)({near_area})(?:\s+của\s+\1)+(?!\w)",
+        r"\1",
+        s,
+        flags=re.IGNORECASE | re.UNICODE,
+    )
+    # "khu vực lân cận khu vực lân cận" -> "khu vực lân cận".
+    s = re.sub(
+        rf"(?<!\w)({near_area})(?:\s+\1)+(?!\w)",
+        r"\1",
+        s,
+        flags=re.IGNORECASE | re.UNICODE,
+    )
+    s = re.sub(r"[ \t]{2,}", " ", s)
+    s = re.sub(r"\s+([,.;:!?…])", r"\1", s)
+    s = re.sub(r"([,;:])(?:\s*[,;:])+", r"\1", s)
+    return re.sub(r"\s{2,}", " ", s).strip()
 
 
 def clean_character_style(text: str, recent_history_text: str = "") -> str:
@@ -488,7 +525,7 @@ def clean_character_style(text: str, recent_history_text: str = "") -> str:
     gọi tên lặp lại khi lịch sử gần đã kết câu đúng kiểu đó từ 2 lần trở lên, nhờ vậy
     không cắt nhầm câu tự nhiên của Mị Tỷ.
     """
-    s = (text or "").strip()
+    s = dedupe_repeated_phrase((text or "").strip())
     if not s:
         return s
     low_hist = (recent_history_text or "").lower()

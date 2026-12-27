@@ -36,9 +36,11 @@ from services.discord_sender import (
     webhook_lock,
 )
 from services.db_core import record_api_usage
+from shared.errors import DB_ERRORS
 from core.memory_engine import (
     append_memory,
     format_history,
+    get_recent_speaker_messages,
 )
 from core.thinking_engine import (
     build_generation_params,
@@ -50,6 +52,7 @@ from services.utils import (
     clean_awkward_words,
     clean_character_style,
     clean_reply_text,
+    dedupe_repeated_phrase,
     normalize_spoken_coordinates,
     strip_repetitive_openers,
     strip_rp_action_markup,
@@ -97,6 +100,36 @@ _COHERENCE_NOTE = (
 
 
 _COORD_PAIR_RE = re.compile(r"\(\s*(\d{2,4})\s*,\s*(\d{2,4})\s*\)|(?<!\d)(\d{3,4})\s*,\s*(\d{3,4})(?!\d)")
+_COORD_NEAR_AREA_RE = re.compile(r"khu\s+vực\s+lân\s+cận", re.IGNORECASE | re.UNICODE)
+_LOCATION_BEFORE_COORD_RE = re.compile(
+    r"(?<!\w)(?:khu\s*vực|tại|ở|góc|bản\s*đồ|gần|cạnh|quanh)\s*$",
+    re.IGNORECASE | re.UNICODE,
+)
+_AUTO_CHAT_MARKER = "[AUTOCHAT]"
+
+
+def _tidy_coordinate_gap(text: str) -> str:
+    """Dọn khoảng trắng/dấu câu còn lại sau khi bỏ một tọa độ không có thật."""
+    s = text or ""
+    # Dọn giới từ bị treo ngay trước dấu câu TRƯỚC khi xoá khoảng trắng.
+    s = re.sub(
+        r"(?<!\w)(?:của|tại|ở|góc|gần|cạnh|quanh)\s*([,.;:!?…])",
+        r"\1",
+        s,
+        flags=re.IGNORECASE | re.UNICODE,
+    )
+    s = re.sub(r"[ \t]{2,}", " ", s)
+    s = re.sub(r"\s+([,.;:!?…])", r"\1", s)
+    s = re.sub(r"([,;:])(?:\s*[,;:])+", r"\1", s)
+    s = re.sub(r"^[\s,;:]+", "", s)
+    s = re.sub(
+        r"\s+(?:của|tại|ở|góc|gần|cạnh|quanh)\s*$",
+        "",
+        s,
+        flags=re.IGNORECASE | re.UNICODE,
+    )
+    s = re.sub(r"[ \t]{2,}", " ", s)
+    return re.sub(r"\s{2,}", " ", s).strip()
 
 
 def sanitize_hallucinated_coordinates(
@@ -115,16 +148,150 @@ def sanitize_hallucinated_coordinates(
         r"(?:tọa độ\s*)?\(\s*(\d{2,4})\s*,\s*(\d{2,4})\s*\)|(?:tọa độ\s+)(\d{2,4})\s*,\s*(\d{2,4})",
         re.IGNORECASE,
     )
+    already_near_area = bool(_COORD_NEAR_AREA_RE.search(reply_text))
 
     def _replace_match(m: re.Match) -> str:
         x = m.group(1) or m.group(3)
         y = m.group(2) or m.group(4)
         if (x, y) in allowed:
             return f"({x}, {y})"
+        # Đứng sau "khu vực/tại/ở..." hoặc câu đã có "khu vực lân cận" thì thay bằng rỗng,
+        # tránh sinh "khu vực khu vực lân cận" / "khu vực lân cận của khu vực lân cận".
+        if already_near_area or _LOCATION_BEFORE_COORD_RE.search(reply_text[: m.start()]):
+            return ""
         return "khu vực lân cận"
 
     cleaned = _any_coord_re.sub(_replace_match, reply_text)
-    return re.sub(r"\s{2,}", " ", cleaned).strip()
+    cleaned = _tidy_coordinate_gap(cleaned)
+    return dedupe_repeated_phrase(cleaned)
+
+
+def _text_token_set(text: str) -> set[str]:
+    """Tập từ đã chuẩn hoá để đo Jaccard (bỏ mention/URL/dấu câu, giữ tiếng Việt có dấu)."""
+    low = (text or "").lower()
+    low = re.sub(r"https?://\S+", " ", low)
+    low = re.sub(r"<@[!&]?\d+>", " ", low)
+    return {
+        token
+        for token in re.findall(r"[^\W_]+", low, flags=re.UNICODE)
+        if len(token) > 1 and not token.isdigit()
+    }
+
+
+def is_too_similar_to_recent(candidate: str, recent_texts: list[str], threshold: float = 0.55) -> bool:
+    """True nếu câu ứng viên trùng lặp ý/cụm từ quá mức so với các tin gần nhất.
+
+    Hàm thuần, chỉ dùng thư viện chuẩn: Jaccard trên tập từ; không đọc DB/không gọi API.
+    """
+    cand = _text_token_set(candidate)
+    if not cand:
+        return False
+    try:
+        limit = max(0.0, min(1.0, float(threshold)))
+    except (TypeError, ValueError):
+        limit = 0.55
+    for recent in recent_texts or []:
+        other = _text_token_set(str(recent))
+        if not other:
+            continue
+        union = cand | other
+        if union and (len(cand & other) / len(union)) >= limit:
+            return True
+    return False
+
+
+_REPEAT_EN_WORD_RE = re.compile(r"(?<![A-Za-z])[A-Za-z][A-Za-z'’-]{2,}(?![A-Za-z])")
+_REPEAT_WORD_RE = re.compile(r"[^\W_]+", flags=re.UNICODE)
+_REPEAT_STOPWORDS = {
+    "là", "của", "và", "có", "không", "một", "này", "đó", "thì", "mà", "để", "với",
+    "cho", "trong", "ra", "vào", "lên", "xuống", "rồi", "nhé", "nha", "ạ", "đã",
+    "đang", "sẽ", "cũng", "vẫn", "chỉ", "rất", "quá", "lắm", "thế", "vậy", "như",
+    "khi", "nếu", "vì", "nên", "nhưng", "hoặc", "tôi", "tỷ", "muội", "em", "cô",
+    "ấy", "mình", "bạn", "mọi", "người", "jessica", "mị", "char_1", "char_2",
+    "the", "and", "you", "for", "with", "this", "that", "just", "very", "really",
+    "ok", "okay",
+}
+
+
+def _find_repeated_terms(messages: list[str], max_terms: int = 6) -> list[str]:
+    """Tìm cụm 2-3 từ và từ tiếng Anh lặp lại ở >=2 tin nhắn của cùng nhân vật."""
+    counts: dict[str, int] = {}
+    for raw in (messages or [])[:4]:
+        low = str(raw or "").lower()
+        words = [w for w in _REPEAT_WORD_RE.findall(low) if w]
+        found: set[str] = set()
+        for word in set(_REPEAT_EN_WORD_RE.findall(low)):
+            if word not in _REPEAT_STOPWORDS:
+                found.add(word)
+        for n in (2, 3):
+            for idx in range(0, max(0, len(words) - n + 1)):
+                gram = words[idx:idx + n]
+                if len(gram) < 2 or all(w in _REPEAT_STOPWORDS for w in gram):
+                    continue
+                found.add(" ".join(gram))
+        for term in found:
+            counts[term] = counts.get(term, 0) + 1
+    repeated = [(term, count) for term, count in counts.items() if count >= 2]
+    repeated.sort(key=lambda item: (-item[1], -len(item[0]), item[0]))
+    return [term for term, _ in repeated[:max(1, int(max_terms))]]
+
+
+def _build_anti_repeat_block(char_key: str, recent_messages: list[str]) -> str:
+    lines: list[str] = []
+    repeated = _find_repeated_terms(recent_messages)
+    if repeated:
+        lines.append(f"[TRÁNH LẶP Ở LƯỢT NÀY]: Không dùng lại các cụm/từ sau: {', '.join(repeated)}")
+    if char_key == "char_1":
+        lines.append(
+            "[XƯNG HÔ BẮT BUỘC]: Không xưng \"muội\"; giữ đúng \"tôi\" hoặc \"Jessica\", "
+            "giọng đại tỷ tỷ tự tin, thẳng thắn."
+        )
+    elif char_key == "char_2":
+        lines.append(
+            "[GIỌNG ĐIỆU BẮT BUỘC]: Không chêm từ tiếng Anh; giữ giọng dịu dàng, ân cần, "
+            "tránh gắt gỏng hay dọa phạt."
+        )
+    return "\n".join(lines)
+
+
+def _safe_recent_speaker_messages(speaker: str, limit: int = 4) -> list[str]:
+    try:
+        return list(get_recent_speaker_messages(speaker, limit=limit))
+    except (DB_ERRORS + (OSError, ValueError, TypeError, RuntimeError, AttributeError)) as err:
+        _log.info("%s", f"[AI] Không đọc được short_memory của {speaker}: {err}")
+        return []
+
+
+def _strip_auto_chat_marker(instruction: str) -> tuple[bool, str]:
+    raw = instruction or ""
+    stripped = raw.lstrip()
+    if not stripped.startswith(_AUTO_CHAT_MARKER):
+        return False, raw
+    return True, stripped[len(_AUTO_CHAT_MARKER):].lstrip()
+
+
+def _append_prompt_note(payload: Any, note: str) -> Any:
+    if not note:
+        return payload
+    if isinstance(payload, str):
+        return f"{payload.rstrip()}\n\n{note}"
+    if isinstance(payload, list):
+        copied = list(payload)
+        if copied and isinstance(copied[0], str):
+            copied[0] = f"{copied[0].rstrip()}\n\n{note}"
+        else:
+            copied.insert(0, note)
+        return copied
+    return payload
+
+
+def _repeat_retry_note(recent_messages: list[str]) -> str:
+    repeated = _find_repeated_terms(recent_messages)
+    avoid = f" Các cụm cần tránh: {', '.join(repeated)}." if repeated else ""
+    return (
+        "[TRÁNH LẶP Ở LƯỢT NÀY]: Câu vừa tạo quá giống một lượt trước của chính bạn. "
+        f"Hãy nói lại cùng ý bằng cách diễn đạt khác, không dùng lại câu/cụm cũ.{avoid}"
+    )
 
 _GUIDE_COHERENCE_NOTE = (
     "Quy tắc chế độ tra cứu hướng dẫn (BẮT BUỘC):\n"
@@ -141,7 +308,7 @@ def _inject_coherence_prompt(payload, is_guide: bool = False):
             if "Quy tắc chế độ tra cứu hướng dẫn" in payload:
                 return payload
             return f"{payload.rstrip()}\n\n{_GUIDE_COHERENCE_NOTE}"
-        if "Quy tắc đối đáp tự nhiên:" in payload:
+        if "Bộ lọc tự kiểm tra trước khi xuất lời thoại:" in payload:
             return payload
         return f"{payload.rstrip()}\n\n{_COHERENCE_NOTE}"
     return payload
@@ -179,10 +346,13 @@ def _prepare_reply_context(
 
     thinking_ctx = build_thinking_context(char_key, char)
     recent_hist = format_history(limit=6)
+    recent_speaker = [] if is_guide else _safe_recent_speaker_messages(char["name"], limit=4)
+    anti_repeat = "" if is_guide else _build_anti_repeat_block(char_key, recent_speaker)
     prompt = (
         f"Lịch sử trò chuyện gần đây:\n{recent_hist}"
         + ("\n\n" + "\n\n".join(extra) if extra else "")
         + (f"\n\n{thinking_ctx}" if thinking_ctx else "")
+        + (f"\n\n{anti_repeat}" if anti_repeat else "")
         + f"\n\nTình huống hiện tại: {instruction}"
     )
 
@@ -195,7 +365,16 @@ def _prepare_reply_context(
 
     gen_params = build_generation_params(char, is_guide, archive_context, media_context, instruction)
     budget = int(gen_params.get("thinking_budget", 0) or 0)
-    return char, pool_entries, recent_hist, prompt, contents_payload, gen_params, budget
+    return (
+        char,
+        pool_entries,
+        recent_hist,
+        recent_speaker,
+        prompt,
+        contents_payload,
+        gen_params,
+        budget,
+    )
 
 
 _AI_BACKOFF_BASE_SEC = 0.6
@@ -487,18 +666,28 @@ async def generate_reply_async(
     target_channel_id: int | str | None = None,
 ) -> str:
     """Tạo phản hồi bất đồng bộ bằng native client.aio (có cache ngắn, cooldown SQLite và giới hạn token/ngày theo kênh)."""
+    is_auto_chat, instruction = _strip_auto_chat_marker(instruction)
     allowed, used_tok, lim_tok = check_channel_token_budget(target_channel_id)
     if not allowed:
         raise RuntimeError(f"Kênh {target_channel_id} đã đạt giới hạn token/ngày ({used_tok}/{lim_tok}).")
 
     cache_key = ""
-    if not image_attachments:
+    if not image_attachments and not is_auto_chat:
         cache_key = build_reply_cache_key(char_key, instruction, is_guide, knowledge_context, archive_context, media_context)
         cached = get_cached_reply(cache_key)
         if cached:
             return cached
 
-    char, pool_entries, recent_hist, prompt, contents_payload, gen_params, budget = _prepare_reply_context(
+    (
+        char,
+        pool_entries,
+        recent_hist,
+        recent_speaker,
+        prompt,
+        contents_payload,
+        gen_params,
+        budget,
+    ) = _prepare_reply_context(
         char_key, instruction, is_guide, archive_context, knowledge_context, media_context, image_attachments
     )
     active_entries = _select_active_pool_entries(pool_entries)
@@ -509,6 +698,7 @@ async def generate_reply_async(
             continue
         for model_name in FALLBACK_MODELS:
             started = time.monotonic()
+            out_txt = ""
             try:
                 cfg_kwargs = _model_cfg_kwargs(char, gen_params, budget)
                 resp = await _attempt_model_async(gemini_client, model_name, contents_payload, cfg_kwargs, budget)
@@ -516,6 +706,24 @@ async def generate_reply_async(
                 out_txt = _postprocess_model_output(
                     char_key, raw_out, recent_hist, knowledge_context, archive_context, media_context, is_guide
                 )
+                if out_txt and not is_guide and is_too_similar_to_recent(out_txt, recent_speaker):
+                    # Chat thường: nhắc tránh lặp rồi tái sinh đúng 1 lần. Không chặn/cắt nội dung.
+                    retry_payload = _append_prompt_note(contents_payload, _repeat_retry_note(recent_speaker))
+                    retry_resp = await _attempt_model_async(
+                        gemini_client, model_name, retry_payload, cfg_kwargs, budget
+                    )
+                    retry_raw = getattr(retry_resp, "text", None) or ""
+                    retry_out = _postprocess_model_output(
+                        char_key,
+                        retry_raw,
+                        recent_hist,
+                        knowledge_context,
+                        archive_context,
+                        media_context,
+                        is_guide,
+                    )
+                    if retry_out:
+                        out_txt = retry_out
                 if out_txt:
                     _record_ai_metric((time.monotonic() - started) * 1000.0)
                     record_api_usage("reply", ok=True, input_chars=len(prompt or ""), output_chars=len(out_txt))
@@ -525,6 +733,15 @@ async def generate_reply_async(
                     return out_txt
             except Exception as e:
                 last_err = e
+                # Lượt tái sinh lỗi sau khi đã có câu đầu: giữ câu đầu thay vì mất cả phản hồi.
+                if out_txt:
+                    _log.info("%s", f"[AI-ANTI-REPEAT] Giữ câu đầu cho {char['name']}: {e}")
+                    _record_ai_metric((time.monotonic() - started) * 1000.0)
+                    record_api_usage("reply", ok=True, input_chars=len(prompt or ""), output_chars=len(out_txt))
+                    record_channel_token_usage(target_channel_id, estimate_tokens(prompt) + estimate_tokens(out_txt))
+                    if cache_key:
+                        set_cached_reply(cache_key, char_key, out_txt)
+                    return out_txt
                 # 401/403/429 -> xoay key; 400 -> dừng cả dãy (dữ liệu đầu vào hỏng);
                 # lỗi khác -> thử model kế tiếp, không retry trùng.
                 if _handle_gemini_error(e, char["name"], gemini_client, key_fp, len(prompt or "")):
@@ -543,18 +760,28 @@ def generate_reply_sync(
     image_attachments: list[dict] | None = None,
     target_channel_id: int | str | None = None,
 ) -> str:
+    is_auto_chat, instruction = _strip_auto_chat_marker(instruction)
     allowed, used_tok, lim_tok = check_channel_token_budget(target_channel_id)
     if not allowed:
         raise RuntimeError(f"Kênh {target_channel_id} đã đạt giới hạn token/ngày ({used_tok}/{lim_tok}).")
 
     cache_key = ""
-    if not image_attachments:
+    if not image_attachments and not is_auto_chat:
         cache_key = build_reply_cache_key(char_key, instruction, is_guide, knowledge_context, archive_context, media_context)
         cached = get_cached_reply(cache_key)
         if cached:
             return cached
 
-    char, pool_entries, recent_hist, prompt, contents_payload, gen_params, budget = _prepare_reply_context(
+    (
+        char,
+        pool_entries,
+        recent_hist,
+        recent_speaker,
+        prompt,
+        contents_payload,
+        gen_params,
+        budget,
+    ) = _prepare_reply_context(
         char_key, instruction, is_guide, archive_context, knowledge_context, media_context, image_attachments
     )
     active_entries = _select_active_pool_entries(pool_entries)
@@ -565,6 +792,7 @@ def generate_reply_sync(
             continue
         for model_name in FALLBACK_MODELS:
             started = time.monotonic()
+            out_txt = ""
             try:
                 cfg_kwargs = _model_cfg_kwargs(char, gen_params, budget)
                 resp = _attempt_model_sync(gemini_client, model_name, contents_payload, cfg_kwargs, budget)
@@ -572,6 +800,21 @@ def generate_reply_sync(
                 out_txt = _postprocess_model_output(
                     char_key, raw_out, recent_hist, knowledge_context, archive_context, media_context, is_guide
                 )
+                if out_txt and not is_guide and is_too_similar_to_recent(out_txt, recent_speaker):
+                    retry_payload = _append_prompt_note(contents_payload, _repeat_retry_note(recent_speaker))
+                    retry_resp = _attempt_model_sync(gemini_client, model_name, retry_payload, cfg_kwargs, budget)
+                    retry_raw = getattr(retry_resp, "text", None) or ""
+                    retry_out = _postprocess_model_output(
+                        char_key,
+                        retry_raw,
+                        recent_hist,
+                        knowledge_context,
+                        archive_context,
+                        media_context,
+                        is_guide,
+                    )
+                    if retry_out:
+                        out_txt = retry_out
                 if out_txt:
                     _record_ai_metric((time.monotonic() - started) * 1000.0)
                     record_api_usage("reply", ok=True, input_chars=len(prompt or ""), output_chars=len(out_txt))
@@ -581,6 +824,14 @@ def generate_reply_sync(
                     return out_txt
             except Exception as e:
                 last_err = e
+                if out_txt:
+                    _log.info("%s", f"[AI-ANTI-REPEAT] Giữ câu đầu cho {char['name']}: {e}")
+                    _record_ai_metric((time.monotonic() - started) * 1000.0)
+                    record_api_usage("reply", ok=True, input_chars=len(prompt or ""), output_chars=len(out_txt))
+                    record_channel_token_usage(target_channel_id, estimate_tokens(prompt) + estimate_tokens(out_txt))
+                    if cache_key:
+                        set_cached_reply(cache_key, char_key, out_txt)
+                    return out_txt
                 if _handle_gemini_error(e, char["name"], gemini_client, key_fp, len(prompt or "")):
                     break
                 continue
