@@ -9,6 +9,7 @@ import os
 import random
 import time
 import traceback
+from typing import Any
 
 from services.web_research import state_lock
 from shared.runtime_hooks import (
@@ -81,7 +82,7 @@ def _pick_random_lookup_snippet(max_lines: int = 12) -> tuple[str, str]:
     try:
         # Import trong hàm để services/ không tạo cạnh phụ thuộc tĩnh ngược lên core/.
         lookup_service = importlib.import_module("core.lookup_service")
-        candidates: list[tuple[object, str, str, str]] = []
+        candidates: list[tuple[Any, str, str, str]] = []
         for category in lookup_service.map_categories():
             kind = str(getattr(category, "kind", "") or getattr(category, "key", ""))
             for map_name in lookup_service.list_map_names(kind):
