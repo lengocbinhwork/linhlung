@@ -59,7 +59,7 @@
       ]
     },
     {
-      "id": "bang_hoi_khieu_chien_daily",
+      "id": "ai_la_gian_diep_daily",
       "days": [
         "mon",
         "tue",
@@ -69,21 +69,21 @@
         "sat",
         "sun"
       ],
-      "at": "05:02",
+      "at": "10:00",
       "delay_sec": 6,
       "mention_role": true,
       "mention_once": true,
       "free_chat_turns": 4,
       "free_chat_delay_sec": 12,
-      "free_chat_topic": "hoạt động Bang Hội Khiêu Chiến (Nhiệm Vụ Ngày, mở 05:00 mỗi ngày, cá nhân - khuyến khích cùng bang tổ đội tham gia)",
+      "free_chat_topic": "hoạt động Ai Là Gián Điệp (Nhiệm Vụ Ngày, Tập thể, mở 10:00 mỗi ngày, ghép tự do; 19:30 Thứ 7 chung kết; mỗi ván 1-2 gián điệp mô tả từ khoá và bỏ phiếu; thưởng Ngân Phiếu, CH Bang, Nguyên Liệu Rèn Mùa Giải Năm, Danh Hiệu Giới Hạn)",
       "messages": [
         [
           "char_1",
-          "<@&1576218045251067934> 05:00 mở hoạt động Bang Hội Khiêu Chiến (Nhiệm Vụ Ngày) rồi nè! Ai rảnh thì rủ nhau cùng bang tổ đội tham gia cho vui nhé."
+          "<@&1576218045251067934> 10:00 mở hoạt động Ai Là Gián Điệp (Nhiệm Vụ Ngày - Tập thể) rồi nè! Ghép tự do kiếm Ngân Phiếu, CH Bang, Nguyên Liệu Rèn Mùa Giải Năm với Danh Hiệu Giới Hạn thôi cả nhà ơi."
         ],
         [
           "char_2",
-          "Bang Hội Khiêu Chiến đã mở lúc 05:00 rồi đó! Nhiệm vụ cá nhân mỗi ngày, khuyến khích đi cùng tổ đội bang cho nhanh gọn."
+          "Ai Là Gián Điệp mở lúc 10:00 rồi đó! Mỗi ván 1-2 gián điệp, đấu trí qua mô tả từ khoá và bỏ phiếu — loại hết gián điệp là dân thường thắng, còn 3 người mà vẫn sót gián điệp là bên kia ăn. Tối Thứ 7 lúc 19:30 có chung kết nhé."
         ]
       ]
     },
