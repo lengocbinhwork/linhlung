@@ -316,13 +316,13 @@ class TestWalMaintenanceLoopGoiVacuum(unittest.IsolatedAsyncioTestCase):
 
         async def _fake_sleep(sec):
             calls.append(("sleep", sec))
-            return True  # kết thúc vòng lặp sau 1 lượt
+            return False  # dừng vòng lặp sau 1 lượt (thay cho việc chờ 6 giờ)
 
         import services.db_core as dc
 
         with (
             patch.object(schedulers, "time", clock),
-            patch.object(schedulers, "sleep_cancellable", _fake_sleep),
+            patch.object(schedulers, "_wait_interval", _fake_sleep),
             patch.object(dc, "run_wal_checkpoint", lambda mode="PASSIVE": calls.append(("checkpoint", mode)) or (0, 0, 0)),
             patch.object(
                 dc,
@@ -347,13 +347,13 @@ class TestWalMaintenanceLoopGoiVacuum(unittest.IsolatedAsyncioTestCase):
 
         async def _fake_sleep(sec):
             calls.append(("sleep", sec))
-            return True
+            return False  # dừng vòng lặp sau 1 lượt (thay cho việc chờ 6 giờ)
 
         import services.db_core as dc
 
         with (
             patch.object(schedulers, "time", clock),
-            patch.object(schedulers, "sleep_cancellable", _fake_sleep),
+            patch.object(schedulers, "_wait_interval", _fake_sleep),
             patch.object(
                 dc, "run_wal_checkpoint", lambda mode="PASSIVE": calls.append(("checkpoint", mode)) or (0, 0, 0)
             ),

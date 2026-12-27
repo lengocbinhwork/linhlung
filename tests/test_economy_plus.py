@@ -95,9 +95,13 @@ class TestEconomyPlus(unittest.TestCase):
         self.assertIn("NEXT Tech", info)
 
     def test_stock_market_buy_sell_and_leaderboard(self):
-        ep.add_currency("u1", "Alice", "nganphieu", 5000)
+        # Giá cổ phiếu lấy từ MỘT nguồn duy nhất (economy/stock_ui.STOCK_CATALOG);
+        # SUSI thật có giá ~51k nên phải nạp đủ tiền, không dựa vào giá legacy 120.
+        from economy.stock_ui import STOCK_CATALOG
+        ep.add_currency("u1", "Alice", "nganphieu", 2_000_000)
         board = ep.get_stock_board_text()
         self.assertIn("SUSI", board)
+        self.assertIn(f"{STOCK_CATALOG['SUSI']['base_price']:,}", board)
 
         ok_buy, _ = ep.buy_stock("u1", "Alice", "SUSI", 10)
         self.assertTrue(ok_buy)

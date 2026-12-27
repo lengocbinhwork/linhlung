@@ -9,6 +9,7 @@ Hỗ trợ 3 nguồn dữ liệu:
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import json
 import os
 import re
@@ -153,6 +154,69 @@ def build_fts_match_query(query: str, operator: str = "AND") -> str:
     return op.join(f'"{tok}"*' for tok in tokens[:12])
 
 
+def knowledge_source_key(category: str, subject: str, fact: str) -> str:
+    """Khóa ổn định cho một mục ``knowledge`` trong FTS5.
+
+    ``subject`` thường rỗng (giá trị mặc định của bảng) nên nếu chỉ dùng
+    ``category:subject`` thì mọi fact không có chủ đề sẽ ghi đè lên nhau trong FTS
+    (chỉ 1 dòng sống sót cho mỗi category). Băm phần ``fact`` làm khóa dự phòng để
+    mỗi fact giữ đúng một dòng chỉ mục và có thể xoá/cập nhật chính xác.
+    """
+    cat = str(category or "chung").strip().lower()
+    sub = str(subject or "").strip().lower()
+    if sub:
+        return f"{cat}:{sub}"
+    digest = hashlib.sha1(str(fact or "").strip().encode("utf-8")).hexdigest()[:16]
+    return f"{cat}:#{digest}"
+
+
+def sync_all_knowledge_fts(conn: sqlite3.Connection | None = None) -> int:
+    """Dựng lại toàn bộ chỉ mục FTS5 cho bảng ``knowledge`` (tối đa MAX_KNOWLEDGE_ITEMS dòng).
+
+    Dùng sau mọi thao tác xoá/cập nhật/tỉa bớt tri thức để FTS không còn dòng "ma"
+    (đã xoá) hoặc nội dung cũ (đã sửa). Chạy trong cùng transaction với caller.
+    """
+    def _apply(c: sqlite3.Connection) -> int:
+        if not is_fts5_available(c):
+            return 0
+        c.execute(f"DELETE FROM {_FTS_TABLE} WHERE source_type = 'knowledge'")
+        rows = c.execute("SELECT category, subject, fact FROM knowledge").fetchall()
+        payload = []
+        for r in rows:
+            cat = str(r[0] or "chung").strip() or "chung"
+            sub = str(r[1] or "").strip()
+            fact = str(r[2] or "").strip()
+            if not sub and not fact:
+                continue
+            payload.append((
+                "knowledge",
+                knowledge_source_key(cat, sub, fact),
+                cat,
+                sub,
+                fact,
+                _strip_vn_accents(sub),
+                _strip_vn_accents(fact),
+            ))
+        if payload:
+            c.executemany(
+                f"INSERT INTO {_FTS_TABLE} "
+                "(source_type, source_key, category, title, content, title_ascii, content_ascii) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                payload,
+            )
+        return len(payload)
+
+    try:
+        if conn is not None:
+            return _apply(conn)
+        with _DB_LOCK:
+            with _connect() as c:
+                return _apply(c)
+    except sqlite3.Error as e:
+        _log.debug("[FTS5] Lỗi dựng lại chỉ mục knowledge: %s", e)
+        return 0
+
+
 def sync_knowledge_fts_item(
     source_type: str,
     source_key: str,
@@ -274,7 +338,7 @@ def _load_snapshot_entries(snapshot_path: str) -> list[tuple[str, str, str, str,
         fact = str(item.get("fact") or "").strip()
         if not sub and not fact:
             continue
-        source_key = f"{cat}:{sub}".lower()
+        source_key = knowledge_source_key(cat, sub, fact)
         # Snapshot tích lũy có dòng lặp y hệt -> chỉ giữ bản ghi đầu tiên cho mỗi source_key.
         if source_key in seen_keys:
             continue

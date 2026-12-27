@@ -34,7 +34,7 @@ class TestJobUI(unittest.TestCase):
             self.assertGreaterEqual(len(info["contracts"]), 2, code)
 
     def test_eligibility_checks_orbs_and_rival_stock(self):
-        ep.add_currency("u1", "Alice", "nganphieu", 5000)
+        ep.add_currency("u1", "Alice", "nganphieu", 2_000_000)
         # Missing 15 Orbs
         ok, checks, _ = job_ui.check_application_eligibility("u1", "VAPH")
         self.assertFalse(ok)
@@ -53,7 +53,7 @@ class TestJobUI(unittest.TestCase):
         self.assertTrue(ok3)
 
     def test_susi_rival_and_fee(self):
-        ep.add_currency("u2", "Bob", "nganphieu", 10000)
+        ep.add_currency("u2", "Bob", "nganphieu", 2_000_000)
         ep.add_currency("u2", "Bob", "vanngockhoa", 10)
         # SUSI rejects holders of rival VAPH stock
         ep.buy_stock("u2", "Bob", "VAPH", 2)

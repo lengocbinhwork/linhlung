@@ -18,11 +18,22 @@ OUT_DIR = str(
 )
 DRIVE_SUBFOLDER = "Backups ZIP"
 EXCLUDE_DIRS = {"venv", "backups", "os_backups", "chat_logs", "__pycache__", ".git", ".mypy_cache", ".ruff_cache"}
-EXCLUDE_FILES = {".env", "token.json", "reminder_sent.json"}
-EXCLUDE_EXTS = {".pyc", ".pyo", ".zip", ".log"}
+EXCLUDE_FILES = {
+    ".env",
+    "token.json",
+    "gdrive_credentials_3.json",
+    "reminder_sent.json",
+    "holiday_sent.json",
+    ".code_sync_state.json",
+}
+EXCLUDE_EXTS = {".pyc", ".pyo", ".zip", ".log", ".pem", ".key", ".db-wal", ".db-shm"}
 if BASE_DIR not in sys.path:
     sys.path.insert(0, BASE_DIR)
-from googleapiclient.http import MediaFileUpload
+try:  # thư viện Google là tuỳ chọn: thiếu nó chỉ mất chức năng upload, không được làm
+    # hỏng `import scripts.backup_and_upload_drive` (test import-hygiene, CLI --help...).
+    from googleapiclient.http import MediaFileUpload
+except ImportError:  # pragma: no cover - môi trường tối giản
+    MediaFileUpload = None  # type: ignore[assignment,misc]
 from services import gdrive_sync
 def should_skip(rel_path: str) -> bool:
     parts = rel_path.replace("\\", "/").split("/")
@@ -30,6 +41,8 @@ def should_skip(rel_path: str) -> bool:
         return True
     name = parts[-1]
     if name in EXCLUDE_FILES or name.endswith(tuple(EXCLUDE_EXTS)):
+        return True
+    if name.endswith("_state.json"):
         return True
     if ".db" in name and (name.endswith(".db") or ".db-" in name or name.endswith(".db.bak")):
         return True

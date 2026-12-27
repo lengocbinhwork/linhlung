@@ -525,6 +525,23 @@ def transfer_currency(
                 f"UPDATE economy_wallets SET {col} = {col} + ?, updated_at = ? WHERE discord_id = ?",
                 (amt, _now_iso(), str(to_id)),
             )
+            # Sổ cái 2 chiều: thiếu 2 dòng này thì mọi lệnh chuyển tiền P2P (schuyen/
+            # stangtien) vô hình trong `sls` và trong audit — không thể truy vết khi có
+            # lỗi nhân bản tiền. Ghi trong cùng transaction với bút toán ví.
+            bal_from = conn.execute(
+                f"SELECT {col} AS v FROM economy_wallets WHERE discord_id = ?", (str(from_id),)
+            ).fetchone()
+            bal_to = conn.execute(
+                f"SELECT {col} AS v FROM economy_wallets WHERE discord_id = ?", (str(to_id),)
+            ).fetchone()
+            _record_tx_locked(
+                conn, str(from_id), "transfer_out", -amt,
+                int(bal_from["v"]) if bal_from else 0, f"Chuyển cho {to_name}",
+            )
+            _record_tx_locked(
+                conn, str(to_id), "transfer_in", amt,
+                int(bal_to["v"]) if bal_to else 0, f"Nhận từ {from_name}",
+            )
             if ckey == "xu":
                 conn.execute("UPDATE game_stats SET tickets = MAX(0, tickets - ?) WHERE discord_id = ?", (amt, str(from_id)))
                 conn.execute(
@@ -683,38 +700,22 @@ def do_work_shift(discord_id: str, display_name: str = "") -> tuple[bool, str]:
 # 4. THỊ TRƯỜNG CỔ PHIẾU ẢO (STOCK MARKET)
 # ==============================================================================
 def _seed_and_drift_stocks_locked(conn) -> list[dict[str, Any]]:
-    now_t = time.time()
-    rows = conn.execute("SELECT * FROM stock_market ORDER BY symbol ASC").fetchall()
-    existing = {str(r["symbol"]): dict(r) for r in rows}
-    for sym, info in COMPANIES.items():
-        if sym not in existing:
-            conn.execute(
-                "INSERT INTO stock_market (symbol, name, sector, price, prev_price, updated_ts) VALUES (?, ?, ?, ?, ?, ?)",
-                (sym, info["name"], info["sector"], info["base_price"], info["base_price"], now_t),
-            )
-            existing[sym] = {
-                "symbol": sym,
-                "name": info["name"],
-                "sector": info["sector"],
-                "price": info["base_price"],
-                "prev_price": info["base_price"],
-                "updated_ts": now_t,
-            }
-        elif now_t - float(existing[sym]["updated_ts"] or 0.0) >= _STOCK_DRIFT_INTERVAL_SEC:
-            old_p = int(existing[sym]["price"])
-            pct_bp = random.randint(-800, 850)  # -8.00% .. +8.50% (basis point)
-            new_p = max(
-                20,
-                int((Decimal(old_p) * (Decimal(10000) + Decimal(pct_bp)) / Decimal(10000)).to_integral_value(rounding=ROUND_HALF_UP)),
-            )
-            conn.execute(
-                "UPDATE stock_market SET prev_price = ?, price = ?, updated_ts = ? WHERE symbol = ?",
-                (old_p, new_p, now_t, sym),
-            )
-            existing[sym]["prev_price"] = old_p
-            existing[sym]["price"] = new_p
-            existing[sym]["updated_ts"] = now_t
-    return [existing[s] for s in COMPANIES]
+    """Trả về bảng giá cổ phiếu từ **một nguồn duy nhất** (``economy.stock_ui``).
+
+    Trước đây hàm này tự chèn 7 mã với ``COMPANIES[...]["base_price"]`` (giá legacy
+    95–210) trong khi ``economy/stock_ui.STOCK_CATALOG`` niêm yết 21 mã với giá thật
+    (2.663–12.155.814). Vì ``get_portfolio_text`` (lệnh ``sdanhmuc``) chạm hàm này
+    trước ``scp``, một DB mới tinh có thể bị ghi giá legacy vĩnh viễn cho 7 mã
+    (NEXT 210 thay vì 484.927) — sai lệch ~2.300 lần và không tự phục hồi.
+
+    Uỷ quyền cho ``stock_ui.ensure_and_drift_all_stocks_locked`` (nguồn giá duy nhất,
+    drift 10 phút, giữ nguyên ``total_shares``/``bankrupt``/lịch sử giá). Import đặt
+    trong hàm để tránh vòng import ``economy_plus`` <-> ``stock_ui``.
+    """
+    from economy import stock_ui
+
+    all_stocks = stock_ui.ensure_and_drift_all_stocks_locked(conn)
+    return list(all_stocks.values())
 
 
 def get_stock_board_text() -> str:

@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import os
 import socket
+import threading
 import time
 from datetime import datetime, timezone
 from typing import Any
@@ -21,7 +22,13 @@ DEFAULT_LOCK_NAME = "bot_running.lock"
 LOCK_FILE_ENV = "BOT_RUNNING_LOCK_FILE"
 MAINTENANCE_ENV = "DASHBOARD_MAINTENANCE_MODE"
 MAX_AGE_ENV = "BOT_LOCK_MAX_AGE_SEC"
+HEARTBEAT_ENV = "BOT_LOCK_HEARTBEAT_SEC"
 DEFAULT_MAX_AGE_SEC = 3600.0
+DEFAULT_HEARTBEAT_SEC = 60.0
+
+_HEARTBEAT_LOCK = threading.RLock()
+_HEARTBEAT_STOP: threading.Event | None = None
+_HEARTBEAT_THREAD: threading.Thread | None = None
 
 
 def lock_path(db_path: str | None = None) -> str:
@@ -46,6 +53,55 @@ def _hostname() -> str:
         return "unknown"
 
 
+def _heartbeat_interval() -> float:
+    raw = (os.environ.get(HEARTBEAT_ENV) or "").strip()
+    try:
+        val = float(raw)
+    except ValueError:
+        return DEFAULT_HEARTBEAT_SEC
+    return val if val > 0 else DEFAULT_HEARTBEAT_SEC
+
+
+def _heartbeat_loop(target: str, stop: threading.Event, interval: float) -> None:
+    """Làm mới ``mtime`` tệp cờ định kỳ để dashboard ở container khác thấy bot còn sống."""
+    while not stop.wait(interval):
+        try:
+            os.utime(target, None)
+        except OSError:  # pragma: no cover - tệp bị xoá/thay thế
+            return
+
+
+def start_heartbeat(path: str | None = None) -> None:
+    """Bật nhịp tim cho tệp cờ (idempotent; gọi lại sẽ thay nhịp cũ)."""
+    global _HEARTBEAT_STOP, _HEARTBEAT_THREAD
+    target = path or lock_path()
+    with _HEARTBEAT_LOCK:
+        stop_heartbeat()
+        stop = threading.Event()
+        thread = threading.Thread(
+            target=_heartbeat_loop,
+            args=(target, stop, _heartbeat_interval()),
+            name="bot-lock-heartbeat",
+            daemon=True,
+        )
+        _HEARTBEAT_STOP = stop
+        _HEARTBEAT_THREAD = thread
+        thread.start()
+
+
+def stop_heartbeat() -> None:
+    """Dừng nhịp tim (nếu có). Không xoá tệp cờ."""
+    global _HEARTBEAT_STOP, _HEARTBEAT_THREAD
+    with _HEARTBEAT_LOCK:
+        stop, thread = _HEARTBEAT_STOP, _HEARTBEAT_THREAD
+        _HEARTBEAT_STOP = None
+        _HEARTBEAT_THREAD = None
+    if stop is not None:
+        stop.set()
+    if thread is not None and thread.is_alive():
+        thread.join(timeout=1.0)
+
+
 def acquire(path: str | None = None) -> str:
     """Tạo tệp cờ cho tiến trình hiện tại và trả về đường dẫn."""
     target = path or lock_path()
@@ -63,11 +119,15 @@ def acquire(path: str | None = None) -> str:
         f.flush()
         os.fsync(f.fileno())
     os.replace(tmp, target)
+    # Không có heartbeat, sau MAX_AGE_SEC dashboard (container khác) coi bot đã dừng và
+    # cho phép ghi đè DB đang mở -> hỏng dữ liệu. Xem V6.1 mục 6 (an toàn phục hồi).
+    start_heartbeat(target)
     return target
 
 
 def release(path: str | None = None) -> None:
     """Xóa tệp cờ (bỏ qua nếu không tồn tại)."""
+    stop_heartbeat()
     target = path or lock_path()
     try:
         os.remove(target)

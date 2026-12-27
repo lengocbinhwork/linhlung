@@ -254,7 +254,10 @@ if discord is not None:  # pragma: no cover - phần UI Discord
         def __init__(self, currency_key: str) -> None:
             self.currency_key = normalize_currency(currency_key) or "nganphieu"
             label = currency_label(self.currency_key)
-            super().__init__(title=f"💰 Cộng/Trừ {label}"[:45], custom_id=MODAL_CURRENCY_ID)
+            # KHÔNG đặt custom_id cố định: discord.py lưu modal trong một map toàn cục theo
+            # custom_id, nên hai admin mở modal cùng lúc sẽ đè instance của nhau và
+            # submit của người trước chạy trên currency_key của người sau.
+            super().__init__(title=f"💰 Cộng/Trừ {label}"[:45])
             self.user_input: Any = discord.ui.TextInput(
                 label="Người nhận (user_id hoặc @mention)",
                 placeholder="vd: @Tên hoặc ID người dùng",
@@ -309,7 +312,7 @@ if discord is not None:  # pragma: no cover - phần UI Discord
         def __init__(self, currency_key: str) -> None:
             self.currency_key = normalize_currency(currency_key) or "nganphieu"
             label = currency_label(self.currency_key)
-            super().__init__(title=f"🎁 Tặng quà all — {label}"[:45], custom_id=MODAL_GIFT_ID)
+            super().__init__(title=f"🎁 Tặng quà all — {label}"[:45])
             self.amount_input: Any = discord.ui.TextInput(
                 label="Số lượng mỗi ví",
                 placeholder="vd: 1000",
@@ -355,6 +358,7 @@ if discord is not None:  # pragma: no cover - phần UI Discord
             self.currency_key = normalize_currency(currency_key) or "nganphieu"
             self.amount = int(amount)
             self.reason = reason
+            self._busy = False
 
         @discord.ui.button(
             label="✅ Xác nhận phát",
@@ -366,14 +370,25 @@ if discord is not None:  # pragma: no cover - phần UI Discord
             if not _is_admin(interaction):
                 await _deny(interaction)
                 return
-            await _defer(interaction)
-            ok, text = await gift_all(
-                interaction.user,
-                self.currency_key,
-                self.amount,
-                self.reason,
-                channel_id=getattr(interaction, "channel_id", 0) or 0,
-            )
+            if self._busy:
+                # Bấm đúp/retry trên cùng một tin nhắn xác nhận sẽ phát quà 2 lần.
+                await _reply(interaction, "⏳ Đang phát quà, vui lòng chờ kết quả ở tin nhắn phía trên.")
+                return
+            self._busy = True
+            for _child in self.children:
+                if hasattr(_child, "disabled"):
+                    _child.disabled = True
+            try:
+                await _defer(interaction)
+                ok, text = await gift_all(
+                    interaction.user,
+                    self.currency_key,
+                    self.amount,
+                    self.reason,
+                    channel_id=getattr(interaction, "channel_id", 0) or 0,
+                )
+            finally:
+                self._busy = False
             if not await _edit_ephemeral(interaction, text):
                 await _reply(interaction, text)
 

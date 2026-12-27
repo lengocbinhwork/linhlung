@@ -11,7 +11,11 @@ ROOT = Path(__file__).resolve().parent.parent
 
 class TestV7AuditPatches2(unittest.TestCase):
     def test_all_created_tables_in_allowed_schema_tables(self) -> None:
-        db_src = (ROOT / "services/db_core.py").read_text(encoding="utf-8")
+        # DDL nằm ở services/db_schema.py (db_core.py không có CREATE TABLE), nên đọc
+        # db_core.py làm test luôn rỗng. Quét cả 2 tệp để allowlist thực sự được kiểm.
+        db_src = (ROOT / "services/db_schema.py").read_text(encoding="utf-8") + (
+            ROOT / "services/db_core.py"
+        ).read_text(encoding="utf-8")
         created = set(re.findall(r"CREATE TABLE IF NOT EXISTS\s+([A-Za-z_][A-Za-z0-9_]*)", db_src))
         missing = sorted(created - set(db_core._ALLOWED_SCHEMA_TABLES))
         self.assertEqual(missing, [], f"Thiếu bảng trong _ALLOWED_SCHEMA_TABLES: {missing}")
@@ -28,9 +32,16 @@ class TestV7AuditPatches2(unittest.TestCase):
             conn.close()
 
     def test_env_example_covers_all_config_keys(self) -> None:
-        cfg_src = (ROOT / "core/config.py").read_text(encoding="utf-8")
+        # core/config.py chỉ re-export; biến môi trường thật được đọc ở shared/config.py,
+        # dashboard/app.py và shared/logger_setup.py. Trước đây test đọc core/config.py nên
+        # luôn rỗng -> "xanh giả" dù .env.example thiếu hoàn toàn.
+        sources = ("shared/config.py", "dashboard/app.py", "shared/logger_setup.py", "shared/bot_lock.py")
         env_src = (ROOT / ".env.example").read_text(encoding="utf-8")
-        cfg_keys = set(re.findall(r"(?:os\.getenv|_env_int|_env_float|_env_bool|_env_list)\(\s*['\"]([A-Z0-9_]+)['\"]", cfg_src))
+        pattern = r"(?:os\.getenv|os\.environ\.get|_env_int|_env_float|_env_bool|_env_list)\(\s*['\"]([A-Z0-9_]+)['\"]"
+        cfg_keys: set[str] = set()
+        for rel in sources:
+            cfg_keys |= set(re.findall(pattern, (ROOT / rel).read_text(encoding="utf-8")))
+        self.assertGreater(len(cfg_keys), 30, "Không quét được biến môi trường của cấu hình")
         ex_keys = set(re.findall(r"^([A-Z0-9_]+)=", env_src, re.MULTILINE))
         missing = sorted(cfg_keys - ex_keys)
         self.assertEqual(missing, [], f"Thiếu biến môi trường trong .env.example: {missing}")

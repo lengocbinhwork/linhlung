@@ -331,6 +331,40 @@ def list_backups(backup_dir: str | None = None) -> list[str]:
     )
 
 
+def _fsync_path(path: str) -> None:
+    """Ép dữ liệu tệp xuống đĩa (best-effort, không làm hỏng luồng phục hồi)."""
+    try:
+        with open(path, "rb") as fh:
+            os.fsync(fh.fileno())
+    except OSError:
+        _log.debug("Không fsync được %s", path, exc_info=True)
+
+
+def _fsync_dir(path: str) -> None:
+    """fsync thư mục chứa tệp vừa rename (bền vững mục tin cậy)."""
+    if os.name == "nt":  # pragma: no cover
+        return
+    try:
+        fd = os.open(path, os.O_RDONLY)
+    except OSError:
+        return
+    try:
+        os.fsync(fd)
+    except OSError:
+        _log.debug("Không fsync được thư mục %s", path, exc_info=True)
+    finally:
+        os.close(fd)
+
+
+def _integrity_ok(path: str) -> bool:
+    try:
+        with sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=5) as conn:
+            row = conn.execute("PRAGMA integrity_check;").fetchone()
+    except sqlite3.Error:
+        return False
+    return bool(row and str(row[0]).lower() == "ok")
+
+
 def restore_backup(
     filename: str,
     *,
@@ -370,18 +404,28 @@ def restore_backup(
     tmp = f"{dst}.restore.tmp"
     try:
         shutil.copyfile(src, tmp)
+        # fsync trước khi rename: nếu tiến trình/máy chết ngay sau os.replace, tệp DB mới
+        # có thể rỗng/thiếu trang trong khi bản cũ đã bị thay thế.
+        _fsync_path(tmp)
+        # Xoá WAL/SHM TRƯỚC khi thay tệp DB. Nếu xoá sau, một khung WAL cũ còn sót lại sẽ
+        # được SQLite replay lên DB vừa phục hồi -> "database disk image is malformed"
+        # hoặc hồi sinh dữ liệu đã mất.
+        for suffix in ("-wal", "-shm"):
+            try:
+                os.remove(dst + suffix)
+            except OSError:
+                _log.debug("Không xoá được %s (có thể không tồn tại)", dst + suffix)
         os.replace(tmp, dst)
+        _fsync_path(dst)
+        _fsync_dir(os.path.dirname(os.path.abspath(dst)))
     finally:
         if os.path.exists(tmp):
             try:
                 os.remove(tmp)
             except OSError:
                 _log.debug("Không xoá được file restore tạm %s", tmp, exc_info=True)
-    for suffix in ("-wal", "-shm"):
-        try:
-            os.remove(dst + suffix)
-        except OSError:
-            _log.debug("Không xoá được %s (có thể không tồn tại)", dst + suffix)
+    if not _integrity_ok(dst):
+        raise ValueError("Bản phục hồi không vượt qua integrity_check sau khi ghi. Khởi động lại bot và kiểm tra thủ công.")
     return {"restored": name, "requires_restart": True}
 
 
@@ -589,6 +633,9 @@ class DashboardHandler(BaseHTTPRequestHandler):
 
     server_version = "LinhLungDashboard/1.0"
     sys_version = ""
+    # Chặn slowloris: mặc định BaseHTTPRequestHandler không có timeout nên một client
+    # giữ kết nối mãi sẽ ghim 1 thread của ThreadingHTTPServer.
+    timeout = 20
 
     def log_message(self, fmt: str, *args: Any) -> None:
         _log.info("[DASHBOARD] %s - %s", self.address_string(), fmt % args)
@@ -669,7 +716,13 @@ class DashboardHandler(BaseHTTPRequestHandler):
         if not expected:
             self._send_json(403, {"error": f"API ghi bị tắt: chưa đặt {ADMIN_TOKEN_ENV}."})
             return False
-        if not supplied or not hmac.compare_digest(expected, supplied):
+        try:
+            token_ok = bool(supplied) and hmac.compare_digest(expected, supplied)
+        except TypeError:
+            # hmac.compare_digest chỉ nhận chuỗi ASCII; header chứa ký tự Unicode sẽ ném
+            # TypeError và làm rơi cả request (500). Coi đó là token sai.
+            token_ok = False
+        if not token_ok:
             _register_token_failure(self._client_ip())
             self._send_json(401, {"error": "Unauthorized"})
             return False

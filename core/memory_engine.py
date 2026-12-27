@@ -56,6 +56,16 @@ def init_db() -> None:
 # ==============================================================================
 # KNOWLEDGE TABLE
 # ==============================================================================
+def _sync_knowledge_fts(conn) -> None:
+    """Dựng lại chỉ mục FTS5 của bảng knowledge (bỏ qua an toàn nếu FTS5 không có)."""
+    try:
+        from services.fts_search import sync_all_knowledge_fts
+
+        sync_all_knowledge_fts(conn=conn)
+    except sqlite3.Error:
+        _log.debug("Đồng bộ FTS knowledge thất bại (bỏ qua, dữ liệu chính đã ghi)", exc_info=True)
+
+
 def upsert_knowledge_item(
     category: str,
     subject: str,
@@ -102,6 +112,9 @@ def upsert_knowledge_item(
                         """,
                         (clean_cat, clean_sub or r["subject"], new_fact, source, new_pinned, new_score, now_str, r["id"]),
                     )
+                    # Sửa nội dung mà không cập nhật FTS5 sẽ để lại nội dung cũ trong chỉ mục
+                    # (tìm kiếm trả về fact đã sửa/đã xoá) -> dựng lại chỉ mục trong cùng transaction.
+                    _sync_knowledge_fts(conn)
                     conn.commit()
                     return True
 
@@ -128,18 +141,7 @@ def upsert_knowledge_item(
                     """,
                     (excess,),
                 )
-            try:
-                from services.fts_search import sync_knowledge_fts_item
-                sync_knowledge_fts_item(
-                    "knowledge",
-                    f"{clean_cat}:{clean_sub}".lower(),
-                    clean_cat,
-                    clean_sub,
-                    clean_fact,
-                    conn=conn,
-                )
-            except sqlite3.Error:
-                _log.debug("Đồng bộ FTS knowledge thất bại (bỏ qua, dữ liệu chính đã ghi)", exc_info=True)
+            _sync_knowledge_fts(conn)
             conn.commit()
             return True
 
@@ -186,7 +188,15 @@ def format_relevant_knowledge(query_text: str, stopwords: set[str] | None = None
             continue
         if asking_kn and not any(w in hay for w in ("kỳ ngộ", "đại cát", "trung cát", "tiểu cát", "hung")):
             continue
-        hits = sum(2 for kw in keywords if kw in hay)
+        # Người dùng Việt Nam rất thường gõ không dấu ("toa do bang quynh"). FTS5 đã
+        # chuẩn hoá dấu khi lập chỉ mục, nhưng đường trả lời AI lại so khớp nguyên văn
+        # -> không tìm được gì. Chuẩn hoá cả hai vế và so khớp theo ranh giới từ
+        # (tránh "ăn" khớp trong "săn") để giữ đúng ngữ nghĩa.
+        hay_norm = _strip_vn_accents(hay)
+        hits = sum(
+            2 for kw in keywords
+            if kw and re.search(rf"(?<!\w){re.escape(_strip_vn_accents(kw))}(?!\w)", hay_norm)
+        )
         if hits > 0:
             bonus = (3 if x.get("pinned") else 0) + min(3, int(x.get("score") or 1) // 2)
             scored.append((hits + bonus, x["fact"]))
@@ -229,7 +239,11 @@ def has_specific_knowledge_match(query_text: str, stopwords: set[str] | None = N
                 continue
         if asking_hong_tran and "hồng trần" not in hay:
             continue
-        hits = sum(1 for kw in target_kws if re.search(rf"\b{re.escape(kw)}\b", hay))
+        hay_norm = _strip_vn_accents(hay)
+        hits = sum(
+            1 for kw in target_kws
+            if kw and re.search(rf"(?<!\w){re.escape(_strip_vn_accents(kw))}(?!\w)", hay_norm)
+        )
         if hits >= needed_hits:
             return True
     return False

@@ -347,10 +347,9 @@ if discord is not None and hasattr(discord, "ui") and hasattr(discord.ui, "Butto
             u = interaction.user
             uname = getattr(u, "display_name", None) or u.name
             ok, msg = await asyncio.to_thread(place_round_bet, self.round_state, str(u.id), uname, self.pick, amt)
-            if ok:
-                await interaction.response.send_message(msg)
-            else:
-                await interaction.response.send_message(msg, ephemeral=True)
+            # Response của component KHÔNG kế thừa ephemeral của tin nhắn gốc: thiếu
+            # ephemeral=True thì mỗi lượt đặt cược thành công lại đăng công khai vào kênh.
+            await interaction.response.send_message(msg, ephemeral=True)
 
     class QuickEditModal(discord.ui.Modal, title="Sửa 5 Lối Tắt Đặt Cược Nhanh"):
         presets_input = discord.ui.TextInput(label="5 mức cược (cách nhau dấu phẩy)", placeholder="10k, 50k, 100k, 250k, 500k", required=True, max_length=100)
@@ -453,10 +452,7 @@ if discord is not None and hasattr(discord, "ui") and hasattr(discord.ui, "Butto
                 )
                 return
             ok, msg = await asyncio.to_thread(place_round_bet, round_state, uid, uname, pick, amt)
-            if ok:
-                await interaction.response.send_message(msg)
-            else:
-                await interaction.response.send_message(msg, ephemeral=True)
+            await interaction.response.send_message(msg, ephemeral=True)
         else:
             await interaction.response.send_modal(ManualBetModal(round_state, pick, label))
 
@@ -579,7 +575,15 @@ async def _launch_panel(channel, game_key: str) -> None:
     async def _finish():
         try:
             await asyncio.sleep(_ROUND_DURATION_SEC)
-            state["active"] = False
+            # Đóng cửa cược và chốt ảnh chụp danh sách cược trong CÙNG khóa với
+            # place_round_bet: nếu chỉ gán active=False (không khóa) thì một lượt cược
+            # đang chờ DB có thể chèn vào dict sau khi settlement bắt đầu -> ví bị trừ mà
+            # không được trả, hoặc "dictionary changed size during iteration" làm hỏng
+            # toàn bộ lượt trả thưởng.
+            with _ROUND_BET_LOCK:
+                state["active"] = False
+                state["bets_snapshot"] = dict(state.get("bets") or {})
+            state["bets"] = state["bets_snapshot"]
             try:
                 if view is not None:
                     for child in view.children:

@@ -93,6 +93,22 @@ def is_auto_chat_blocked() -> bool:
     return get_auto_chat_block_reason() is not None
 
 
+async def _wait_interval(total_sec: float, step_sec: float = 30.0) -> bool:
+    """Ngủ đủ ``total_sec`` bất kể trạng thái auto-chat; chỉ thoát sớm khi task bị huỷ.
+
+    Khác ``sleep_cancellable`` (trả ``False`` ngay khi bang chiến/lễ hội đang bật để tạm
+    dừng auto-chat): vòng lặp bảo trì DB phải ngủ thật, nếu không sẽ quay vòng liên tục
+    suốt thời gian sự kiện và chạy checkpoint/VACUUM liên tục dưới ``_DB_LOCK``.
+    """
+    rem = max(0.0, float(total_sec))
+    step = max(1.0, float(step_sec))
+    while rem > 0:
+        chunk = min(step, rem)
+        await asyncio.sleep(chunk)
+        rem -= chunk
+    return True
+
+
 async def sleep_cancellable(total_sec: float, step_sec: float = 5.0) -> bool:
     rem = max(0.0, float(total_sec))
     step = max(1.0, float(step_sec))
@@ -677,5 +693,8 @@ async def wal_maintenance_loop(bot, interval_sec: float = 21600.0):
                 )
             except DB_ERRORS as exc:
                 _log.warning("[VACUUM-MAINT] Lỗi thu hồi dung lượng DB: %s", exc)
-        if await sleep_cancellable(interval_sec):
+        # KHÔNG dùng sleep_cancellable ở đây: hàm đó trả False ngay khi bang chiến/lễ hội
+        # đang bật (nghĩa là "tạm dừng auto-chat"), nên vòng lặp 6 giờ sẽ quay vòng liên
+        # tục trong suốt sự kiện, chạy checkpoint + VACUUM liên tục và giữ _DB_LOCK.
+        if not await _wait_interval(interval_sec):
             break

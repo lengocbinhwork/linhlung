@@ -174,7 +174,8 @@ _ALLOWED_SCHEMA_TABLES = frozenset({
     "bank_accounts", "api_usage_daily", "user_game_prefs", "game_stats",
     "game_rounds", "game_transactions", "game_quests_daily", "game_cooldowns",
     "event_claims", "member_collections", "stock_market", "stock_price_history",
-    "stock_holdings", "user_jobs", "job_activity_logs", "user_titles", "red_envelopes", "pending_bets", "api_key_cooldowns", "ai_channel_usage_daily", "ai_reply_cache",
+    "stock_holdings", "user_jobs", "job_activity_logs", "user_titles", "red_envelopes", "pending_bets",
+    "api_key_cooldowns", "ai_channel_usage_daily", "ai_reply_cache", "schema_migrations",
 })
 
 
@@ -233,11 +234,23 @@ def init_db(on_after_init=None) -> None:
                     pending_data_migrations = _pending_data_migration_versions(pre_conn)
             except sqlite3.Error:
                 cur_ver, has_tables, pending_data_migrations = 0, True, []
+            if has_tables and cur_ver > _SCHEMA_VERSION:
+                # Hạ cấp binary trên DB mới hơn: KHÔNG được ghi đè user_version, nếu không
+                # lần chạy lại của bản mới sẽ bỏ qua migration v15+ và chết vì thiếu cột.
+                raise RuntimeError(
+                    f"[MIGRATE] DB đang ở schema v{cur_ver}, mới hơn bản chạy hiện tại (v{_SCHEMA_VERSION}). "
+                    "Dừng lại để tránh hạ cấp lược đồ; hãy dùng đúng phiên bản code hoặc phục hồi snapshot."
+                )
             if has_tables and (cur_ver != _SCHEMA_VERSION or pending_data_migrations):
                 stamp = datetime.now(_VN_TZ).strftime("%Y%m%d_%H%M%S")
                 tag = f"_dm{''.join(str(v) for v in pending_data_migrations)}" if pending_data_migrations else ""
                 pre_backup = os.path.join(BACKUP_DIR, f"pre_v{_SCHEMA_VERSION}{tag}_{stamp}.db")
                 if not create_db_backup(pre_backup):
+                    # Dọn tệp snapshot dở/hỏng để không để lại rác trong backups/.
+                    try:
+                        os.remove(pre_backup)
+                    except OSError:
+                        _log.debug("Không xóa được snapshot lỗi: %s", pre_backup, exc_info=True)
                     raise RuntimeError(f"[MIGRATE] Không tạo được snapshot DB trước khi nâng cấp: {pre_backup}")
                 if not verify_db_integrity(pre_backup):
                     try:
@@ -437,6 +450,31 @@ def prune_old_db_backups(
     return removed
 
 
+def _fsync_file(path: str) -> None:
+    """Ép dữ liệu xuống đĩa trước khi đổi tên (atomic replace chỉ đảm bảo namespace)."""
+    try:
+        with open(path, "rb") as fh:
+            os.fsync(fh.fileno())
+    except OSError:
+        _log.debug("Không fsync được tệp %s", path, exc_info=True)
+
+
+def _fsync_dir(path: str) -> None:
+    """fsync thư mục để mục tin cậy của tên tệp mới cũng bền vững."""
+    if os.name == "nt":  # pragma: no cover - Windows không mở được thư mục
+        return
+    try:
+        fd = os.open(path, os.O_RDONLY)
+    except OSError:
+        return
+    try:
+        os.fsync(fd)
+    except OSError:
+        _log.debug("Không fsync được thư mục %s", path, exc_info=True)
+    finally:
+        os.close(fd)
+
+
 def create_db_backup(
     dest_path: str,
     *,
@@ -467,8 +505,15 @@ def create_db_backup(
                         os.remove(tmp_path + suffix)
                     except OSError:
                         _log.debug("Không xoá được %s của bản backup tạm", tmp_path + suffix, exc_info=True)
+            # fsync trước khi rename: nếu mất điện ngay sau os.replace, tệp đích có thể
+            # rỗng/thiếu trang dù đã "đổi tên thành công".
+            _fsync_file(tmp_path)
             os.replace(tmp_path, dest_path)
-            ok = os.path.exists(dest_path)
+            _fsync_dir(os.path.dirname(os.path.abspath(dest_path)))
+            ok = os.path.exists(dest_path) and os.path.getsize(dest_path) > 0
+            if ok and not verify_db_integrity(dest_path):
+                _log.warning("[SQLITE-BACKUP] Bản sao lưu không qua integrity_check: %s", dest_path)
+                ok = False
             if ok and (keep_last is not None or max_age_days is not None):
                 prune_old_db_backups(
                     os.path.dirname(os.path.abspath(dest_path)),

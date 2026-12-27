@@ -116,10 +116,24 @@ def get_recent_gossip_context(limit: int = 5, max_age_sec: float = 21600.0) -> s
         lines.append(f"- {src}{x['speaker']}{meta}: '{x['text']}'")
     return "\n".join(lines)
 
+def _resync_knowledge_fts(conn) -> None:
+    """Dựng lại chỉ mục FTS5 của knowledge sau khi xoá/tỉa bớt dòng."""
+    try:
+        from services.fts_search import sync_all_knowledge_fts
+
+        sync_all_knowledge_fts(conn=conn)
+    except DB_IO_ERRORS:
+        _log.debug("Dựng lại FTS knowledge thất bại (bỏ qua)", exc_info=True)
+
+
 def delete_knowledge_by_id(item_id: int) -> bool:
     with _DB_LOCK:
         with _connect() as conn:
             cur = conn.execute("DELETE FROM knowledge WHERE id = ?", (int(item_id),))
+            if cur.rowcount > 0:
+                # FTS5 không tự đồng bộ theo bảng gốc: phải dựng lại chỉ mục, nếu không
+                # mục vừa xoá vẫn được trả về từ search_fts và vẫn được nạp vào prompt AI.
+                _resync_knowledge_fts(conn)
             conn.commit()
             return cur.rowcount > 0
 
@@ -145,6 +159,7 @@ def cleanup_stale_unpinned_knowledge(days: int = 21) -> int:
                     continue
             if stale_ids:
                 conn.executemany("DELETE FROM knowledge WHERE id = ?", stale_ids)
+                _resync_knowledge_fts(conn)
                 conn.commit()
                 removed = len(stale_ids)
     return removed

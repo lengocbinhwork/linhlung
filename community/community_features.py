@@ -303,8 +303,12 @@ def _make_taixiu_view(channel):
             )
             return
         amt = int(prefs.get("quick_bet_amount", 50))
-        ok, msg, rs = await _place_taixiu_bet(interaction.channel or channel, u_id, u_name, pick, amt)
-        await interaction.response.send_message(msg, ephemeral=not ok)
+        # Dùng đúng channel được truyền vào factory: hub Giải trí đường mở sòng trong
+        # "phòng ảo" (EphemeralChannel) theo (kênh, người dùng). Trước đây lấy
+        # interaction.channel nên phiên bị key theo kênh thật, panel luôn hiện "chưa có
+        # phiên" và kết quả bị phát công khai.
+        ok, msg, rs = await _place_taixiu_bet(channel, u_id, u_name, pick, amt)
+        await interaction.response.send_message(msg, ephemeral=True)
 
     async def _on_quick_cfg(interaction: discord.Interaction):
         u_id = str(interaction.user.id)

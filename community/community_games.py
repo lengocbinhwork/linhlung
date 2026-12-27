@@ -15,7 +15,7 @@ from shared.game_constants import gen_short_id
 from services.db_core import _DB_LOCK, _connect
 from community.community_activity import _resolve_tier_for_level, get_user_activity
 from economy.community_bank import get_bank_status
-from economy.economy_plus import XU_ICON
+from economy.economy_plus import XU_ICON, add_currency
 from community.community_core import (
     COIN_ICON,
     TAIXIU_SUM_MULTIPLIERS,
@@ -305,7 +305,9 @@ def claim_daily_quest_reward(discord_id: str, display_name: str = "") -> tuple[b
             if cur.rowcount != 1:
                 return False, "⏰ Hôm nay bạn đã nhận thưởng nhiệm vụ ngày rồi!"
     new_bal = add_coins(uid, 150, display_name)
-    _bump_game_stat(uid, display_name, tickets=1)
+    # Xu phải cộng vào ĐÚNG cột ví (economy_wallets.tickets) mà lệnh tiêu (atomic_spend_currency)
+    # đọc; trước đây chỉ cộng game_stats.tickets nên hiển thị "+1 Xu" nhưng `sdve` báo 0 Xu.
+    add_currency(uid, display_name, "xu", 1)
     record_tx(uid, "quest", 150, new_bal, "Thưởng nhiệm vụ ngày (+1 Xu)")
     return True, f"🎉 **{display_name}** hoàn thành nhiệm vụ ngày! Nhận **+150 Ngân phiếu {COIN_ICON}** và **+1 Xu {XU_ICON}** → Tổng: **{new_bal:,} Ngân phiếu {COIN_ICON}**."
 

@@ -78,10 +78,17 @@ def build_generation_params(
     else:
         max_tok = 180
 
+    # Với model "thinking", ngân sách suy nghĩ được trích từ max_output_tokens.
+    # Nếu budget >= cap thì phần trả lời công khai gần như bằng 0 (resp.text rỗng),
+    # khiến vòng lặp model coi như thất bại và đốt sạch dãy fallback.
+    thinking_budget = max(0, thinking_budget)
+    if thinking_budget:
+        max_tok = max(max_tok, thinking_budget + 512)
+
     return {
         "temperature": temperature,
         "max_output_tokens": max_tok,
-        "thinking_budget": max(0, thinking_budget),
+        "thinking_budget": thinking_budget,
     }
 
 

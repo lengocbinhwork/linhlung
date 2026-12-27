@@ -122,10 +122,15 @@ CODE_WATCH_FILES = sorted(
     and f.name not in FORBIDDEN_UPLOAD_NAMES
     and not any(part in ("tests", "scripts", "__pycache__", ".venv", "venv", "backups") for part in f.relative_to(BASE_DIR).parts)
 )
+#: Hậu tố tệp trạng thái runtime (Persistent View đã đăng/ghim) — mỗi máy một khác,
+#: đã nằm trong .gitignore, không được đồng bộ lên Drive hay đóng gói bàn giao.
+RUNTIME_STATE_SUFFIX = "_state.json"
 DATA_SYNC_FILES = sorted(
     f.relative_to(BASE_DIR).as_posix()
     for f in Path(DATA_DIR).rglob("*.json")
-    if f.is_file() and f.name not in FORBIDDEN_UPLOAD_NAMES
+    if f.is_file()
+    and f.name not in FORBIDDEN_UPLOAD_NAMES
+    and not f.name.endswith(RUNTIME_STATE_SUFFIX)
 )
 CODE_SYNC_STATE_FILE = os.getenv("CODE_SYNC_STATE_FILE", os.path.join(BASE_DIR, ".code_sync_state.json"))
 CODE_WATCH_INTERVAL_SEC = int(os.getenv("CODE_WATCH_INTERVAL_SEC", "60"))

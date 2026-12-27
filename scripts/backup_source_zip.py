@@ -16,14 +16,27 @@ OUT_DIR = str(
     (Path(_OUT_ENV).expanduser() if _OUT_ENV else Path(BASE_DIR) / "backups").resolve()
 )
 EXCLUDE_DIRS = {"venv", "backups", "os_backups", "chat_logs", "__pycache__", ".git", ".mypy_cache", ".ruff_cache"}
-EXCLUDE_FILES = {".env", "token.json", "reminder_sent.json"}
-EXCLUDE_EXTS = {".pyc", ".pyo", ".zip", ".log"}
+#: Bí mật + tệp trạng thái runtime. Trước đây thiếu 3 tên dưới nên gói bàn giao
+#: chứa .code_sync_state.json, gdrive_credentials_3.json và các data/*_state.json
+#: (state của Persistent View, mỗi máy một khác) — xem V6.1 mục 9.
+EXCLUDE_FILES = {
+    ".env",
+    "token.json",
+    "gdrive_credentials_3.json",
+    "reminder_sent.json",
+    "holiday_sent.json",
+    ".code_sync_state.json",
+}
+EXCLUDE_EXTS = {".pyc", ".pyo", ".zip", ".log", ".pem", ".key", ".db-wal", ".db-shm"}
 def should_skip(rel_path: str) -> bool:
     parts = rel_path.replace("\\", "/").split("/")
     if any(p in EXCLUDE_DIRS for p in parts[:-1]):
         return True
     name = parts[-1]
     if name in EXCLUDE_FILES or name.endswith(tuple(EXCLUDE_EXTS)):
+        return True
+    # Tệp trạng thái runtime của bảng Persistent View (data/admin_panel_state.json, ...)
+    if name.endswith("_state.json"):
         return True
     if ".db" in name and (name.endswith(".db") or ".db-" in name or name.endswith(".db.bak")):
         return True
@@ -42,6 +55,13 @@ def main() -> None:
                 if should_skip(rel_path):
                     continue
                 zf.write(full_path, arcname=rel_path)
+                count += 1
+        # Thư mục bind-mount bị prune khỏi os.walk, nhưng tệp .gitkeep phải có trong gói
+        # để bản sao lưu/checkout giữ được thư mục rỗng (Docker tạo thư mục root-owned nếu thiếu).
+        for keep_dir in ("backups", "chat_logs"):
+            keep_file = os.path.join(BASE_DIR, keep_dir, ".gitkeep")
+            if os.path.isfile(keep_file):
+                zf.write(keep_file, arcname=f"{keep_dir}/.gitkeep")
                 count += 1
     size_mb = os.path.getsize(zip_path) / (1024 * 1024)
     print(f"OK: {zip_path}")

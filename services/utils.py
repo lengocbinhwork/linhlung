@@ -6,8 +6,8 @@ _log = get_logger("utils")
 import os
 import re
 import threading
-from datetime import datetime, timedelta
-from zoneinfo import ZoneInfo
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 try:
     import discord
@@ -104,8 +104,29 @@ _GENERIC_QUERY_WORDS = {
 }
 
 
+_VN_TZ_NAME = "Asia/Ho_Chi_Minh"
+
+
+def _vn_tz():
+    """Múi giờ Việt Nam, có phương án dự phòng khi thiếu dữ liệu IANA.
+
+    ``zoneinfo`` cần tệp ``/usr/share/zoneinfo`` (hoặc gói ``tzdata``). Image
+    ``python:*-slim``, Termux/Android và Windows đều có thể không có sẵn, khi đó
+    ``ZoneInfo(...)`` ném ``ZoneInfoNotFoundError`` và mọi lệnh gọi ``vn_now()``
+    sẽ làm sập tác vụ. UTC+7 là múi giờ cố định của Việt Nam (không có DST) nên
+    phương án dự phòng cho kết quả y hệt.
+    """
+    try:
+        return ZoneInfo(_VN_TZ_NAME)
+    except (ZoneInfoNotFoundError, ValueError):  # pragma: no cover - phụ thuộc môi trường
+        return timezone(timedelta(hours=7))
+
+
+_VN_TZ = _vn_tz()
+
+
 def vn_now() -> datetime:
-    return datetime.now(ZoneInfo("Asia/Ho_Chi_Minh"))
+    return datetime.now(_VN_TZ)
 
 
 def get_vn_time_context() -> dict[str, str]:

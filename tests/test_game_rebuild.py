@@ -130,7 +130,7 @@ class TestGameRebuild(unittest.TestCase):
 
         for btype in ("xu", "fish", "hunt", "chop", "streak", "ticket"):
             title, _rows = cf.get_leaderboard_by_type(btype, 5)
-            self.assertTrue(title.startswith(("🏆", "🔥", "🎣", "🏹", "🪓", "🎫")))
+            self.assertTrue(title.startswith(("🏆", "🔥", "🎣", "🏹", "🪓", "🎫", "<:", "<a:")))
 
     def test_help_categories_and_no_underscore_commands(self):
         self.assertEqual(len(game_ui.HELP_CATEGORIES), 6)
