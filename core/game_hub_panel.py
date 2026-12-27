@@ -599,13 +599,15 @@ if discord is not None:
             if embed is None:
                 await run_prefix_command(interaction, "sjob", scope=SCOPE_GAME)
                 return
-            from economy.job_ui import JobHubView
-            view = JobHubView(getattr(interaction.user, "id", 0)) if JobHubView is not None else None
+            from economy import job_ui as _job_ui
+
+            job_view_cls: Any = getattr(_job_ui, "JobHubView", None)
+            view = job_view_cls(getattr(interaction.user, "id", 0)) if job_view_cls is not None else None
             await reply_ephemeral(interaction, embed=embed, view=view)
 
         async def _send_job_home(self, interaction: Any) -> None:
             uid = str(getattr(interaction.user, "id", 0))
-            uname = getattr(interaction.user, "display_name", None) or getattr(interaction.user, "name", "?")
+            uname = str(getattr(interaction.user, "display_name", None) or getattr(interaction.user, "name", None) or "?")
             await defer_ephemeral(interaction)
             embed, has_job = await asyncio.to_thread(build_employee_home_embed, uid, uname)
             if not has_job:

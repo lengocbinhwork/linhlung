@@ -232,36 +232,51 @@ def get_ai_metrics() -> dict[str, float | int | bool]:
 
 
 def _select_active_pool_entries(pool_entries: list) -> list[tuple[int, int, Any, str]]:
+    """Xoay vòng pool key và loại các key đang cooldown (đọc SQLite NGOÀI lock).
+
+    Bản cũ gọi ``get_key_cooldown_until`` (1 truy vấn SQLite) cho từng key **bên trong**
+    ``_API_POOL_LOCK`` trên event loop -> mỗi lượt AI chặn toàn bộ bot trong lúc đọc đĩa.
+    """
     now_epoch = time.time()
     now_mono = time.monotonic()
-    n_pool = len(pool_entries)
+    n_pool = max(1, len(pool_entries))
+    start_idx = 0
     with _API_POOL_LOCK:
         _st = get_state()
         start_idx = _st.api_rr_cursor % n_pool
         _st.api_rr_cursor = (_st.api_rr_cursor + 1) % n_pool
-        rotated = pool_entries[start_idx:] + pool_entries[:start_idx]
-        tagged = [(idx, tot, cli, get_key_fingerprint(cli, idx)) for idx, tot, cli in rotated]
-        active = []
-        cooling_scores = []
-        for item in tagged:
-            _, _, cli, fp = item
-            ram_until = _API_KEY_COOLDOWN_UNTIL.get(id(cli), 0.0)
-            db_until = get_key_cooldown_until(fp)
-            is_cooling = (ram_until > now_mono) or (db_until > now_epoch)
-            if not is_cooling:
-                active.append(item)
-            else:
-                cooling_scores.append((max(db_until - now_epoch, ram_until - now_mono), item))
+
+    rotated = pool_entries[start_idx:] + pool_entries[:start_idx]
+    tagged = [(idx, tot, cli, get_key_fingerprint(cli, idx)) for idx, tot, cli in rotated]
+
+    # Prefetch cooldown (SQLite) một lần/key, không giữ lock.
+    db_until_map: dict[str, float] = {}
+    for _idx, _tot, _cli, fp in tagged:
+        if fp not in db_until_map:
+            db_until_map[fp] = get_key_cooldown_until(fp)
+
+    active: list[tuple[int, int, Any, str]] = []
+    cooling_scores: list[tuple[float, tuple[int, int, Any, str]]] = []
+    for item in tagged:
+        _, _, cli, fp = item
+        ram_until = _API_KEY_COOLDOWN_UNTIL.get(id(cli), 0.0)
+        db_until = db_until_map.get(fp, 0.0)
+        if (ram_until > now_mono) or (db_until > now_epoch):
+            cooling_scores.append((max(db_until - now_epoch, ram_until - now_mono), item))
+        else:
+            active.append(item)
+
+    with _API_POOL_LOCK:
+        st = get_state()
+        st.ai_circuit_open = not active
         if not active:
-            _st.ai_circuit_open = True
             _log.warning(
                 "[AI-BREAKER] Toàn bộ %d API key đang cooldown — tạm dùng key hết hạn sớm nhất",
                 len(cooling_scores),
             )
-            cooling_scores.sort(key=lambda pair: pair[0])
-            active = [pair[1] for pair in cooling_scores]
-        else:
-            _st.ai_circuit_open = False
+    if not active:
+        cooling_scores.sort(key=lambda pair: pair[0])
+        active = [pair[1] for pair in cooling_scores]
     return active
 
 
@@ -294,24 +309,172 @@ def _postprocess_model_output(
     return out_txt
 
 
+def _error_code(err: BaseException) -> int | None:
+    """Lấy mã HTTP từ exception Gemini theo thuộc tính có cấu trúc, không đoán qua chuỗi."""
+    for attr in ("code", "status_code", "http_status"):
+        val = getattr(err, attr, None)
+        if isinstance(val, int):
+            return val
+        if isinstance(val, str) and val.strip().isdigit():
+            return int(val.strip())
+    args = getattr(err, "args", ())
+    if args and isinstance(args[0], int):
+        return int(args[0])
+    text = str(err)
+    # Chỉ nhận số 400/401/403/429/5xx khi nó đứng sau http/status/code — tránh câu văn
+    # kiểu "max 400 characters" bị hiểu nhầm thành lỗi 400 và huỷ cả dãy model.
+    m = re.search(r"(?:http|status|code)[^0-9]{0,4}([45]\d\d)\b", text, flags=re.IGNORECASE)
+    if m:
+        return int(m.group(1))
+    return None
+
+
+def _classify_gemini_error(err: BaseException) -> str:
+    """Phân loại lỗi: ``auth`` | ``quota`` | ``invalid`` | ``transient`` | ``other``."""
+    code = _error_code(err)
+    if code == 400:
+        return "invalid"
+    if code in (401, 403):
+        return "auth"
+    if code == 429:
+        return "quota"
+    if code is not None and 500 <= code <= 599:
+        return "transient"
+    low = str(err).lower()
+    if "resource_exhausted" in low or "quota" in low or "rate limit" in low:
+        return "quota"
+    if "api_key_invalid" in low or "invalid api key" in low or "unauthenticated" in low or "permission_denied" in low:
+        return "auth"
+    if "invalid_argument" in low or "unable to process input image" in low:
+        return "invalid"
+    if any(h in low for h in _TRANSIENT_HINTS):
+        return "transient"
+    return "other"
+
+
 def _handle_gemini_error(err: Exception, char_name: str, gemini_client: Any, key_fp: str, prompt_len: int) -> bool:
     """Xử lý lỗi gọi Gemini. Trả True nếu nên chuyển ngay sang API key kế tiếp."""
-    err_low = str(err).lower()
-    if "401" in err_low or "403" in err_low or "api_key_invalid" in err_low or "invalid api key" in err_low:
+    kind = _classify_gemini_error(err)
+    if kind == "auth":
+        # Ghi cooldown ra ngoài _API_POOL_LOCK: SQLite đồng bộ không được chặn event loop.
         with _API_POOL_LOCK:
             _API_KEY_COOLDOWN_UNTIL[id(gemini_client)] = time.monotonic() + _API_AUTH_COOLDOWN_SEC
         set_key_cooldown(key_fp, _API_AUTH_COOLDOWN_SEC, reason="401/403")
         record_api_usage("reply", ok=False, err_auth=True, input_chars=prompt_len)
         return True
-    if "429" in err_low or "resource_exhausted" in err_low or "quota" in err_low:
+    if kind == "quota":
         with _API_POOL_LOCK:
             _API_KEY_COOLDOWN_UNTIL[id(gemini_client)] = time.monotonic() + _API_COOLDOWN_SEC
         set_key_cooldown(key_fp, _API_COOLDOWN_SEC, reason="429")
         record_api_usage("reply", ok=False, err_429=True, input_chars=prompt_len)
         return True
-    if "invalid_argument" in err_low or "unable to process input image" in err_low or re.search(r"\b400\b", err_low):
+    if kind == "invalid":
         raise RuntimeError(f"Lỗi 400 INVALID_ARGUMENT từ dữ liệu đầu vào cho {char_name}: {err}") from err
     return False
+
+
+def _model_cfg_kwargs(char: dict[str, Any], gen_params: dict[str, Any], budget: int) -> dict[str, Any]:
+    cfg_kwargs = {
+        "system_instruction": char["prompt"],
+        "temperature": gen_params["temperature"],
+        "max_output_tokens": gen_params["max_output_tokens"],
+    }
+    if budget > 0 and types is not None and hasattr(types, "ThinkingConfig"):
+        cfg_kwargs["thinking_config"] = types.ThinkingConfig(thinking_budget=budget)
+    return cfg_kwargs
+
+
+def _build_generation_config(cfg_kwargs: dict[str, Any]) -> Any:
+    """Tạo ``GenerateContentConfig`` khi có SDK; trả None để test/CLI không SDK vẫn chạy."""
+    if types is None:
+        return None
+    return types.GenerateContentConfig(**cfg_kwargs)
+
+
+def _generate_once_sync(client: Any, model_name: str, payload: Any, cfg_kwargs: dict[str, Any]) -> Any:
+    try:
+        return client.models.generate_content(
+            model=model_name, contents=payload, config=_build_generation_config(cfg_kwargs)
+        )
+    except Exception as te:
+        # Một số model không hỗ trợ thinking_config: bỏ tham số rồi thử lại đúng 1 lần.
+        if "thinking_config" in cfg_kwargs:
+            fallback_cfg = {k: v for k, v in cfg_kwargs.items() if k != "thinking_config"}
+            return client.models.generate_content(
+                model=model_name, contents=payload, config=_build_generation_config(fallback_cfg)
+            )
+        raise te
+
+
+async def _generate_once_async(
+    client: Any, aio_models: Any, model_name: str, payload: Any, cfg_kwargs: dict[str, Any]
+) -> Any:
+    try:
+        if aio_models is not None and hasattr(aio_models, "generate_content"):
+            return await aio_models.generate_content(
+                model=model_name, contents=payload, config=_build_generation_config(cfg_kwargs)
+            )
+        return await asyncio.to_thread(_generate_once_sync, client, model_name, payload, cfg_kwargs)
+    except Exception as te:
+        if "thinking_config" in cfg_kwargs:
+            fallback_cfg = {k: v for k, v in cfg_kwargs.items() if k != "thinking_config"}
+            if aio_models is not None and hasattr(aio_models, "generate_content"):
+                return await aio_models.generate_content(
+                    model=model_name, contents=payload, config=_build_generation_config(fallback_cfg)
+                )
+            return await asyncio.to_thread(_generate_once_sync, client, model_name, payload, fallback_cfg)
+        raise te
+
+
+async def _attempt_model_async(
+    client: Any, model_name: str, payload: Any, cfg_kwargs: dict[str, Any], budget: int = 0
+) -> Any:
+    """Gọi 1 model với retry CÙNG model cho lỗi tạm thời (tách khỏi vòng fallback model).
+
+    Trước đây ``attempt`` tăng theo từng model nên "retry" thực chất chỉ là nghỉ rồi đổi
+    model, còn ``_AI_MAX_RETRIES`` không bao giờ chạm tới. Lỗi 400 dừng ngay (dữ liệu hỏng).
+    """
+    aio_models = getattr(getattr(client, "aio", None), "models", None)
+    last_err: BaseException | None = None
+    for attempt in range(_AI_MAX_RETRIES + 1):
+        try:
+            return await _generate_once_async(client, aio_models, model_name, payload, cfg_kwargs)
+        except Exception as exc:
+            last_err = exc
+            kind = _classify_gemini_error(exc)
+            if kind == "invalid":
+                raise RuntimeError(f"Lỗi 400 INVALID_ARGUMENT ở model {model_name}: {exc}") from exc
+            if kind != "transient" or attempt >= _AI_MAX_RETRIES:
+                raise
+            delay = _retry_delay(attempt, exc)
+            _log.info("[AI-RETRY] %s lỗi tạm thời, chờ %.2fs (lần %d/%d)", model_name, delay, attempt + 1, _AI_MAX_RETRIES)
+            await asyncio.sleep(delay)
+    if last_err is not None:  # pragma: no cover - vòng lặp luôn return/raise
+        raise last_err
+    raise RuntimeError(f"Không gọi được model {model_name}")
+
+
+def _attempt_model_sync(
+    client: Any, model_name: str, payload: Any, cfg_kwargs: dict[str, Any], budget: int = 0
+) -> Any:
+    """Bản đồng bộ của :func:`_attempt_model_async` (dùng cho slash command / to_thread)."""
+    last_err: BaseException | None = None
+    for attempt in range(_AI_MAX_RETRIES + 1):
+        try:
+            return _generate_once_sync(client, model_name, payload, cfg_kwargs)
+        except Exception as exc:
+            last_err = exc
+            kind = _classify_gemini_error(exc)
+            if kind == "invalid":
+                raise RuntimeError(f"Lỗi 400 INVALID_ARGUMENT ở model {model_name}: {exc}") from exc
+            if kind != "transient" or attempt >= _AI_MAX_RETRIES:
+                raise
+            delay = _retry_delay(attempt, exc)
+            _log.info("[AI-RETRY] %s lỗi tạm thời, chờ %.2fs (lần %d/%d)", model_name, delay, attempt + 1, _AI_MAX_RETRIES)
+            time.sleep(delay)
+    if last_err is not None:  # pragma: no cover
+        raise last_err
+    raise RuntimeError(f"Không gọi được model {model_name}")
 
 
 async def generate_reply_async(
@@ -345,50 +508,11 @@ async def generate_reply_async(
     for _k_idx, _k_tot, gemini_client, key_fp in active_entries:
         if gemini_client is None:
             continue
-        aio_models = getattr(getattr(gemini_client, "aio", None), "models", None)
-        attempt = 0
         for model_name in FALLBACK_MODELS:
             started = time.monotonic()
             try:
-                cfg_kwargs = {
-                    "system_instruction": char["prompt"],
-                    "temperature": gen_params["temperature"],
-                    "max_output_tokens": gen_params["max_output_tokens"],
-                }
-                if budget > 0 and hasattr(types, "ThinkingConfig"):
-                    cfg_kwargs["thinking_config"] = types.ThinkingConfig(thinking_budget=budget)
-                try:
-                    if aio_models is not None and hasattr(aio_models, "generate_content"):
-                        resp = await aio_models.generate_content(
-                            model=model_name,
-                            contents=contents_payload,
-                            config=types.GenerateContentConfig(**cfg_kwargs),
-                        )
-                    else:
-                        resp = await asyncio.to_thread(
-                            gemini_client.models.generate_content,
-                            model=model_name,
-                            contents=contents_payload,
-                            config=types.GenerateContentConfig(**cfg_kwargs),
-                        )
-                except Exception as te:
-                    if "thinking_config" in cfg_kwargs:
-                        cfg_kwargs.pop("thinking_config", None)
-                        if aio_models is not None and hasattr(aio_models, "generate_content"):
-                            resp = await aio_models.generate_content(
-                                model=model_name,
-                                contents=contents_payload,
-                                config=types.GenerateContentConfig(**cfg_kwargs),
-                            )
-                        else:
-                            resp = await asyncio.to_thread(
-                                gemini_client.models.generate_content,
-                                model=model_name,
-                                contents=contents_payload,
-                                config=types.GenerateContentConfig(**cfg_kwargs),
-                            )
-                    else:
-                        raise te
+                cfg_kwargs = _model_cfg_kwargs(char, gen_params, budget)
+                resp = await _attempt_model_async(gemini_client, model_name, contents_payload, cfg_kwargs, budget)
                 raw_out = getattr(resp, "text", None) or ""
                 out_txt = _postprocess_model_output(
                     char_key, raw_out, recent_hist, knowledge_context, archive_context, media_context, is_guide
@@ -402,13 +526,10 @@ async def generate_reply_async(
                     return out_txt
             except Exception as e:
                 last_err = e
+                # 401/403/429 -> xoay key; 400 -> dừng cả dãy (dữ liệu đầu vào hỏng);
+                # lỗi khác -> thử model kế tiếp, không retry trùng.
                 if _handle_gemini_error(e, char["name"], gemini_client, key_fp, len(prompt or "")):
                     break
-                delay = _retry_delay(attempt, e)
-                attempt += 1
-                if delay > 0 and attempt <= _AI_MAX_RETRIES:
-                    _log.info("[AI-RETRY] Lỗi tạm thời ở %s, chờ %.2fs (lần %d)", model_name, delay, attempt)
-                    await asyncio.sleep(delay)
                 continue
     raise RuntimeError(f"Tất cả model thất bại cho {char['name']}: {last_err}")
 
@@ -443,33 +564,11 @@ def generate_reply_sync(
     for _k_idx, _k_tot, gemini_client, key_fp in active_entries:
         if gemini_client is None:
             continue
-        attempt = 0
         for model_name in FALLBACK_MODELS:
             started = time.monotonic()
             try:
-                cfg_kwargs = {
-                    "system_instruction": char["prompt"],
-                    "temperature": gen_params["temperature"],
-                    "max_output_tokens": gen_params["max_output_tokens"],
-                }
-                if budget > 0 and hasattr(types, "ThinkingConfig"):
-                    cfg_kwargs["thinking_config"] = types.ThinkingConfig(thinking_budget=budget)
-                try:
-                    resp = gemini_client.models.generate_content(
-                        model=model_name,
-                        contents=contents_payload,
-                        config=types.GenerateContentConfig(**cfg_kwargs),
-                    )
-                except Exception as te:
-                    if "thinking_config" in cfg_kwargs:
-                        cfg_kwargs.pop("thinking_config", None)
-                        resp = gemini_client.models.generate_content(
-                            model=model_name,
-                            contents=contents_payload,
-                            config=types.GenerateContentConfig(**cfg_kwargs),
-                        )
-                    else:
-                        raise te
+                cfg_kwargs = _model_cfg_kwargs(char, gen_params, budget)
+                resp = _attempt_model_sync(gemini_client, model_name, contents_payload, cfg_kwargs, budget)
                 raw_out = getattr(resp, "text", None) or ""
                 out_txt = _postprocess_model_output(
                     char_key, raw_out, recent_hist, knowledge_context, archive_context, media_context, is_guide
@@ -485,11 +584,6 @@ def generate_reply_sync(
                 last_err = e
                 if _handle_gemini_error(e, char["name"], gemini_client, key_fp, len(prompt or "")):
                     break
-                delay = _retry_delay(attempt, e)
-                attempt += 1
-                if delay > 0 and attempt <= _AI_MAX_RETRIES:
-                    _log.info("[AI-RETRY] Lỗi tạm thời ở %s, chờ %.2fs (lần %d)", model_name, delay, attempt)
-                    time.sleep(delay)
                 continue
     raise RuntimeError(f"Tất cả model thất bại cho {char['name']}: {last_err}")
 

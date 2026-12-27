@@ -65,7 +65,6 @@ _log = get_logger("lookup_hub_panel")
 #: Tiền tố custom_id của bảng Tra Cứu.
 LOOKUP_ID_PREFIX = "linhlung:lookup:"
 #: Tên cũ giữ tương thích với state/publisher và mã bên ngoài.
-LOOKUPHUB_ID_PREFIX = LOOKUP_ID_PREFIX
 LOOKUPHUB_TITLE = "🔎 BẢNG TRA CỨU LINH LUNG"
 LOOKUPHUB_STATE_FILE = os.path.join(DATA_DIR, "lookuphub_state.json")
 #: Thời gian sống của bảng con (tin ephemeral ~15 phút).
@@ -73,8 +72,6 @@ SUBVIEW_TIMEOUT = 900.0
 #: Số bản đồ tối đa trên một trang lưới nút.
 MAP_PAGE_SIZE = 20
 #: Nhóm đã có nút riêng ở bảng chính (không lặp lại ở lưới "Tri Thức").
-MAIN_CATEGORY_KEYS = ("ky_ngo", "nhan_gian")
-CATEGORY_GRID_KEYS = tuple(c.key for c in LOOKUP_CATEGORIES if c.key not in MAIN_CATEGORY_KEYS)
 
 #: 4 custom_id cố định — Discord giới hạn 25 option/menu và 5 hàng/message.
 SEL_GAME_ID = LOOKUP_ID_PREFIX + "sel:game"
@@ -566,7 +563,7 @@ if discord is not None:
             char_key = self.character_key
             if char_key == "" and self.char_input is not None:
                 char_key = _resolve_character_key(str(self.char_input.value or ""))
-            sender = getattr(interaction.user, "display_name", None) or getattr(interaction.user, "name", "?")
+            sender = str(getattr(interaction.user, "display_name", None) or getattr(interaction.user, "name", None) or "?")
             await defer_ephemeral(interaction, thinking=True)
             cname, answer = await asyncio.to_thread(answer_ai_question, question, char_key, sender)
             await reply_ephemeral(interaction, f"🤖 **{cname}** trả lời:\n{answer}")
@@ -849,17 +846,14 @@ __all__ = [
     "ADMIN_COMMAND_PREFIXES",
     "AI_OPTIONS",
     "AIQuestionModal",
-    "CATEGORY_GRID_KEYS",
     "GAME_OPTIONS",
     "GAME_PLACEHOLDER",
     "HELP_OPTIONS",
-    "LOOKUPHUB_ID_PREFIX",
     "LOOKUPHUB_STATE_FILE",
     "LOOKUPHUB_TITLE",
     "LOOKUP_ID_PREFIX",
     "LookupHubView",
     "LookupOptionSpec",
-    "MAIN_CATEGORY_KEYS",
     "MAP_PAGE_SIZE",
     "MapGridView",
     "PROFILE_OPTIONS",

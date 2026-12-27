@@ -30,6 +30,7 @@ from core.logger_setup import get_logger
 from economy.economy_plus import normalize_currency, parse_amount_token
 from shared.config import ADMIN_CMD_CHANNEL_ID, ADMIN_USER_IDS, DATA_DIR
 from shared.errors import DB_ERRORS, DISCORD_ERRORS, DISCORD_VIEW_ERRORS, JSON_ERRORS
+from shared.panel_publisher import deploy_panel
 
 try:
     import discord
@@ -223,7 +224,7 @@ def parse_user_token(raw: Any, interaction: Any = None) -> tuple[str, str] | Non
     if getter is not None:
         found = getter(tok)
         if found is not None:
-            return str(found.id), getattr(found, "display_name", None) or getattr(found, "name", tok)
+            return str(found.id), str(getattr(found, "display_name", None) or getattr(found, "name", None) or tok)
     return None
 
 
@@ -436,7 +437,7 @@ if discord is not None:  # pragma: no cover - phần UI Discord
             if not body:
                 await _reply(interaction, "⚠️ Nội dung ghim không được để trống.")
                 return
-            actor_name = getattr(interaction.user, "display_name", None) or getattr(interaction.user, "name", "Admin")
+            actor_name = str(getattr(interaction.user, "display_name", None) or getattr(interaction.user, "name", None) or "Admin")
             await _defer(interaction)
             ok = await asyncio.to_thread(
                 upsert_knowledge_item, "quy_uoc_bang", topic or "Ghim bang hội", body, actor_name, 1, 10
@@ -714,6 +715,20 @@ async def run_admin_command(interaction: Any, command: str, extra: str = "") -> 
         handled = bool(
             await handle_admin_commands(shim, text, text.lower(), getattr(interaction, "client", None))
         )
+        if not handled:
+            # Menu "Đồng bộ báo danh" (ssyncbaodanh) nằm ở nhóm lệnh tra cứu, không phải
+            # nhóm admin -> trước đây bấm nút luôn báo "Lệnh không chạy được".
+            from core.commands import handle_lookup_commands
+
+            handled = bool(
+                await handle_lookup_commands(
+                    shim,
+                    text,
+                    text.lower(),
+                    getattr(interaction, "client", None),
+                    getattr(interaction, "user", None),
+                )
+            )
     except DB_ERRORS + DISCORD_ERRORS + (OSError, RuntimeError, KeyError) as err:
         _log.info("%s", f"[PANEL] Lỗi khi chạy `{text}`: {err}")
         await _reply(interaction, f"⚠️ Lỗi khi chạy `{command}`: {err}")
@@ -782,7 +797,10 @@ async def _find_existing_panel_message(channel: Any, target_channel_id: int) -> 
 async def publish_admin_panel(bot: Any, channel_id: int | None = None, rebuild: bool = False) -> dict[str, Any]:
     """Đăng (hoặc **edit** tin cũ) + **ghim** bảng điều khiển; lưu state.
 
-    Trả ``{"ok", "action", "channel_id", "message_id", "error"?}``.
+    Dùng chung ``shared.panel_publisher.deploy_panel`` để có khoá tuần tự theo
+    (label, kênh): trước đây bản sao trong module này không có khoá nên hai lần đăng
+    đồng thời (on_ready + /setup_admin_panel, hoặc 2 admin) tạo **2 bảng ghim**, state
+    chỉ giữ message_id cuối -> bảng còn lại thành mồ côi, không bao giờ được edit.
     """
     if discord is None or AdminPanelView is None:
         return {"ok": False, "error": "Thiếu thư viện discord.py."}
@@ -791,43 +809,25 @@ async def publish_admin_panel(bot: Any, channel_id: int | None = None, rebuild: 
     target_channel_id = int(channel_id or ADMIN_CMD_CHANNEL_ID or 0)
     if target_channel_id <= 0:
         return {"ok": False, "error": "ADMIN_CMD_CHANNEL_ID chưa được cấu hình."}
-    channel = await _resolve_channel(bot, target_channel_id)
-    if channel is None:
-        return {"ok": False, "error": f"Không tìm thấy kênh #cmd ({target_channel_id})."}
 
-    embed = build_panel_embed()
-    view = AdminPanelView()
-    message = None if rebuild else await _find_existing_panel_message(channel, target_channel_id)
-    action = "sent"
-    if message is not None:
-        try:
-            await message.edit(embed=embed, view=view)
-            action = "edited"
-        except DISCORD_ERRORS as err:
-            _log.info("%s", f"[PANEL] Không edit được tin cũ, sẽ đăng mới: {err}")
-            message = None
-    if message is None:
-        try:
-            message = await channel.send(embed=embed, view=view)
-            action = "sent"
-        except DISCORD_ERRORS as err:
-            return {"ok": False, "error": f"Không đăng được bảng điều khiển: {err}"}
-
-    pinned = False
-    try:
-        await message.pin(reason="Bảng điều khiển admin cố định (#cmd)")
-        pinned = True
-    except DISCORD_ERRORS as err:
-        _log.info("%s", f"[PANEL] Không ghim được tin (đã ghim hoặc thiếu quyền): {err}")
-    save_admin_panel_state(target_channel_id, getattr(message, "id", 0))
-    _log.info("%s", f"[PANEL] Bảng điều khiển {action} tại kênh {target_channel_id} (msg={getattr(message, 'id', 0)}, pinned={pinned}).")
-    return {
-        "ok": True,
-        "action": action,
-        "channel_id": target_channel_id,
-        "message_id": int(getattr(message, "id", 0) or 0),
-        "pinned": pinned,
-    }
+    result = await deploy_panel(
+        bot,
+        embed=build_panel_embed(),
+        view=AdminPanelView(),
+        target_channel_id=target_channel_id,
+        state_loader=load_admin_panel_state,
+        state_saver=save_admin_panel_state,
+        rebuild=rebuild,
+        pin_reason="Bảng điều khiển admin cố định (#cmd)",
+        label="ADMINPANEL",
+    )
+    if result.get("ok"):
+        _log.info(
+            "%s",
+            f"[PANEL] Bảng điều khiển {result.get('action')} tại kênh {target_channel_id} "
+            f"(msg={result.get('message_id')}, pinned={result.get('pinned')}).",
+        )
+    return result
 
 
 def register_admin_panel_view(bot: Any) -> bool:

@@ -4,7 +4,7 @@
 #   (hoặc) uv pip compile requirements.txt --generate-hashes -o requirements.lock
 # Cài đặt tất định (Docker/CI dùng bước này):
 #   pip install --no-cache-dir --require-hashes -r requirements.lock
-discord.py>=2.4.0,<3.0.0
+discord.py>=2.7.1,<3.0.0
 aiohttp>=3.9.0,<4.0.0
 # Dữ liệu múi giờ IANA cho zoneinfo (image python:*-slim, Termux/Android và Windows
 # không có /usr/share/zoneinfo → ZoneInfo("Asia/Ho_Chi_Minh") ném ZoneInfoNotFoundError).

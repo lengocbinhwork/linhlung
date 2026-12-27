@@ -14,7 +14,9 @@ ROOT = Path(__file__).resolve().parents[1]
 SKIP_DIR_PARTS = {"tests", "__pycache__", ".git", ".venv", "venv", "data", "logs", "chat_logs", "backups"}
 BROAD_EXCEPT_RE = re.compile(r"^\s*except\s+Exception\b", re.MULTILINE)
 BASELINE = 97
-MAX_ALLOWED = 30
+# 30 khối cũ + 2 khối mới ở ranh giới SDK Gemini (`core/ai_engine._attempt_model_async/_sync`)
+# — SDK không có base exception ổn định nên buộc phải bắt rộng tại đúng ranh giới đó.
+MAX_ALLOWED = 32
 
 
 def _production_files():

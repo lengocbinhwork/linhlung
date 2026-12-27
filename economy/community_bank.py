@@ -5,10 +5,15 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal, ROUND_HALF_UP
 import os
+import sqlite3
 import time
 from typing import Any
 
 from services.db_core import _DB_LOCK, _connect
+from shared.currency import clamp_amount
+from shared.logger_setup import get_logger
+
+_log = get_logger("community_bank")
 
 _VN_TZ = timezone(timedelta(hours=7))
 COIN_ICON = (os.getenv("NGANPHIEU_ICON") or os.getenv("COIN_ICON") or "🪙").strip() or "🪙"
@@ -54,6 +59,48 @@ def record_tx(discord_id: str, tx_type: str, amount: int, balance_after: int, no
             )
 
 
+def _insert_tx_row_locked(
+    conn, discord_id: str, tx_type: str, amount: int, balance_after: int, note: str = ""
+) -> None:
+    """Ghi một dòng sổ cái trên connection sẵn có (KHÔNG bắt lỗi).
+
+    Tách riêng để `_record_tx_locked` bọc phòng thủ và để test có thể patch.
+    """
+    conn.execute(
+        "INSERT INTO game_transactions (discord_id, tx_type, amount, balance_after, note, created_at) "
+        "VALUES (?, ?, ?, ?, ?, ?)",
+        (str(discord_id), str(tx_type)[:32], int(amount), int(balance_after), str(note)[:180], _now_iso()),
+    )
+
+
+def _record_tx_locked(
+    conn, discord_id: str, tx_type: str, amount: int, balance_after: int, note: str = ""
+) -> None:
+    """Ghi sổ cái phòng thủ trong cùng transaction với lần cập nhật số dư.
+
+    Lỗi ledger (sqlite3.Error) chỉ log warning và bị nuốt tại đây: tiền đã đổi
+    số dư thì không được làm bot crash, cũng không rollback thay đổi số dư.
+    """
+    try:
+        _insert_tx_row_locked(conn, discord_id, tx_type, amount, balance_after, note)
+    except sqlite3.Error as exc:
+        _log.warning(
+            "[BANK] Không ghi được ledger %s cho %s (số dư vẫn được cập nhật): %s",
+            tx_type,
+            discord_id,
+            exc,
+        )
+
+
+
+
+def _coerce_amount(raw: Any) -> int | None:
+    """Chuyển đầu vào người dùng thành số tiền an toàn (trần 1e15, > 0)."""
+    try:
+        val = int(raw)
+    except (TypeError, ValueError):
+        return None
+    return clamp_amount(val)
 
 
 def _sync_bank_interest_locked(conn, uid: str, now_t: float | None = None) -> tuple[dict[str, Any] | None, int, int, int]:
@@ -91,6 +138,24 @@ def _sync_bank_interest_locked(conn, uid: str, now_t: float | None = None) -> tu
         acc["loan_balance"] = new_loan
         acc["total_interest_earned"] = new_total_int
         acc["last_interest_ts"] = new_last
+        # Quy ước dấu của sổ cái: amount ÂM = tiền rời ví/chi phí phát sinh,
+        # amount DƯƠNG = tiền vào ví/thu nhập. Lãi vay làm tăng dư nợ (chi phí)
+        # nên ghi amount = -loan_fee; lãi tiết kiệm là thu nhập nên ghi dương.
+        if earned > 0 or loan_fee > 0:
+            w_row = conn.execute(
+                "SELECT balance FROM economy_wallets WHERE discord_id = ?", (uid,)
+            ).fetchone()
+            wallet_bal = int(w_row["balance"]) if w_row else 0
+            if earned > 0:
+                _record_tx_locked(
+                    conn, uid, "bank_interest", earned, wallet_bal,
+                    f"Chốt lãi {days} ngày: +{earned:,} → tiền gửi {new_dep:,}",
+                )
+            if loan_fee > 0:
+                _record_tx_locked(
+                    conn, uid, "bank_loan_interest", -loan_fee, wallet_bal,
+                    f"Chốt lãi vay {days} ngày: +{loan_fee:,} → dư nợ {new_loan:,}",
+                )
     return acc, days, earned, loan_fee
 
 
@@ -144,12 +209,10 @@ def bank_deposit(discord_id: str, display_name: str, amount_raw: str | int) -> t
     is_all = isinstance(amount_raw, str) and amount_raw.strip().lower() in ("all", "tatca", "het", "hết")
     amt = 0
     if not is_all:
-        try:
-            amt = int(amount_raw)
-        except (TypeError, ValueError):
-            return False, "⚠️ Số tiền gửi không hợp lệ. Cú pháp: `sgui <số|all>`."
-        if amt <= 0:
-            return False, "⚠️ Số Ngân phiếu gửi phải lớn hơn 0."
+        parsed = _coerce_amount(amount_raw)
+        if parsed is None:
+            return False, "⚠️ Số tiền gửi không hợp lệ (phải là số dương, tối đa 1.000.000.000.000.000). Cú pháp: `sgui <số|all>`."
+        amt = parsed
     with _DB_LOCK:
         with _connect() as conn:
             acc, _days, _earned, _fee = _sync_bank_interest_locked(conn, uid)
@@ -175,6 +238,10 @@ def bank_deposit(discord_id: str, display_name: str, amount_raw: str | int) -> t
             )
             w_row = conn.execute("SELECT balance FROM economy_wallets WHERE discord_id = ?", (uid,)).fetchone()
             new_wallet = int(w_row["balance"]) if w_row else 0
+            _record_tx_locked(
+                conn, uid, "bank_deposit", -amt, new_wallet,
+                f"Gửi tiết kiệm {amt:,} → tổng tiền gửi {new_dep:,}",
+            )
     return True, f"🏦 **{display_name or uid}** đã gửi **+{amt:,} Ngân phiếu {COIN_ICON}** vào ngân hàng! Tiền gửi: **{new_dep:,} Ngân phiếu {COIN_ICON}** | Ví còn: **{new_wallet:,} Ngân phiếu {COIN_ICON}**."
 
 
@@ -190,12 +257,10 @@ def bank_withdraw(discord_id: str, display_name: str, amount_raw: str | int) -> 
             if isinstance(amount_raw, str) and amount_raw.strip().lower() in ("all", "tatca", "het", "hết"):
                 amt = dep
             else:
-                try:
-                    amt = int(amount_raw)
-                except (TypeError, ValueError):
-                    return False, "⚠️ Số tiền rút không hợp lệ. Cú pháp: `srut <số|all>`."
-            if amt <= 0:
-                return False, "⚠️ Số Ngân phiếu rút phải lớn hơn 0."
+                parsed = _coerce_amount(amount_raw)
+                if parsed is None:
+                    return False, "⚠️ Số tiền rút không hợp lệ (phải là số dương, tối đa 1.000.000.000.000.000). Cú pháp: `srut <số|all>`."
+                amt = parsed
             cur = conn.execute(
                 "UPDATE bank_accounts SET deposit_balance = deposit_balance - ?, updated_at = ? WHERE discord_id = ? AND deposit_balance >= ?",
                 (amt, _now_iso(), uid, amt),
@@ -209,17 +274,18 @@ def bank_withdraw(discord_id: str, display_name: str, amount_raw: str | int) -> 
             new_dep = dep - amt
             w_row = conn.execute("SELECT balance FROM economy_wallets WHERE discord_id = ?", (uid,)).fetchone()
             new_wallet = int(w_row["balance"]) if w_row else 0
+            _record_tx_locked(
+                conn, uid, "bank_withdraw", amt, new_wallet,
+                f"Rút tiết kiệm {amt:,} → tiền gửi còn {new_dep:,}",
+            )
     return True, f"🏧 **{display_name or uid}** đã rút **{amt:,} Ngân phiếu {COIN_ICON}** về ví! Tiền gửi còn: **{new_dep:,} Ngân phiếu {COIN_ICON}** | Ví hiện tại: **{new_wallet:,} Ngân phiếu {COIN_ICON}**."
 
 
 def bank_borrow(discord_id: str, display_name: str, amount_raw: str | int) -> tuple[bool, str]:
     uid = str(discord_id)
-    try:
-        amt = int(amount_raw)
-    except (TypeError, ValueError):
-        return False, "⚠️ Số tiền vay không hợp lệ. Cú pháp: `svay <số>`."
-    if amt <= 0:
-        return False, "⚠️ Số Ngân phiếu vay phải lớn hơn 0."
+    amt = _coerce_amount(amount_raw)
+    if amt is None:
+        return False, "⚠️ Số tiền vay không hợp lệ (phải là số dương, tối đa 1.000.000.000.000.000). Cú pháp: `svay <số>`."
     get_or_create_wallet(uid, display_name)
     with _DB_LOCK:
         with _connect() as conn:
@@ -241,6 +307,10 @@ def bank_borrow(discord_id: str, display_name: str, amount_raw: str | int) -> tu
             )
             w_row = conn.execute("SELECT balance FROM economy_wallets WHERE discord_id = ?", (uid,)).fetchone()
             new_wallet = int(w_row["balance"]) if w_row else 0
+            _record_tx_locked(
+                conn, uid, "bank_borrow", amt, new_wallet,
+                f"Vay ngân hàng {amt:,} → dư nợ {new_loan:,}",
+            )
     return True, (
         f"💳 **{display_name or uid}** đã vay **+{amt:,} Ngân phiếu {COIN_ICON}** (lãi **+{int(_BANK_LOAN_RATE*100)}%/ngày**)!\n"
         f"• Dư nợ mới: **{new_loan:,}/{_BANK_MAX_LOAN:,} Ngân phiếu {COIN_ICON}** | Ví hiện tại: **{new_wallet:,} Ngân phiếu {COIN_ICON}**"
@@ -262,11 +332,10 @@ def bank_repay(discord_id: str, display_name: str, amount_raw: str | int) -> tup
                 bal_r = conn.execute("SELECT balance FROM economy_wallets WHERE discord_id = ?", (uid,)).fetchone()
                 amt = min(cur_loan, int(bal_r["balance"]) if bal_r else 0)
             else:
-                try:
-                    amt = int(amount_raw)
-                except (TypeError, ValueError):
-                    return False, "⚠️ Số tiền trả không hợp lệ. Cú pháp: `strano <số|all>`."
-                amt = min(amt, cur_loan)
+                parsed = _coerce_amount(amount_raw)
+                if parsed is None:
+                    return False, "⚠️ Số tiền trả không hợp lệ (phải là số dương, tối đa 1.000.000.000.000.000). Cú pháp: `strano <số|all>`."
+                amt = min(parsed, cur_loan)
             if amt <= 0:
                 return False, "⚠️ Số Ngân phiếu trả nợ phải lớn hơn 0 (hoặc ví bạn không đủ Ngân phiếu)."
             cur = conn.execute(
@@ -284,6 +353,10 @@ def bank_repay(discord_id: str, display_name: str, amount_raw: str | int) -> tup
             )
             w_row = conn.execute("SELECT balance FROM economy_wallets WHERE discord_id = ?", (uid,)).fetchone()
             new_wallet = int(w_row["balance"]) if w_row else 0
+            _record_tx_locked(
+                conn, uid, "bank_repay", -amt, new_wallet,
+                f"Trả nợ {amt:,} → dư nợ còn {new_loan:,}",
+            )
     return True, f"✅ **{display_name or uid}** đã trả nợ **-{amt:,} Ngân phiếu {COIN_ICON}**! Dư nợ còn lại: **{new_loan:,} Ngân phiếu {COIN_ICON}** | Ví còn: **{new_wallet:,} Ngân phiếu {COIN_ICON}**."
 
 

@@ -278,6 +278,18 @@ def init_db(on_after_init=None) -> None:
             conn.execute(f"PRAGMA user_version = {_SCHEMA_VERSION};")
             conn.commit()
             _log.info("[MIGRATE] Đã xác nhận schema v%d sau khi migration thành công", _SCHEMA_VERSION)
+    # Chỉ dọn sau khi migration/snapshot thành công; thư mục backup có thể chưa tồn tại.
+    if os.path.isdir(BACKUP_DIR):
+        try:
+            pruned = prune_legacy_backup_artifacts(BACKUP_DIR)
+            if pruned["pre_removed"] or pruned["tmp_removed"]:
+                _log.info(
+                    "[MIGRATE] Dọn backup legacy: %d snapshot pre_v, %d tệp tạm",
+                    pruned["pre_removed"],
+                    pruned["tmp_removed"],
+                )
+        except OSError:
+            _log.warning("[MIGRATE] Bỏ qua dọn backup legacy do lỗi I/O", exc_info=True)
     if callable(on_after_init):
         on_after_init()
 
@@ -347,6 +359,58 @@ def get_db_space_stats() -> dict[str, int | float]:
     }
 
 
+def prune_audit_logs(days: int = 90) -> int:
+    """Xóa ``audit_logs`` cũ hơn ``days`` ngày (cột ``created_at`` dạng ISO text).
+
+    Trả về số dòng đã xóa; lỗi SQLite được nuốt an toàn (trả 0) để không làm sập bot.
+    ``days <= 0`` là cấu hình không hợp lệ -> không xóa gì (tránh xóa sạch nhầm).
+    """
+    try:
+        retention_days = int(days)
+    except (TypeError, ValueError):
+        retention_days = 90
+    if retention_days <= 0:
+        return 0
+    cutoff = (datetime.now(_VN_TZ) - timedelta(days=retention_days)).strftime("%Y-%m-%d %H:%M:%S")
+    try:
+        with _DB_LOCK:
+            with _connect() as conn:
+                cur = conn.execute(
+                    "DELETE FROM audit_logs WHERE created_at <> '' AND created_at < ?",
+                    (cutoff,),
+                )
+                return max(0, int(cur.rowcount or 0))
+    except sqlite3.Error as e:
+        _log.warning("[RETENTION] Không prune được audit_logs: %s", e)
+        return 0
+
+
+def prune_api_usage(days: int = 180) -> int:
+    """Xóa ``api_usage_daily`` cũ hơn ``days`` ngày (cột ``date_str`` dạng ``YYYY-MM-DD``).
+
+    Trả về số dòng đã xóa; lỗi SQLite được nuốt an toàn (trả 0) để không làm sập bot.
+    ``days <= 0`` là cấu hình không hợp lệ -> không xóa gì (tránh xóa sạch nhầm).
+    """
+    try:
+        retention_days = int(days)
+    except (TypeError, ValueError):
+        retention_days = 180
+    if retention_days <= 0:
+        return 0
+    cutoff = (datetime.now(_VN_TZ) - timedelta(days=retention_days)).strftime("%Y-%m-%d")
+    try:
+        with _DB_LOCK:
+            with _connect() as conn:
+                cur = conn.execute(
+                    "DELETE FROM api_usage_daily WHERE date_str <> '' AND date_str < ?",
+                    (cutoff,),
+                )
+                return max(0, int(cur.rowcount or 0))
+    except sqlite3.Error as e:
+        _log.warning("[RETENTION] Không prune được api_usage_daily: %s", e)
+        return 0
+
+
 def run_auto_maintenance_vacuum(
     pages: int = 200,
     full_vacuum_ratio: float = 0.30,
@@ -357,11 +421,27 @@ def run_auto_maintenance_vacuum(
     - ``auto_vacuum = 2`` (INCREMENTAL) và còn trang trống: ``PRAGMA incremental_vacuum(N)``
       -> ``"incremental"`` (nhẹ, không khóa DB lâu).
     - ``auto_vacuum = 0`` (NONE) nhưng DB đã phình đủ lớn (>= ``min_free_pages`` trang trống
-      và tỉ lệ trống >= ``full_vacuum_ratio``): checkpoint TRUNCATE, chuyển
+      và tỉ lệ trống >= ``full_vacuum_ratio``): checkpoint PASSIVE, chuyển
       ``auto_vacuum = INCREMENTAL`` rồi ``VACUUM`` đúng 1 lần -> ``"full_vacuum_to_incremental"``.
     - Còn lại: ``"noop"``. Mọi ``OperationalError`` (DB bận/hết dung lượng) đều được nuốt
       an toàn và trả ``"noop"`` để không làm sập bot.
+
+    Đầu mỗi lượt (nhịp 24h từ ``wal_maintenance_loop``) cũng chạy retention
+    ``prune_audit_logs`` (90 ngày) và ``prune_api_usage`` (180 ngày). Lỗi retention
+    chỉ ghi log và không chặn bước VACUUM. Các bảng sổ cái ``game_transactions`` /
+    ``job_activity_logs`` KHÔNG bị prune.
     """
+    # Retention chạy kèm nhịp VACUUM 24h (schedulers.py chỉ gọi hàm này mỗi 24h) để
+    # không phải sửa vòng lặp 6h. Từng pruner tự nuốt lỗi; lớp này bảo vệ thêm để
+    # maintenance luôn tiếp tục dù retention hỏng.
+    for label, prune_fn in (("audit_logs", prune_audit_logs), ("api_usage_daily", prune_api_usage)):
+        try:
+            removed = prune_fn()
+            if removed:
+                _log.info("[RETENTION] Đã xóa %d dòng %s quá hạn", removed, label)
+        except Exception:  # noqa: BLE001 - retention không được làm hỏng VACUUM
+            _log.warning("[RETENTION] Bỏ qua prune %s do lỗi", label, exc_info=True)
+
     max_pages = max(1, int(pages))
     min_free = max(1, int(min_free_pages))
     min_ratio = max(0.0, float(full_vacuum_ratio))
@@ -374,9 +454,10 @@ def run_auto_maintenance_vacuum(
                 with _connect() as conn:
                     conn.execute(f"PRAGMA incremental_vacuum({max_pages});")
                     conn.commit()
-                    # WAL: checkpoint TRUNCATE để phần trang vừa thu hồi thực sự rời tệp .db.
+                    # WAL: checkpoint PASSIVE để phần trang vừa thu hồi rời tệp .db mà
+                    # không chặn writer tới busy_timeout như TRUNCATE.
                     try:
-                        conn.execute("PRAGMA wal_checkpoint(TRUNCATE);")
+                        conn.execute("PRAGMA wal_checkpoint(PASSIVE);")
                     except sqlite3.OperationalError as cp_err:
                         _log.debug("[VACUUM] Bỏ qua checkpoint sau incremental_vacuum: %s", cp_err)
             except sqlite3.Error as e:  # gồm OperationalError: DB bận/khoá
@@ -398,13 +479,14 @@ def run_auto_maintenance_vacuum(
                     # VACUUM/checkpoint không được chạy trong transaction đang mở.
                     if conn.in_transaction:
                         conn.commit()
-                    conn.execute("PRAGMA wal_checkpoint(TRUNCATE);")
+                    conn.execute("PRAGMA wal_checkpoint(PASSIVE);")
                     conn.execute("PRAGMA auto_vacuum = INCREMENTAL;")
                     conn.execute("VACUUM;")
                     conn.commit()
                     # WAL: VACUUM ghi nội dung mới vào -wal, phải checkpoint lần nữa thì tệp
-                    # .db mới thực sự nhỏ lại (nếu không dung lượng vẫn bị giữ).
-                    conn.execute("PRAGMA wal_checkpoint(TRUNCATE);")
+                    # .db mới thực sự nhỏ lại (nếu không dung lượng vẫn bị giữ). Dùng PASSIVE
+                    # để không khóa writer trong suốt busy_timeout.
+                    conn.execute("PRAGMA wal_checkpoint(PASSIVE);")
                     conn.commit()
             except sqlite3.Error as e:  # gồm OperationalError: DB bận/thiếu chỗ
                 _log.warning("[VACUUM] Bỏ qua VACUUM chuyển INCREMENTAL (DB bận/thiếu chỗ): %s", e)
@@ -448,6 +530,74 @@ def prune_old_db_backups(
             except OSError as e:
                 _log.warning("[SQLITE-BACKUP] Không xóa được backup cũ %s: %s", fpath.name, e)
     return removed
+
+
+def prune_legacy_backup_artifacts(
+    backup_dir: str,
+    keep_pre: int = 3,
+    max_age_days: int = 30,
+    tmp_max_age_hours: int = 24,
+) -> dict[str, int]:
+    """Dọn snapshot ``pre_v*.db`` và tệp tạm còn sót trong thư mục backup.
+
+    - ``pre_v*.db``: giữ tối đa ``keep_pre`` bản mới nhất; xóa bản cũ hơn
+      ``max_age_days``. Bản mới nhất luôn được giữ kể cả khi đã quá cũ.
+    - Tệp tạm ``*.db.tmp``, ``*.restore.tmp``, ``*.tmp`` cũ hơn
+      ``tmp_max_age_hours`` bị xóa (tránh rác sau backup/restore thất bại).
+    - Không bao giờ đi theo symlink; mọi ``OSError`` chỉ ghi warning, không ném ra.
+    - Trả ``{"pre_removed": n, "tmp_removed": m}``; gọi lại lần hai là idempotent.
+    """
+    result = {"pre_removed": 0, "tmp_removed": 0}
+    if not os.path.isdir(backup_dir):
+        return result
+    keep_n = max(1, int(keep_pre))
+    pre_cutoff = time.time() - max(0, int(max_age_days)) * 86400.0
+    tmp_cutoff = time.time() - max(0, int(tmp_max_age_hours)) * 3600.0
+    pre_entries: list[tuple[float, str]] = []
+    tmp_entries: list[tuple[float, str]] = []
+    try:
+        with os.scandir(backup_dir) as entries:
+            for entry in entries:
+                try:
+                    # is_symlink() trước is_file(): không stat/đọc xuyên qua symlink.
+                    if entry.is_symlink() or not entry.is_file(follow_symlinks=False):
+                        continue
+                    mtime = float(entry.stat(follow_symlinks=False).st_mtime)
+                except OSError as e:
+                    _log.warning("[SQLITE-BACKUP] Không đọc được metadata %s: %s", entry.name, e)
+                    continue
+                name = entry.name
+                if name.startswith("pre_v") and name.endswith(".db"):
+                    pre_entries.append((mtime, entry.path))
+                elif name.endswith((".db.tmp", ".restore.tmp", ".tmp")):
+                    tmp_entries.append((mtime, entry.path))
+    except OSError as e:
+        _log.warning("[SQLITE-BACKUP] Không quét được thư mục backup %s: %s", backup_dir, e)
+        return result
+
+    # Mới nhất trước; index 0 không bao giờ bị xóa.
+    pre_entries.sort(key=lambda item: item[0], reverse=True)
+    for idx, (mtime, path) in enumerate(pre_entries):
+        too_many = idx >= keep_n
+        too_old = max_age_days > 0 and idx > 0 and mtime < pre_cutoff
+        if not (too_many or too_old):
+            continue
+        try:
+            os.unlink(path)
+            result["pre_removed"] += 1
+        except OSError as e:
+            _log.warning("[SQLITE-BACKUP] Không xóa được snapshot legacy %s: %s", os.path.basename(path), e)
+
+    if tmp_max_age_hours > 0:
+        for mtime, path in tmp_entries:
+            if mtime >= tmp_cutoff:
+                continue
+            try:
+                os.unlink(path)
+                result["tmp_removed"] += 1
+            except OSError as e:
+                _log.warning("[SQLITE-BACKUP] Không xóa được tệp tạm %s: %s", os.path.basename(path), e)
+    return result
 
 
 def _fsync_file(path: str) -> None:
@@ -541,6 +691,12 @@ def create_periodic_db_backup(
     stamp = datetime.now(_VN_TZ).strftime("%Y%m%d_%H%M%S")
     dest_path = os.path.join(backup_dir, f"linhlung_db_{stamp}.db")
     ok = create_db_backup(dest_path, keep_last=keep_last, max_age_days=max_age_days)
+    # Dọn snapshot pre_v cũ/tệp tạm mỗi lần backup định kỳ (kể cả khi backup lỗi) để
+    # thư mục backups/ không phình theo thời gian. Hàm này không ném OSError.
+    try:
+        prune_legacy_backup_artifacts(backup_dir)
+    except OSError:
+        _log.warning("[SQLITE-BACKUP] Bỏ qua dọn backup legacy trong periodic backup", exc_info=True)
     return dest_path if ok else None
 
 

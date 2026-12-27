@@ -69,7 +69,7 @@ async def handle_economy_plus_command(message, content: str, cmd: str, args: lis
     """Xử lý các lệnh mở rộng Economy Plus. Trả True nếu đã xử lý."""
     author = message.author
     uid = str(author.id)
-    uname = getattr(author, "display_name", None) or getattr(author, "name", uid)
+    uname = str(getattr(author, "display_name", None) or getattr(author, "name", None) or uid)
     clean = (content or "").strip()
 
     for handler in (

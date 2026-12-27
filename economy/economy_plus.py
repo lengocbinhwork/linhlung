@@ -28,7 +28,7 @@ try:
 except ImportError:  # pragma: no cover
     discord = None  # type: ignore[assignment]
 
-from shared.currency import CURRENCY_COLUMNS, LEGACY_KEY_MAP
+from shared.currency import CURRENCY_COLUMNS, LEGACY_KEY_MAP, MAX_TOKEN_AMOUNT
 from shared.game_constants import gen_short_id
 from services.db_core import _DB_LOCK, _connect
 
@@ -207,7 +207,8 @@ def parse_amount_token(raw: str, max_val: int | None = None) -> int | None:
         val = int((Decimal(s) * Decimal(mult)).to_integral_value(rounding=ROUND_HALF_UP))
     except (InvalidOperation, ValueError):
         return None
-    if val <= 0:
+    if val <= 0 or val > MAX_TOKEN_AMOUNT:
+        # Trần 1e15: vượt int64/1e15 sẽ tràn khi bind SQLite hoặc bị đổi thành REAL.
         return None
     if max_val is not None:
         return min(val, max_val)
@@ -593,11 +594,41 @@ def convert_ticket_to_xu(discord_id: str, display_name: str, qty: int = 1) -> tu
 # ==============================================================================
 # 3. HỆ THỐNG VIỆC LÀM CÔNG TY (JOB SIMULATOR)
 # ==============================================================================
+def _work_cooldown_sec(code: str) -> float:
+    """Hồi chiêu ca làm theo đúng cấu hình công ty trong ``economy.job_ui.CORPORATIONS``.
+
+    Trước đây ``_WORK_COOLDOWN_BY_COMPANY`` rỗng nên mọi công ty dùng 60 s trong khi
+    text quảng cáo 10 phút -> vòi tiền nhanh gấp 10 lần. Import đặt trong hàm để tránh
+    vòng import ``economy_plus`` <-> ``job_ui``; kết quả được cache lại.
+    """
+    key = str(code or "").strip().upper()
+    cached = _WORK_COOLDOWN_BY_COMPANY.get(key)
+    if cached:
+        return cached
+    cd = _WORK_COOLDOWN_SEC
+    try:
+        from economy.job_ui import CORPORATIONS
+
+        info = CORPORATIONS.get(key) or {}
+        configured = float(info.get("work_cd_sec") or 0.0)
+        if configured > 0:
+            cd = configured
+    except (ImportError, TypeError, ValueError):
+        cd = _WORK_COOLDOWN_SEC
+    _WORK_COOLDOWN_BY_COMPANY[key] = cd
+    return cd
+
+
 def get_job_list_text() -> str:
     lines = ["🏢 **DANH SÁCH CÔNG TY TUYỂN DỤNG** (dùng `sxinviec <MÃ>` để ứng tuyển):"]
     for code, info in COMPANIES.items():
         lines.append(f"• `{code}` — **{info['name']}** ({info['sector']}) | Lương cơ bản: **{info['base_salary']} Ngân phiếu/ca**")
-    lines.append("\nLàm ca bằng `swork` / `slamviec` (hồi chiêu 10 phút, thưởng thêm Văn ngọc khóa & XP thăng chức).")
+    cooldowns = sorted({int(_work_cooldown_sec(c) // 60) for c in COMPANIES})
+    cd_txt = f"{cooldowns[0]}" if len(cooldowns) == 1 else f"{cooldowns[0]}–{cooldowns[-1]}"
+    lines.append(
+        f"\nLàm ca bằng `swork` / `slamviec` (hồi chiêu **{cd_txt} phút** theo từng công ty, "
+        "thưởng thêm Văn ngọc khóa & XP thăng chức)."
+    )
     return "\n".join(lines)
 
 
@@ -610,12 +641,29 @@ def apply_job(discord_id: str, display_name: str, company_raw: str) -> tuple[boo
     with _DB_LOCK:
         with _connect() as conn:
             _ensure_wallet_locked(conn, uid, display_name)
-            row = conn.execute("SELECT company, position_idx FROM user_jobs WHERE discord_id = ?", (uid,)).fetchone()
+            row = conn.execute(
+                "SELECT company, position_idx, contract_days, joined_ts FROM user_jobs WHERE discord_id = ?", (uid,)
+            ).fetchone()
             if row and row["company"] == code:
                 return False, f"Bạn hiện đang làm tại **{COMPANIES[code]['name']}** rồi!"
+            if row and int(row["contract_days"] or 0) > 0 and str(row["company"] or "") and float(row["joined_ts"] or 0.0) > 0:
+                # Đang có hợp đồng v2 (có phí + điều khoản + phạt nghỉ sớm). Cho đổi công ty
+                # tự do ở đây là đường vòng để trốn phạt và gate 3 ngày của job_ui.
+                return False, (
+                    f"📄 Bạn đang có **hợp đồng {int(row['contract_days'])} ngày** tại "
+                    f"**{COMPANIES.get(str(row['company']), {}).get('name', str(row['company']))}**. "
+                    "Hãy dùng `snghiviec` để kết thúc hợp đồng trước khi ứng tuyển nơi khác."
+                )
             conn.execute(
-                "INSERT INTO user_jobs (discord_id, company, position_idx, shifts, xp, updated_at) VALUES (?, ?, 0, 0, 0, ?) "
-                "ON CONFLICT(discord_id) DO UPDATE SET company = excluded.company, position_idx = 0, xp = 0, updated_at = excluded.updated_at",
+                "INSERT INTO user_jobs (discord_id, company, position_idx, shifts, xp, updated_at,"
+                " contract_days, penalty_orbs, joined_ts, total_orbs, probation_orbs, total_salary_orbs,"
+                " unpaid_salary_orbs, weekly_orbs, status, last_company)"
+                " VALUES (?, ?, 0, 0, 0, ?, 0, 0, 0, 0, 0, 0, 0, 0, 'probation', '')"
+                " ON CONFLICT(discord_id) DO UPDATE SET"
+                " company = excluded.company, position_idx = 0, shifts = 0, xp = 0,"
+                " updated_at = excluded.updated_at, contract_days = 0, penalty_orbs = 0, joined_ts = 0,"
+                " total_orbs = 0, probation_orbs = 0, total_salary_orbs = 0, unpaid_salary_orbs = 0,"
+                " weekly_orbs = 0, status = 'probation'",
                 (uid, code, now_s),
             )
     info = COMPANIES[code]
@@ -658,8 +706,12 @@ def do_work_shift(discord_id: str, display_name: str = "") -> tuple[bool, str]:
             if not row or not row["company"] or row["company"] not in COMPANIES:
                 return False, "💼 Bạn chưa có việc làm! Dùng `sjoblist` và `sxinviec <MÃ>` trước nhé."
             code = str(row["company"])
-            work_cd = float(_WORK_COOLDOWN_BY_COMPANY.get(code, _WORK_COOLDOWN_SEC))
-            wait = _try_cooldown_locked(conn, uid, "work", work_cd)
+            # ``swork`` và lệnh riêng của công ty (``sjob*``/job_ui) là hai đường vào CÙNG
+            # một ca làm, nên phải dùng chung khoá cooldown ``job_<MÃ>``. Trước đây
+            # ``swork`` dùng khoá "work" riêng -> người chơi ăn lương 2 lần/phút.
+            work_cd = _work_cooldown_sec(code)
+            # Cùng khoá cooldown với job_ui.do_company_job -> không thể ăn lương 2 lần.
+            wait = _try_cooldown_locked(conn, uid, f"job_{code}", work_cd)
             if wait > 0:
                 return False, f"⏳ Bạn đang nghỉ giữa ca, thử lại sau **{_fmt_wait(wait)}**."
             info = COMPANIES[code]

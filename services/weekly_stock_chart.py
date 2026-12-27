@@ -31,7 +31,7 @@ def fetch_weekly_stock_series(symbol: str, days: int = 7) -> dict[str, Any]:
         with _DB_LOCK:
             with _connect() as conn:
                 m_row = conn.execute(
-                    "SELECT symbol, name, price, prev_price FROM stock_market WHERE UPPER(symbol) = ?",
+                    "SELECT symbol, name, price, prev_price FROM stock_market WHERE symbol = ?",
                     (sym,),
                 ).fetchone()
                 if m_row:
@@ -42,7 +42,7 @@ def fetch_weekly_stock_series(symbol: str, days: int = 7) -> dict[str, Any]:
                 rows = conn.execute(
                     """
                     SELECT ts, price FROM stock_price_history
-                    WHERE UPPER(symbol) = ? AND ts >= ?
+                    WHERE symbol = ? AND timeframe = '1d' AND ts >= ?
                     ORDER BY ts ASC
                     """,
                     (sym, cutoff),

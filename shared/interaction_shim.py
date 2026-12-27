@@ -262,24 +262,6 @@ class EphemeralChannel:
         self.name = "private"
         self.mention = ""
         self.sent_count = 0
-        self._acked = False
-
-    # -- tiện ích nội bộ ------------------------------------------------------
-    def _ack(self) -> bool:
-        """Đánh dấu interaction đã được phản hồi (defer ẩn) — đồng bộ, không await."""
-        done = response_done(self.interaction)
-        if not done:
-            # Không thể await ở đây; ``send`` sẽ tự defer trước khi gửi.
-            return False
-        self._acked = True
-        return True
-
-    async def _ensure_ack(self) -> None:
-        if response_done(self.interaction):
-            self._acked = True
-            return
-        await defer_ephemeral(self.interaction, thinking=False)
-        self._acked = True
 
     async def send(self, content: Any = None, **kwargs: Any) -> Any:
         """Gửi nội dung; trả về ``discord.Message`` nếu lấy được (để còn ``edit``)."""
@@ -314,7 +296,6 @@ class EphemeralChannel:
             response: Any = getattr(interaction, "response", None)
             try:
                 await response.send_message(text, ephemeral=True, **send_kwargs)
-                self._acked = True
                 self.sent_count += 1
                 return await self._original_message()
             except DISCORD_ERRORS + (AttributeError, TypeError) as err:

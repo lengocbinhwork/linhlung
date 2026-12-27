@@ -276,18 +276,68 @@ STOCK_CATALOG: dict[str, dict[str, Any]] = {
 # ==============================================================================
 # 1. KHỞI TẠO & CẬP NHẬT LỊCH SỬ BIẾN ĐỘNG 4 KHUNG THỜI GIAN (1h/1d/1m/1y)
 # ==============================================================================
-def _ensure_history_for_symbol_locked(conn, sym: str, current_price: int, info: dict[str, Any], now_t: float) -> None:
+def _prefetch_history_stats_locked(conn) -> dict[tuple[str, str], tuple[int, float, float | None]]:
+    """Đọc một lần thống kê lịch sử cho mọi (symbol, timeframe) bằng tối đa 2 query.
+
+    Giá trị: (count, max_ts, last_price). Tránh N+1 SELECT/DELETE khi render chart.
+    """
+    stats: dict[tuple[str, str], list[Any]] = {}
+    rows = conn.execute(
+        """
+        SELECT symbol, timeframe, COUNT(*) AS c, MAX(ts) AS max_ts
+        FROM stock_price_history
+        GROUP BY symbol, timeframe
+        """
+    ).fetchall()
+    for row in rows:
+        key = (str(row["symbol"]), str(row["timeframe"]))
+        stats[key] = [int(row["c"] or 0), float(row["max_ts"] or 0.0), None]
+
+    last_rows = conn.execute(
+        """
+        SELECT h.symbol, h.timeframe, h.price
+        FROM stock_price_history h
+        JOIN (
+            SELECT symbol, timeframe, MAX(ts) AS max_ts
+            FROM stock_price_history
+            GROUP BY symbol, timeframe
+        ) m
+            ON m.symbol = h.symbol
+            AND m.timeframe = h.timeframe
+            AND m.max_ts = h.ts
+        GROUP BY h.symbol, h.timeframe
+        """
+    ).fetchall()
+    for row in last_rows:
+        key = (str(row["symbol"]), str(row["timeframe"]))
+        if key in stats:
+            stats[key][2] = float(row["price"])
+    return {key: (int(value[0]), float(value[1]), value[2]) for key, value in stats.items()}
+
+
+def _ensure_history_for_symbol_locked(
+    conn,
+    sym: str,
+    current_price: int,
+    info: dict[str, Any],
+    now_t: float,
+    stats: dict[tuple[str, str], tuple[int, float, float | None]] | None = None,
+) -> None:
     rng = random.Random(f"msb_hist_{sym}_{int(now_t // 86400)}")
     vol_mult = float(info.get("vol", 1.0))
     bankrupt = bool(info.get("bankrupt")) or current_price <= 0
 
     for tf, (_, count, step_sec, base_amp) in TIMEFRAMES.items():
-        cnt_row = conn.execute(
-            "SELECT COUNT(*) AS c, MAX(ts) AS max_ts FROM stock_price_history WHERE symbol = ? AND timeframe = ?",
-            (sym, tf),
-        ).fetchone()
-        existing_cnt = int(cnt_row["c"] or 0) if cnt_row else 0
-        max_ts = float(cnt_row["max_ts"] or 0.0) if cnt_row else 0.0
+        if stats is None:
+            cnt_row = conn.execute(
+                "SELECT COUNT(*) AS c, MAX(ts) AS max_ts FROM stock_price_history WHERE symbol = ? AND timeframe = ?",
+                (sym, tf),
+            ).fetchone()
+            existing_cnt = int(cnt_row["c"] or 0) if cnt_row else 0
+            max_ts = float(cnt_row["max_ts"] or 0.0) if cnt_row else 0.0
+            last_p: float | None = None
+        else:
+            existing_cnt, max_ts, last_p = stats.get((sym, tf), (0, 0.0, None))
 
         if existing_cnt < 2:
             conn.execute("DELETE FROM stock_price_history WHERE symbol = ? AND timeframe = ?", (sym, tf))
@@ -312,11 +362,14 @@ def _ensure_history_for_symbol_locked(conn, sym: str, current_price: int, info: 
         # Append các điểm mới nếu đã qua bước thời gian tương ứng
         if now_t - max_ts >= step_sec:
             steps = min(count, int((now_t - max_ts) // step_sec))
-            last_p_row = conn.execute(
-                "SELECT price FROM stock_price_history WHERE symbol = ? AND timeframe = ? ORDER BY ts DESC LIMIT 1",
-                (sym, tf),
-            ).fetchone()
-            last_p = float(last_p_row["price"]) if last_p_row else float(current_price)
+            if stats is None:
+                last_p_row = conn.execute(
+                    "SELECT price FROM stock_price_history WHERE symbol = ? AND timeframe = ? ORDER BY ts DESC LIMIT 1",
+                    (sym, tf),
+                ).fetchone()
+                last_p = float(last_p_row["price"]) if last_p_row else float(current_price)
+            elif last_p is None:
+                last_p = float(current_price)
             amp = base_amp * vol_mult
             new_pts = []
             cur_p = last_p
@@ -351,6 +404,7 @@ def ensure_and_drift_all_stocks_locked(conn) -> dict[str, dict[str, Any]]:
     now_t = time.time()
     rows = conn.execute("SELECT * FROM stock_market").fetchall()
     existing = {str(r["symbol"]): dict(r) for r in rows}
+    history_stats = _prefetch_history_stats_locked(conn)
 
     for sym, info in STOCK_CATALOG.items():
         if sym not in existing:
@@ -423,7 +477,9 @@ def ensure_and_drift_all_stocks_locked(conn) -> dict[str, dict[str, Any]]:
                     row["price"] = new_p
                     row["updated_ts"] = now_t
 
-        _ensure_history_for_symbol_locked(conn, sym, int(existing[sym]["price"]), info, now_t)
+        _ensure_history_for_symbol_locked(
+            conn, sym, int(existing[sym]["price"]), info, now_t, stats=history_stats
+        )
 
     return {s: existing[s] for s in STOCK_CATALOG}
 

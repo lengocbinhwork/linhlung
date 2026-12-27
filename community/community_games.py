@@ -11,6 +11,7 @@ from datetime import datetime
 from typing import Any
 
 from shared.config import get_shop_items_config
+from shared.currency import MAX_TOKEN_AMOUNT
 from shared.game_constants import gen_short_id
 from services.db_core import _DB_LOCK, _connect
 from community.community_activity import _resolve_tier_for_level, get_user_activity
@@ -70,7 +71,7 @@ def _parse_bet_token(raw: str) -> int | None:
     if not s.isdigit():
         return None
     val = int(s) * mult
-    return val if val > 0 else None
+    return val if 0 < val <= MAX_TOKEN_AMOUNT else None
 
 
 def calc_taixiu_payout(pick: str, amount: int, total: int) -> int:

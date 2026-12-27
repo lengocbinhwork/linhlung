@@ -26,7 +26,9 @@ class TestV7Sprint2AndUX(unittest.TestCase):
 
     def test_all_companies_have_60s_work_cooldown(self) -> None:
         self.assertEqual(ep._WORK_COOLDOWN_SEC, 60.0)
-        self.assertEqual(ep._WORK_COOLDOWN_BY_COMPANY, {})
+        # B4-03: cache cooldown theo công ty được nạp lazily từ CORPORATIONS["work_cd_sec"].
+        ep._work_cooldown_sec("VAPH")
+        self.assertEqual(ep._WORK_COOLDOWN_BY_COMPANY.get("VAPH"), 60.0)
         self.assertEqual(len(job_ui.CORPORATIONS), 7)
         for code, info in job_ui.CORPORATIONS.items():
             self.assertEqual(info["work_cd_sec"], 60, code)

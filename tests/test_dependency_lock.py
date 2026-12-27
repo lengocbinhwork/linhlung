@@ -75,7 +75,19 @@ class TestDependencyLock(unittest.TestCase):
         self.assertIn("requirements.lock", dockerfile)
         self.assertIn("--require-hashes", dockerfile)
         ci = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
-        self.assertIn("requirements.txt", ci)
+        self.assertIn("--require-hashes", ci)
+        self.assertIn("-r requirements.lock", ci)
+
+    def test_lock_pin_discord_py_2_7_1(self):
+        # VPS chạy Python 3.12: discord-py 2.4.0 lỗi "no running event loop".
+        m = re.search(r"(?m)^discord-py==([0-9.]+)", self.lock_text)
+        self.assertIsNotNone(m, "requirements.lock chưa ghim discord-py")
+        self.assertTrue(m.group(1).startswith("2.7."), f"discord-py đang ghim {m.group(1)}")
+
+    def test_audioop_lts_co_marker_python_313(self):
+        # audioop-lts chỉ có bánh cho Python >= 3.13; thiếu marker sẽ làm 3.12 cài hỏng.
+        line = next((ln for ln in self.lines if ln.startswith("audioop-lts==")), "")
+        self.assertIn('python_version >= "3.13"', line)
 
 
 if __name__ == "__main__":

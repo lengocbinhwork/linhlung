@@ -339,6 +339,16 @@ def resign_job(uid: str, uname: str) -> tuple[bool, str]:
             raw_unpaid_dec = _to_dec(row["unpaid_salary_orbs"])
             paid_out = int(raw_unpaid_dec.to_integral_value(rounding=ROUND_DOWN)) if raw_unpaid_dec >= Decimal("1") else 0
             penalty_applied = pen if (early and pen > 0) else 0
+            w_before = conn.execute("SELECT orbs FROM economy_wallets WHERE discord_id = ?", (uid_s,)).fetchone()
+            orbs_have = int(w_before["orbs"]) if w_before else 0
+            if penalty_applied > 0 and orbs_have < penalty_applied:
+                # Trước đây dùng MAX(0, orbs - phạt) nên chỉ cần tiêu hết Văn ngọc khóa
+                # (danh hiệu/vòng quay) là nghỉ ngang miễn phạt. Yêu cầu trả đủ mới cho nghỉ.
+                return False, (
+                    f"💼 Nghỉ trước hạn hợp đồng **{c_days} ngày** phải trả phạt "
+                    f"**{penalty_applied} {ep.ORBS_ICON} Văn ngọc khóa**, bạn chỉ có **{orbs_have:,}**. "
+                    "Hãy làm thêm ca hoặc nộp đủ rồi thử lại (hợp đồng vẫn còn hiệu lực)."
+                )
 
             net_delta = paid_out - penalty_applied
             if net_delta != 0:
@@ -681,6 +691,17 @@ def withdraw_job_salary(uid: str, uname: str) -> tuple[bool, str]:
             row = conn.execute("SELECT * FROM user_jobs WHERE discord_id = ?", (uid_s,)).fetchone()
             if not row or not row["company"] or str(row["company"]) not in CORPORATIONS:
                 return False, "💼 Bạn hiện không làm việc tại công ty nào."
+            c_days = int(row["contract_days"] or 0)
+            joined_ts = float(row["joined_ts"] or 0.0)
+            if c_days > 0 and joined_ts > 0:
+                elapsed = now_t - joined_ts
+                vest_sec = 7 * 86400
+                if elapsed < vest_sec:
+                    remain_days = max(1, int((vest_sec - elapsed + 86399) // 86400))
+                    return False, (
+                        f"💼 Hợp đồng **{c_days} ngày** chỉ cho rút lương sau khi làm đủ **7 ngày** "
+                        f"(bạn còn **{remain_days} ngày**). Lương vẫn được tích luỹ trong hồ sơ."
+                    )
             unpaid_dec = _to_dec(row["unpaid_salary_orbs"])
             if unpaid_dec < Decimal("0"):
                 unpaid_dec = Decimal("0")
@@ -815,7 +836,7 @@ if discord is not None and hasattr(discord, "ui") and hasattr(discord.ui, "View"
 async def handle_job_ui_command(message, cmd: str) -> bool:
     author = message.author
     uid = str(author.id)
-    uname = getattr(author, "display_name", None) or getattr(author, "name", uid)
+    uname = str(getattr(author, "display_name", None) or getattr(author, "name", None) or uid)
     if cmd in ("sjob", "sjoblist", "scongty"):
         if discord is not None and hasattr(discord, "ui"):
             await message.channel.send(embed=build_job_hub_embed(), view=JobHubView(author.id))  # type: ignore[misc]

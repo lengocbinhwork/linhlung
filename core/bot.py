@@ -6,6 +6,7 @@ import random
 import re
 import sqlite3
 import time
+from typing import Any
 
 from core.admin_panel import ensure_admin_panel, register_admin_panel_view
 from core.game_hub_panel import ensure_game_hub_panel, register_game_hub_view
@@ -25,7 +26,16 @@ _BG_BOT_TASKS: set[asyncio.Task] = set()
 
 
 def _spawn_bot_task(coro, loop=None):
-    t = loop.create_task(coro) if loop is not None else asyncio.create_task(coro)
+    """Tạo task nền có strong-ref; an toàn cả khi gọi ngoài event loop (test/CLI)."""
+    try:
+        target_loop = loop or asyncio.get_running_loop()
+    except RuntimeError:
+        _log.debug("[BG] Không có event loop đang chạy, bỏ qua tác vụ nền")
+        close = getattr(coro, "close", None)
+        if callable(close):
+            close()
+        return None
+    t = target_loop.create_task(coro)
     _BG_BOT_TASKS.add(t)
     t.add_done_callback(_BG_BOT_TASKS.discard)
     return t
@@ -322,6 +332,18 @@ _ECONOMY_CMD_NAMES = {
     "sbxh", "sbxhxu", "stopxu",
     "scap", "slevel", "srank",
 }
+def _admin_command_names() -> set[str]:
+    """Hợp các bảng lệnh quản trị chuẩn từ ``core.commands`` (một nguồn duy nhất).
+
+    Trước đây bot.py giữ bản chép tay nên 6 lệnh tiền tệ (sadmintien/sadminquall/
+    scongxu/struxu/sadminxu/ssetupadmin) không được chặn khỏi AI -> AI trả lời công
+    khai các lệnh quản trị ngay trong kênh chat chính.
+    """
+    from core.commands import ADMIN_GROUP_CMDS, ADMIN_GROUP_EXACT_CURRENCY
+
+    return set(ADMIN_GROUP_CMDS) | set(ADMIN_GROUP_EXACT_CURRENCY)
+
+
 _ADMIN_CMD_EXACT = {
     "ssynclog", "ssynccode", "ssyncknowledge", "ssyncevents", "smediastats",
     "sgossip", "shealth", "susage", "ssetuptable", "sbxhchat", "stopchat", "schannels",
@@ -330,11 +352,60 @@ _ADMIN_CMD_PREFIXES = ("sghim ", "ssetrate ", "sforget ")
 _LOOKUP_CMD_NAMES = {"svaitro", "shoso", "skienthuc", "ssyncbaodanh"}
 
 
+_ECONOMY_CMD_CACHE: set[str] | None = None
+
+
+def _economy_cmd_names() -> set[str]:
+    """Tên lệnh kinh tế = alias tĩnh ∪ bảng dispatch thật của economy_cmd_service.
+
+    Bảng chép tay trước đây đã trôi 45 lệnh (snv/sls/schatcay/... không được nhận là
+    lệnh kinh tế). Hợp với ``_DISPATCH_TABLE`` để không bao giờ lệch lần nữa.
+    """
+    global _ECONOMY_CMD_CACHE
+    if _ECONOMY_CMD_CACHE is None:
+        names = set(_ECONOMY_CMD_NAMES)
+        try:
+            from community.economy_cmd_service import _DISPATCH_TABLE
+
+            names |= set(_DISPATCH_TABLE)
+        except ImportError:  # pragma: no cover - môi trường tối giản
+            _log.debug("[ECON] Không import được _DISPATCH_TABLE, dùng alias tĩnh")
+        _ECONOMY_CMD_CACHE = names
+    return _ECONOMY_CMD_CACHE
+
+
 def _is_economy_cmd_text(content: str) -> bool:
     clean = (content or "").strip()
     if not clean or clean[0] not in ("s", "S"):
         return False
-    return clean.split()[0].lower() in _ECONOMY_CMD_NAMES
+    return clean.split()[0].lower() in _economy_cmd_names()
+
+
+
+def _register_persistent_ui(bot: Any, *, handle_commands: bool = True) -> None:
+    """Đăng ký Persistent View + phát bảng, chỉ bật cờ khi đăng ký THÀNH CÔNG.
+
+    Trước đây cờ ``*_registered`` được gán ``True`` trước khi gọi ``add_view`` nên một
+    lỗi thoáng qua (reconnect, View lỗi) làm panel chết vĩnh viễn: on_ready lần sau thấy
+    cờ đã bật nên không thử lại, phải restart cả tiến trình.
+    """
+    if handle_commands and not getattr(bot, "admin_panel_registered", False):
+        bot.admin_panel_registered = bool(register_admin_panel_view(bot))
+        if bot.admin_panel_registered:
+            _log.info("%s", '[UI] Đã đăng ký Persistent View Bảng Điều Khiển Admin.')
+            _spawn_bot_task(ensure_admin_panel(bot))
+    if handle_commands and not getattr(bot, "hubs_registered", False):
+        game_ok = bool(register_game_hub_view(bot))
+        lookup_ok = bool(register_lookup_hub_view(bot))
+        bot.hubs_registered = game_ok and lookup_ok
+        if game_ok:
+            _log.info("%s", '[UI] Đã đăng ký Persistent View Bảng Giải Trí Đường.')
+        if lookup_ok:
+            _log.info("%s", '[UI] Đã đăng ký Persistent View Bảng Tra Cứu.')
+        if game_ok:
+            _spawn_bot_task(ensure_game_hub_panel(bot))
+        if lookup_ok:
+            _spawn_bot_task(ensure_lookup_hub_panel(bot))
 
 
 def _is_admin_or_lookup_cmd_text(content: str) -> bool:
@@ -342,6 +413,13 @@ def _is_admin_or_lookup_cmd_text(content: str) -> bool:
     if not low:
         return False
     if low in _ADMIN_CMD_EXACT or low.startswith(_ADMIN_CMD_PREFIXES):
+        return True
+    head = (low.split() or [""])[0]
+    if head in _admin_command_names():
+        return True
+    from core.commands import ADMIN_GROUP_PREFIXES
+
+    if low.startswith(tuple(ADMIN_GROUP_PREFIXES)):
         return True
     first = low.split()[0]
     return first in _LOOKUP_CMD_NAMES
@@ -499,19 +577,7 @@ def create_bot(char_key: str = "char_1", is_primary: bool = True, handle_command
                 _log.info("%s", '[UI] Đã kích hoạt Persistent View 8 Lưu Phái.')
             except DISCORD_VIEW_ERRORS as ve:
                 _log.info("%s", f'[UI] Lỗi đăng ký SectButtonPanelView: {ve}')
-        if handle_commands and not getattr(bot, "admin_panel_registered", False):
-            bot.admin_panel_registered = True
-            if register_admin_panel_view(bot):
-                _log.info("%s", '[UI] Đã đăng ký Persistent View Bảng Điều Khiển Admin.')
-            _spawn_bot_task(ensure_admin_panel(bot))
-        if handle_commands and not getattr(bot, "hubs_registered", False):
-            bot.hubs_registered = True
-            if register_game_hub_view(bot):
-                _log.info("%s", '[UI] Đã đăng ký Persistent View Bảng Giải Trí Đường.')
-            if register_lookup_hub_view(bot):
-                _log.info("%s", '[UI] Đã đăng ký Persistent View Bảng Tra Cứu.')
-            _spawn_bot_task(ensure_game_hub_panel(bot))
-            _spawn_bot_task(ensure_lookup_hub_panel(bot))
+        _register_persistent_ui(bot, handle_commands=handle_commands)
         if not getattr(bot, "auto_loop_started", False):
             bot.auto_loop_started = True
             for _lname, _lfn in (
@@ -620,19 +686,7 @@ def create_command_bot(char_key: str = "cmd_bot"):
                 _log.info("%s", '[UI] Linh Lung đã kích hoạt Persistent View 8 Lưu Phái.')
             except DISCORD_VIEW_ERRORS as ve:
                 _log.info("%s", f'[UI] Lỗi đăng ký SectButtonPanelView trên bot lệnh: {ve}')
-        if not getattr(bot, "admin_panel_registered", False):
-            bot.admin_panel_registered = True
-            if register_admin_panel_view(bot):
-                _log.info("%s", '[UI] Linh Lung đã kích hoạt Persistent View Bảng Điều Khiển Admin.')
-            _spawn_bot_task(ensure_admin_panel(bot))
-        if not getattr(bot, "hubs_registered", False):
-            bot.hubs_registered = True
-            if register_game_hub_view(bot):
-                _log.info("%s", '[UI] Linh Lung đã kích hoạt Persistent View Bảng Giải Trí Đường.')
-            if register_lookup_hub_view(bot):
-                _log.info("%s", '[UI] Linh Lung đã kích hoạt Persistent View Bảng Tra Cứu.')
-            _spawn_bot_task(ensure_game_hub_panel(bot))
-            _spawn_bot_task(ensure_lookup_hub_panel(bot))
+        _register_persistent_ui(bot, handle_commands=True)
         synced_n = getattr(bot, "slash_synced_count", 0)
         if tree is not None and not getattr(bot, "slash_synced", False):
             bot.slash_synced = True

@@ -41,7 +41,7 @@ from urllib.parse import parse_qs, urlparse
 from shared import bot_lock
 from shared.config import CUSTOM_MEDIA_DIR, DB_PATH, EMOTION_MEDIA_FILE, SHOP_ITEMS_FILE
 from shared.logger_setup import get_logger
-from services.db_core import _DB_LOCK, _connect, log_admin_audit
+from services.db_core import _DB_LOCK, _connect, close_thread_connections, log_admin_audit
 from services.fts_search import fts_index_stats, search_fts
 from services.health_monitor import DEFAULT_BACKUP_DIR, collect_health_status
 from services.weekly_stock_chart import render_weekly_stock_chart_png
@@ -760,8 +760,26 @@ class DashboardHandler(BaseHTTPRequestHandler):
             request_id=rid,
         )
 
+    def _close_request_connections(self) -> None:
+        """Đóng connection SQLite thread-local của request vừa xong.
+
+        ``ThreadingHTTPServer`` tạo thread mới cho mỗi kết nối; pool thread-local
+        không tự giải phóng nên mỗi request sẽ giữ 1 fd + page cache đến hết đời
+        tiến trình. Gọi trong ``finally`` sau khi response đã ghi xong.
+        """
+        try:
+            close_thread_connections()
+        except Exception:  # noqa: BLE001 - không được làm hỏng response đã gửi
+            _log.warning("[DASHBOARD] Không đóng được connection SQLite của request", exc_info=True)
+
     # ---------------------------------------------------------------- POST admin
     def do_POST(self) -> None:  # noqa: N802
+        try:
+            self._handle_post()
+        finally:
+            self._close_request_connections()
+
+    def _handle_post(self) -> None:
         path = urlparse(self.path).path
         if not path.startswith("/api/admin/"):
             self._send_json(404, {"error": "Not found"})
@@ -809,6 +827,12 @@ class DashboardHandler(BaseHTTPRequestHandler):
         self._send_json(404, {"error": "Not found"})
 
     def do_GET(self) -> None:  # noqa: N802
+        try:
+            self._handle_get()
+        finally:
+            self._close_request_connections()
+
+    def _handle_get(self) -> None:
         parsed = urlparse(self.path)
         path = parsed.path
         qs = parse_qs(parsed.query)

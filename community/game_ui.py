@@ -12,6 +12,8 @@ import asyncio
 import time
 from typing import Any, Callable
 
+from shared.currency import MAX_TOKEN_AMOUNT
+
 try:
     import discord
 except ImportError:
@@ -41,7 +43,7 @@ def _parse_amount_token(raw: str) -> int | None:
     if not s.isdigit():
         return None
     val = int(s) * mult
-    return val if val > 0 else None
+    return val if 0 < val <= MAX_TOKEN_AMOUNT else None
 
 
 HELP_CATEGORIES: list[dict[str, Any]] = [

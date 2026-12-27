@@ -91,3 +91,19 @@ def migrate_legacy_key(value: str) -> str:
     """Chuyển giá trị key cũ lưu trong DB sang key mới (giữ nguyên nếu đã là key mới)."""
     tok = str(value or "").strip().lower()
     return LEGACY_DB_KEY_MAP.get(tok, tok)
+
+#: Trần tuyệt đối cho mọi số tiền nhập từ người dùng (1 triệu tỷ).
+#: SQLite INTEGER là int64 (≈9,22e18) nên giá trị lớn hơn có thể làm ``OverflowError``
+#: khi bind tham số, hoặc bị SQLite âm thầm chuyển thành REAL (mất chính xác tiền tệ).
+MAX_TOKEN_AMOUNT = 10**15
+
+
+def clamp_amount(value: int | float | str, *, ceiling: int = MAX_TOKEN_AMOUNT) -> int | None:
+    """Chuẩn hoá một số tiền đã parse: ``None`` nếu <= 0 hoặc vượt trần an toàn."""
+    try:
+        val = int(value)
+    except (TypeError, ValueError):
+        return None
+    if val <= 0 or val > ceiling:
+        return None
+    return val

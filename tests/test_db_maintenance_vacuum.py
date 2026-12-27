@@ -172,7 +172,10 @@ class TestRunAutoMaintenanceVacuum(_DbCase):
         self.assertEqual(result, "full_vacuum_to_incremental")
         upper = [s.strip().upper() for s in statements]
         self.assertEqual(sum(1 for s in upper if s.startswith("VACUUM")), 1, "VACUUM phải chạy đúng 1 lần")
-        self.assertIn("PRAGMA WAL_CHECKPOINT(TRUNCATE);", upper)
+        # B4-06: maintenance nội bộ dùng PASSIVE để không chặn writer (TRUNCATE chỉ còn
+        # dùng qua API thủ công run_wal_checkpoint).
+        self.assertIn("PRAGMA WAL_CHECKPOINT(PASSIVE);", upper)
+        self.assertNotIn("PRAGMA WAL_CHECKPOINT(TRUNCATE);", upper)
         self.assertIn("PRAGMA AUTO_VACUUM = INCREMENTAL;", upper)
         # Đổi auto_vacuum phải đứng trước VACUUM thì mới có hiệu lực.
         self.assertLess(upper.index("PRAGMA AUTO_VACUUM = INCREMENTAL;"), upper.index("VACUUM;"))

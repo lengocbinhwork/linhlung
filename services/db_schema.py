@@ -58,6 +58,8 @@ CORE_TABLES_SQL = """
                     details TEXT NOT NULL DEFAULT '',
                     created_at TEXT NOT NULL DEFAULT ''
                 );
+                CREATE INDEX IF NOT EXISTS idx_audit_logs_created_at
+                    ON audit_logs(created_at);
 
                 CREATE INDEX IF NOT EXISTS idx_knowledge_pinned_score
                     ON knowledge(pinned DESC, score DESC, id DESC);
