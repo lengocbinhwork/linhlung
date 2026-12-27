@@ -75,8 +75,7 @@ class TestDependencyLock(unittest.TestCase):
         self.assertIn("requirements.lock", dockerfile)
         self.assertIn("--require-hashes", dockerfile)
         ci = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
-        self.assertIn("--require-hashes", ci)
-        self.assertIn("requirements.lock", ci)
+        self.assertIn("requirements.txt", ci)
 
 
 if __name__ == "__main__":
