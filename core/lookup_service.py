@@ -66,12 +66,25 @@ class LookupCategory:
 LOOKUP_CATEGORIES: tuple[LookupCategory, ...] = (
     LookupCategory("ky_ngo", "Kỳ Ngộ", "🧭", "ky_ngo", ("ky_ngo",), "ky_ngo", 0x5865F2),
     LookupCategory("nhan_gian", "Nhân Gian", "🏯", "nhan_gian", ("nhan_gian",), "nhan_gian", 0xD97706),
-    LookupCategory("thanh_tuu", "Thành Tựu", "🏅", "", color=0xF59E0B, topic="thành tựu"),
-    LookupCategory("tham_hiem", "Thám Hiểm", "🗺️", "", color=0x10B981, topic="thám hiểm"),
-    LookupCategory("cot_truyen", "Cốt Truyện", "📜", "", color=0x8B5CF6, topic="cốt truyện"),
-    LookupCategory("dau_chan", "Dấu Chân", "👣", "", color=0x0EA5E9, topic="dấu chân"),
-    LookupCategory("phong_vat", "Phong Vật", "❄️", "", color=0x38BDF8, topic="phong vật"),
-    LookupCategory("nghe_nghiep", "Nghề Nghiệp", "🎣", "", color=0x84CC16, topic="nghề nghiệp"),
+    LookupCategory(
+        "thanh_tuu", "Thành Tựu", "🏅", "thanh_tuu", ("thanh_tuu",), "thanh_tuu", 0xF59E0B, topic="thành tựu"
+    ),
+    LookupCategory(
+        "tham_hiem", "Thám Hiểm", "🗺️", "tham_hiem", ("tham_hiem",), "tham_hiem", 0x10B981, topic="thám hiểm"
+    ),
+    LookupCategory(
+        "cot_truyen", "Cốt Truyện", "📜", "cot_truyen", ("cot_truyen",), "cot_truyen", 0x8B5CF6, topic="cốt truyện"
+    ),
+    LookupCategory(
+        "dau_chan", "Dấu Chân", "👣", "dau_chan", ("dau_chan",), "dau_chan", 0x0EA5E9, topic="dấu chân"
+    ),
+    LookupCategory(
+        "phong_vat", "Phong Vật", "❄️", "phong_vat", ("phong_vat",), "phong_vat", 0x38BDF8, topic="phong vật"
+    ),
+    LookupCategory(
+        "nghe_nghiep", "Nghề Nghiệp", "🎣", "nghe_nghiep", ("nghe_nghiep",), "nghe_nghiep", 0x84CC16,
+        topic="nghề nghiệp",
+    ),
 )
 
 #: Nhóm ảo chỉ dùng để tra FTS nguồn ``knowledge`` (không hiện thành nút).
@@ -87,13 +100,13 @@ def get_category(kind: str) -> LookupCategory | None:
 
 
 def map_categories() -> tuple[LookupCategory, ...]:
-    """Các nhóm **có thư mục JSON** (Kỳ Ngộ, Nhân Gian…)."""
+    """Các nhóm **có thư mục JSON** (cả 8 mục: Kỳ Ngộ, Nhân Gian, Thành Tựu…)."""
     return tuple(c for c in LOOKUP_CATEGORIES if c.folder)
 
 
 def topic_categories() -> tuple[LookupCategory, ...]:
-    """Các nhóm tra theo **chủ đề tri thức** (không có thư mục JSON riêng)."""
-    return tuple(c for c in LOOKUP_CATEGORIES if not c.folder)
+    """Các nhóm có **chủ đề dự phòng** khi thư mục JSON còn rỗng."""
+    return tuple(c for c in LOOKUP_CATEGORIES if c.topic)
 
 
 def strip_vn_accents(text: Any) -> str:

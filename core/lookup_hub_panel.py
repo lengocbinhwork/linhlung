@@ -105,12 +105,12 @@ class LookupOptionSpec:
 GAME_OPTIONS: tuple[LookupOptionSpec, ...] = (
     LookupOptionSpec("ky_ngo", "Kỳ Ngộ", "🧭", "Lưới bản đồ Kỳ Ngộ", "grid", category="ky_ngo"),
     LookupOptionSpec("nhan_gian", "Nhân Gian", "🏯", "Lưới bản đồ Nhân Gian", "grid", category="nhan_gian"),
-    LookupOptionSpec("thanh_tuu", "Thành Tựu", "🏅", "Thành tựu & danh hiệu", "topic", category="thanh_tuu"),
-    LookupOptionSpec("tham_hiem", "Thám Hiểm", "🗺️", "Mốc thám hiểm & khám phá", "topic", category="tham_hiem"),
-    LookupOptionSpec("cot_truyen", "Cốt Truyện", "📜", "Cốt truyện chính", "topic", category="cot_truyen"),
-    LookupOptionSpec("dau_chan", "Dấu Chân", "👣", "Dấu chân nhân vật", "topic", category="dau_chan"),
-    LookupOptionSpec("phong_vat", "Phong Vật", "❄️", "Phong vật & sưu tầm", "topic", category="phong_vat"),
-    LookupOptionSpec("nghe_nghiep", "Nghề Nghiệp", "🎣", "Nghề nghiệp & kỹ năng", "topic", category="nghe_nghiep"),
+    LookupOptionSpec("thanh_tuu", "Thành Tựu", "🏅", "Lưới bản đồ Thành Tựu", "grid", category="thanh_tuu"),
+    LookupOptionSpec("tham_hiem", "Thám Hiểm", "🗺️", "Lưới bản đồ Thám Hiểm", "grid", category="tham_hiem"),
+    LookupOptionSpec("cot_truyen", "Cốt Truyện", "📜", "Lưới điểm Cốt Truyện", "grid", category="cot_truyen"),
+    LookupOptionSpec("dau_chan", "Dấu Chân", "👣", "Lưới bản đồ Dấu Chân", "grid", category="dau_chan"),
+    LookupOptionSpec("phong_vat", "Phong Vật", "❄️", "Lưới bản đồ Phong Vật", "grid", category="phong_vat"),
+    LookupOptionSpec("nghe_nghiep", "Nghề Nghiệp", "🎣", "Lưới bản đồ Nghề Nghiệp", "grid", category="nghe_nghiep"),
     LookupOptionSpec("tim_khoa", "Tìm Từ Khóa", "🔎", "Tra từ khóa toàn kho tri thức", "modal:keyword"),
     LookupOptionSpec("skienthuc", "Kho Tri Thức", "🧠", "Tổng hợp tri thức đã học", "cmd", command="skienthuc"),
 )
@@ -251,7 +251,8 @@ def build_main_embed() -> Any:
         "Bảng **cố định** tại kênh này. Chọn một mục trong **4 menu bên dưới** — "
         "kết quả trả **ẩn (ephemeral)** ngay tại chỗ, không trôi kênh.\n\n"
         "🧭 **Tra cứu Nghịch Thủy Hàn** — Kỳ Ngộ, Nhân Gian, Thành Tựu, Thám Hiểm, "
-        "Cốt Truyện, Dấu Chân, Phong Vật, Nghề Nghiệp, Tìm từ khóa, Kho tri thức.\n"
+        "Cốt Truyện, Dấu Chân, Phong Vật, Nghề Nghiệp mở **lưới bản đồ**; thư mục "
+        "`data/<mục>/` chưa có JSON thì tự tra theo chủ đề. Có thêm Tìm từ khóa, Kho tri thức.\n"
         "🪪 **Hồ sơ, Vai trò & Sự kiện** — Vai trò, Hồ sơ, BXH Chat, Sự kiện, Bảng Quỳnh.\n"
         "🤖 **Hỏi AI & Tìm nhanh** — Hỏi Linh Lung, Mị Tỷ, Jessica; Tìm thư; Tìm từ khóa.\n"
         "📖 **Trợ giúp & Danh sách lệnh** — hướng dẫn chung, tra cứu, lệnh tiền tố `s`/`S`, lệnh slash.\n\n"
@@ -300,9 +301,11 @@ def _build_help_lookup_embed() -> Any:
         "**Cách dùng bảng Tra Cứu**\n"
         "1. Chọn một mục trong 4 menu bên dưới.\n"
         "2. Kết quả luôn trả **ẩn (ephemeral)** — chỉ bạn thấy.\n"
-        "3. Kỳ Ngộ / Nhân Gian mở **lưới bản đồ**; bấm một bản đồ để xem chi tiết "
-        "(nút **◀ Trước / Sau ▶** khi nhiều trang).\n"
-        "4. Thành Tựu, Thám Hiểm, Cốt Truyện, Dấu Chân, Phong Vật, Nghề Nghiệp tra theo chủ đề.\n"
+        "3. Cả 8 mục dữ liệu (Kỳ Ngộ, Nhân Gian, Thành Tựu, Thám Hiểm, Cốt Truyện, "
+        "Dấu Chân, Phong Vật, Nghề Nghiệp) mở **lưới bản đồ**; bấm một bản đồ để xem "
+        "chi tiết (nút **◀ Trước / Sau ▶** khi nhiều trang).\n"
+        "4. Khi `data/<mục>/` chưa có tệp JSON, mục đó tự **tra theo chủ đề** trong kho "
+        "tri thức thay vì báo trống.\n"
         "5. Hồ sơ: Vai trò, Hồ sơ, BXH Chat, Sự kiện, Bảng Quỳnh.\n"
         "6. Hỏi AI: chọn nhân vật rồi nhập câu hỏi; Tìm thư/Tìm từ khóa tra kho tri thức.\n\n"
         "Bảng không có lệnh quản trị. Dữ liệu dùng chung với slash command tương ứng."
@@ -423,8 +426,11 @@ async def _show_main_menu(interaction: Any) -> None:
     await show_ephemeral(interaction, embed=build_main_embed(), view=LookupHubView(ephemeral=True))
 
 
-async def _show_map_grid(interaction: Any, category_key: str, page: int = 0) -> None:
-    names = await asyncio.to_thread(list_map_names, category_key)
+async def _show_map_grid(
+    interaction: Any, category_key: str, page: int = 0, names: Sequence[str] | None = None
+) -> None:
+    if names is None:
+        names = await asyncio.to_thread(list_map_names, category_key)
     page = clamp_page(page, names)
     await show_ephemeral(
         interaction,
@@ -630,8 +636,15 @@ if discord is not None:
         async def handle_action(self, interaction: Any, spec: LookupOptionSpec) -> None:
             action = str(getattr(spec, "action", "") or "")
             try:
-                if action == "grid":
-                    await _show_map_grid(interaction, str(getattr(spec, "category", "")), 0)
+                if action in ("grid", "grid_or_topic"):
+                    category = str(getattr(spec, "category", "") or "")
+                    names = await asyncio.to_thread(list_map_names, category)
+                    if names:
+                        await _show_map_grid(interaction, category, 0, names=names)
+                    else:
+                        # Thư mục data/<key>/ chưa có JSON: fallback tra theo chủ đề,
+                        # không hiện trang lỗi trống.
+                        await _reply_topic(interaction, category)
                     return
                 if action == "topic":
                     await _reply_topic(interaction, str(getattr(spec, "category", "")))

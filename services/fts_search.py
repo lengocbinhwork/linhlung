@@ -1,10 +1,10 @@
 """Tìm kiếm toàn văn tiếng Việt (có dấu & không dấu) bằng SQLite FTS5.
 
 Chỉ phụ thuộc tầng đáy shared/ và services.db_core (0 phụ thuộc ngược).
-Hỗ trợ 3 nguồn dữ liệu:
+Hỗ trợ 9 nguồn dữ liệu:
   - knowledge (data/learned_knowledge_snapshot.json + cập nhật trực tiếp từ SQLite)
-  - ky_ngo (data/ky_ngo/*.json)
-  - nhan_gian (data/nhan_gian/*.json)
+  - ky_ngo, nhan_gian, thanh_tuu, tham_hiem, cot_truyen, dau_chan, phong_vat,
+    nghe_nghiep (mỗi nguồn là một thư mục ``data/<key>/*.json``)
 """
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ import unicodedata
 from pathlib import Path
 from typing import Any
 
-from shared.config import BASE_DIR, KNOWLEDGE_SNAPSHOT_FILE
+from shared.config import BASE_DIR, KNOWLEDGE_SNAPSHOT_FILE, LOOKUP_DATA_DIRS
 from shared.logger_setup import get_logger
 from services.db_core import _DB_LOCK, _connect
 
@@ -37,8 +37,11 @@ _KNOWLEDGE_FTS_COLUMNS = """
                 content_ascii"""
 _ASCII_ONLY_INDEX = re.compile(r"\btitle\s+UNINDEXED\b", re.IGNORECASE)
 _ASCII_ONLY_INDEX_CONTENT = re.compile(r"\bcontent\s+UNINDEXED\b", re.IGNORECASE)
-_KY_NGO_DIR = os.path.join(BASE_DIR, "data", "ky_ngo")
-_NHAN_GIAN_DIR = os.path.join(BASE_DIR, "data", "nhan_gian")
+#: 8 nguồn JSON thư mục (giữ thứ tự khai báo trong LOOKUP_DATA_DIRS).
+_LOOKUP_SOURCES: tuple[str, ...] = tuple(LOOKUP_DATA_DIRS.keys())
+_LOOKUP_SOURCE_DIRS: dict[str, str] = dict(LOOKUP_DATA_DIRS)
+_KY_NGO_DIR = _LOOKUP_SOURCE_DIRS["ky_ngo"]
+_NHAN_GIAN_DIR = _LOOKUP_SOURCE_DIRS["nhan_gian"]
 
 
 def _knowledge_fts_ddl(table: str = _FTS_TABLE) -> str:
@@ -359,24 +362,52 @@ def index_json_knowledge_sources(
     *,
     ky_ngo_dir: str | None = None,
     nhan_gian_dir: str | None = None,
+    thanh_tuu_dir: str | None = None,
+    tham_hiem_dir: str | None = None,
+    cot_truyen_dir: str | None = None,
+    dau_chan_dir: str | None = None,
+    phong_vat_dir: str | None = None,
+    nghe_nghiep_dir: str | None = None,
     snapshot_path: str | None = None,
 ) -> dict[str, int]:
-    """Lập chỉ mục lại toàn bộ 3 nguồn JSON vào SQLite FTS5 (idempotent)."""
-    kn_dir = _KY_NGO_DIR if ky_ngo_dir is None else ky_ngo_dir
-    ng_dir = _NHAN_GIAN_DIR if nhan_gian_dir is None else nhan_gian_dir
+    """Lập chỉ mục lại toàn bộ nguồn JSON (8 thư mục + knowledge) vào FTS5.
+
+    Các tham số ``*_dir`` giữ để tương thích ngược và cho phép test truyền thư mục
+    tạm; bỏ trống thì dùng ``LOOKUP_DATA_DIRS`` trong ``shared/config.py``.
+    """
+    dirs = dict(_LOOKUP_SOURCE_DIRS)
+    overrides = {
+        "ky_ngo": ky_ngo_dir,
+        "nhan_gian": nhan_gian_dir,
+        "thanh_tuu": thanh_tuu_dir,
+        "tham_hiem": tham_hiem_dir,
+        "cot_truyen": cot_truyen_dir,
+        "dau_chan": dau_chan_dir,
+        "phong_vat": phong_vat_dir,
+        "nghe_nghiep": nghe_nghiep_dir,
+    }
+    for src, override in overrides.items():
+        if override is not None:
+            dirs[src] = override
     snap = KNOWLEDGE_SNAPSHOT_FILE if snapshot_path is None else snapshot_path
 
     snap_rows = _load_snapshot_entries(snap)
-    kn_rows = _load_quest_entries(kn_dir, "ky_ngo")
-    ng_rows = _load_quest_entries(ng_dir, "nhan_gian")
-    all_rows = snap_rows + kn_rows + ng_rows
+    counts: dict[str, int] = {}
+    all_rows = list(snap_rows)
+    for src in _LOOKUP_SOURCES:
+        rows = _load_quest_entries(dirs[src], src)
+        counts[src] = len(rows)
+        all_rows.extend(rows)
 
     with _DB_LOCK:
         with _connect() as conn:
             if not ensure_fts5_table(conn):
-                return {"knowledge": 0, "ky_ngo": 0, "nhan_gian": 0, "total": 0}
+                return {"knowledge": 0, **{src: 0 for src in _LOOKUP_SOURCES}, "total": 0}
+            sources = ("knowledge", *_LOOKUP_SOURCES)
+            placeholders = ",".join("?" for _ in sources)
             conn.execute(
-                f"DELETE FROM {_FTS_TABLE} WHERE source_type IN ('knowledge', 'ky_ngo', 'nhan_gian')"
+                f"DELETE FROM {_FTS_TABLE} WHERE source_type IN ({placeholders})",
+                sources,
             )
             if all_rows:
                 conn.executemany(
@@ -387,12 +418,9 @@ def index_json_knowledge_sources(
                     """,
                     all_rows,
                 )
-    return {
-        "knowledge": len(snap_rows),
-        "ky_ngo": len(kn_rows),
-        "nhan_gian": len(ng_rows),
-        "total": len(all_rows),
-    }
+    counts["knowledge"] = len(snap_rows)
+    counts["total"] = len(all_rows)
+    return counts
 
 
 def search_fts(
@@ -444,8 +472,10 @@ def search_fts(
 
 
 def fts_index_stats() -> dict[str, int]:
-    """Đếm số bản ghi đã lập chỉ mục FTS5 theo từng nguồn."""
-    stats = {"knowledge": 0, "ky_ngo": 0, "nhan_gian": 0, "total": 0}
+    """Đếm số bản ghi FTS5 theo từng nguồn (8 thư mục + knowledge + total)."""
+    stats: dict[str, int] = {src: 0 for src in _LOOKUP_SOURCES}
+    stats["knowledge"] = 0
+    stats["total"] = 0
     try:
         with _DB_LOCK:
             with _connect() as conn:

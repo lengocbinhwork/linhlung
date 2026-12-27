@@ -39,6 +39,24 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_DIR = os.path.join(BASE_DIR, "data")
 KY_NGO_DIR = os.path.join(DATA_DIR, "ky_ngo")
 NHAN_GIAN_DIR = os.path.join(DATA_DIR, "nhan_gian")
+THANH_TUU_DIR = os.path.join(DATA_DIR, "thanh_tuu")
+THAM_HIEM_DIR = os.path.join(DATA_DIR, "tham_hiem")
+COT_TRUYEN_DIR = os.path.join(DATA_DIR, "cot_truyen")
+DAU_CHAN_DIR = os.path.join(DATA_DIR, "dau_chan")
+PHONG_VAT_DIR = os.path.join(DATA_DIR, "phong_vat")
+NGHE_NGHIEP_DIR = os.path.join(DATA_DIR, "nghe_nghiep")
+
+#: Thư mục dữ liệu JSON cho 8 mục tra cứu (cùng schema ``map/aliases/quests``).
+LOOKUP_DATA_DIRS: dict[str, str] = {
+    "ky_ngo": KY_NGO_DIR,
+    "nhan_gian": NHAN_GIAN_DIR,
+    "thanh_tuu": THANH_TUU_DIR,
+    "tham_hiem": THAM_HIEM_DIR,
+    "cot_truyen": COT_TRUYEN_DIR,
+    "dau_chan": DAU_CHAN_DIR,
+    "phong_vat": PHONG_VAT_DIR,
+    "nghe_nghiep": NGHE_NGHIEP_DIR,
+}
 LOG_DIR = os.getenv("LOG_DIR", os.path.join(BASE_DIR, "chat_logs"))
 
 GUILD_ROLES_FILE = os.path.join(DATA_DIR, "guild_roles.json")
@@ -407,6 +425,52 @@ def get_managed_channel_ids() -> dict[str, int]:
 
 _KY_NGO_CACHE: dict[str, Any] = {"sig": None, "data": []}
 _NHAN_GIAN_CACHE: dict[str, Any] = {"sig": None, "data": []}
+#: Cache dùng chung cho 6 thư mục mới (và mọi thư mục nạp qua load_lookup_json_dir).
+_LOOKUP_JSON_CACHE: dict[str, dict[str, Any]] = {}
+
+
+def load_lookup_json_dir(folder: str) -> list[dict[str, Any]]:
+    """Nạp toàn bộ ``*.json`` trong một thư mục tra cứu theo schema chung.
+
+    Schema mỗi tệp: ``{"map": str, "aliases": list[str], "quests": list[dict]}``.
+    ``folder`` nhận đường dẫn tuyệt đối hoặc tên thư mục con trong ``data/``.
+    Có cache theo mtime; lỗi JSON ở một tệp chỉ bỏ qua tệp đó (không làm sập mục).
+    """
+    raw = str(folder or "").strip()
+    if not raw:
+        return []
+    path = raw if os.path.isabs(raw) else os.path.join(DATA_DIR, raw)
+    path = os.path.abspath(path)
+    try:
+        files = sorted(fn for fn in os.listdir(path) if fn.lower().endswith(".json"))
+    except OSError:
+        return []
+    sig: list[tuple[str, float]] = []
+    for fn in files:
+        try:
+            sig.append((fn, os.path.getmtime(os.path.join(path, fn))))
+        except OSError:
+            continue
+    sig_tuple = tuple(sig)
+    with _JSON_CACHE_LOCK:
+        cached = _LOOKUP_JSON_CACHE.get(path)
+        if cached and cached.get("sig") == sig_tuple:
+            return list(cached.get("data") or [])
+    loaded: list[dict[str, Any]] = []
+    tag = os.path.basename(path).upper() or "LOOKUP"
+    for fn, _ in sig_tuple:
+        fp = os.path.join(path, fn)
+        try:
+            with open(fp, "r", encoding="utf-8") as f:
+                parsed = json.load(f)
+        except (OSError, json.JSONDecodeError, ValueError) as e:
+            _log.info("%s", f"[{tag}] Bỏ qua file lỗi JSON {fn}: {e}")
+            continue
+        if isinstance(parsed, dict) and parsed.get("map"):
+            loaded.append(parsed)
+    with _JSON_CACHE_LOCK:
+        _LOOKUP_JSON_CACHE[path] = {"sig": sig_tuple, "data": loaded}
+    return list(loaded)
 
 
 def get_ky_ngo_data() -> list[dict[str, Any]]:
@@ -484,6 +548,7 @@ def reload_all_static_configs() -> dict[str, Any]:
         _KY_NGO_CACHE["data"] = []
         _NHAN_GIAN_CACHE["sig"] = None
         _NHAN_GIAN_CACHE["data"] = []
+        _LOOKUP_JSON_CACHE.clear()
     return {
         "characters": len(get_characters_config().get("characters", {})),
         "events": len(get_events_data().get("GUILD_REMINDER_EVENTS", [])),
