@@ -525,6 +525,34 @@ def _is_reminder_due_now(ev: dict, now, grace_minutes: int = 5) -> bool:
     return True
 
 
+def _reminder_target_channel(ev: dict) -> int:
+    """Kênh đích của một sự kiện nhắc lịch.
+
+    Ưu tiên ``channel_id`` khai báo riêng trong sự kiện (ví dụ Giải Đấu Bang Hội nhắc
+    ở Chat chung); mọi sự kiện khác — và auto_chat — giữ nguyên ``AI_TEAM_CHANNEL_ID``
+    (fallback ``WATCH_CHANNEL_ID`` khi chưa cấu hình AI team).
+    """
+    try:
+        explicit = int(ev.get("channel_id") or 0)
+    except (TypeError, ValueError):
+        explicit = 0
+    return explicit or (AI_TEAM_CHANNEL_ID or WATCH_CHANNEL_ID)
+
+
+def _reminder_chat_channel(ev: dict) -> int:
+    """Kênh cho các lượt trò chuyện nối tiếp của sự kiện (mặc định: kênh AI team).
+
+    Chỉ thông báo + tag vai trò mới đi theo ``channel_id``; hội thoại của nhân vật vẫn
+    ở kênh AI team để không làm loãng kênh chung (có thể override bằng
+    ``chat_channel_id`` nếu một sự kiện thật sự cần).
+    """
+    try:
+        explicit = int(ev.get("chat_channel_id") or 0)
+    except (TypeError, ValueError):
+        explicit = 0
+    return explicit or (AI_TEAM_CHANNEL_ID or WATCH_CHANNEL_ID)
+
+
 async def guild_reminder_loop(bot):
     global REMINDER_ACTIVE
     await bot.wait_until_ready()
@@ -560,6 +588,8 @@ async def guild_reminder_loop(bot):
                 at_str = str(ev.get("at", "")).strip()
                 if not eid or not at_str:
                     continue
+                target_ch = _reminder_target_channel(ev)
+                chat_ch = _reminder_chat_channel(ev)
                 occurrence_key = f"{today_iso}_{eid}_{at_str}"
                 if occurrence_key in sent_keys:
                     continue
@@ -600,7 +630,7 @@ async def guild_reminder_loop(bot):
                                 ck,
                                 final_txt,
                                 mention_role_ids=role_ids if include_mention else None,
-                                target_channel_id=AI_TEAM_CHANNEL_ID or WATCH_CHANNEL_ID,
+                                target_channel_id=target_ch,
                             )
                             if ok:
                                 sent_any = True
@@ -632,7 +662,7 @@ async def guild_reminder_loop(bot):
                                     is_guide=False,
                                     log_tag="REMINDER_CHAT",
                                     knowledge_context=k_ev,
-                                    target_channel_id=AI_TEAM_CHANNEL_ID or WATCH_CHANNEL_ID,
+                                    target_channel_id=chat_ch,
                                 )
                                 if spoke:
                                     sent_any = True
@@ -644,7 +674,7 @@ async def guild_reminder_loop(bot):
                         else:
                             await send_bot_log_throttled(
                                 f"rem_fail_{occurrence_key}",
-                                f"⚠️ [REMINDER] Không gửi được sự kiện `{eid}` lúc `{at_str}` vào kênh `{AI_TEAM_CHANNEL_ID or WATCH_CHANNEL_ID}`.",
+                                f"⚠️ [REMINDER] Không gửi được sự kiện `{eid}` lúc `{at_str}` vào kênh `{target_ch}`.",
                                 cooldown_sec=60.0,
                             )
 
