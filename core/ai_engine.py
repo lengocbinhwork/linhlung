@@ -780,7 +780,7 @@ def _attempt_model_sync(
 # ==============================================================================
 _AUTOCHAT_SEMANTIC_FLAG = "AUTOCHAT_SEMANTIC_DEDUP"
 _AUTOCHAT_LLM_JUDGE_FLAG = "AUTOCHAT_LLM_JUDGE_DEDUP"
-_AUTOCHAT_EMBED_MODEL = "text-embedding-004"
+_AUTOCHAT_EMBED_MODEL = "gemini-embedding-001"
 _AUTOCHAT_EMBED_TIMEOUT_SEC = 8.0
 _AUTOCHAT_JUDGE_TIMEOUT_SEC = 8.0
 _AUTOCHAT_COSINE_THRESHOLD = 0.82
