@@ -98,6 +98,18 @@ CORE_TABLES_SQL = """
                 CREATE INDEX IF NOT EXISTS idx_activity_msg_count
                     ON member_activity(msg_count DESC);
 
+                CREATE TABLE IF NOT EXISTS autochat_recent_topics (
+                    topic TEXT PRIMARY KEY,
+                    used_at REAL NOT NULL
+                );
+
+                CREATE TABLE IF NOT EXISTS autochat_embedding_cache (
+                    text_hash TEXT PRIMARY KEY,
+                    vector_json TEXT NOT NULL,
+                    model TEXT NOT NULL DEFAULT '',
+                    created_ts REAL NOT NULL DEFAULT 0.0
+                );
+
 """
 
 GAME_ECONOMY_TABLES_SQL = """

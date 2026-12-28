@@ -20,6 +20,11 @@ try:
 except ImportError:  # pragma: no cover - môi trường tối giản
     discord = None  # type: ignore[assignment]
 
+try:
+    from google.genai import errors as _genai_errors
+except ImportError:  # pragma: no cover - môi trường tối giản
+    _genai_errors = None  # type: ignore[assignment]
+
 #: Lỗi mạng/HTTP khi tải tài nguyên bên ngoài (ảnh, GIF, sticker, trang web...).
 NET_ERRORS: tuple[type[BaseException], ...] = (asyncio.TimeoutError, OSError, ValueError)
 
@@ -31,6 +36,11 @@ DB_ERRORS: tuple[type[BaseException], ...] = (sqlite3.Error,)
 
 #: Lỗi DB + I/O tệp đi kèm.
 DB_IO_ERRORS: tuple[type[BaseException], ...] = DB_ERRORS + (OSError,)
+
+#: Lỗi khi gọi SDK AI (Gemini): timeout/mạng + lỗi API có cấu trúc của google-genai.
+AI_ERRORS: tuple[type[BaseException], ...] = NET_ERRORS + (RuntimeError, TypeError, AttributeError)
+if _genai_errors is not None and hasattr(_genai_errors, "APIError"):
+    AI_ERRORS = AI_ERRORS + (_genai_errors.APIError,)
 
 if aiohttp is not None:
     NET_ERRORS += (aiohttp.ClientError,)

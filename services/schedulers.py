@@ -44,6 +44,7 @@ from shared.runtime_hooks import (
     pop_unshared_gossip,
     search_historical_context,
 )
+from services.db_core import _DB_LOCK, _connect
 from services.discord_sender import send_bot_log_throttled
 from services.utils import get_vn_time_context, vn_now
 
@@ -52,15 +53,47 @@ HOLIDAY_ACTIVE: bool = False
 REMINDER_ACTIVE: bool = False
 event_dispatch_lock = asyncio.Lock()
 RECENT_AUTOCHAT_TOPICS: list[tuple[float, str]] = []
+_RECENT_AUTOCHAT_TOPICS_LIMIT = 30
 _RECENT_AUTOCHAT_LOOKUPS: list[str] = []
 _AUTOCHAT_TAG = "[AUTOCHAT]"
 
 
 def _pick_fresh_autochat_topic(window_sec: int = 7200) -> str:
     now_ts = time.time()
-    RECENT_AUTOCHAT_TOPICS[:] = [
-        (ts, t) for ts, t in RECENT_AUTOCHAT_TOPICS if now_ts - ts < window_sec
-    ]
+    try:
+        safe_window = max(0.0, float(window_sec))
+    except (TypeError, ValueError):
+        safe_window = 7200.0
+    cutoff_ts = now_ts - safe_window
+    merged: dict[str, tuple[float, str]] = {}
+    for ts, topic in RECENT_AUTOCHAT_TOPICS:
+        if now_ts - float(ts) < safe_window and str(topic).strip():
+            merged[str(topic).strip().lower()] = (float(ts), str(topic))
+    db_ready = False
+    try:
+        with _DB_LOCK:
+            with _connect() as conn:
+                conn.execute("DELETE FROM autochat_recent_topics WHERE used_at < ?", (cutoff_ts,))
+                rows = conn.execute(
+                    "SELECT topic, used_at FROM autochat_recent_topics WHERE used_at >= ? "
+                    "ORDER BY used_at DESC LIMIT ?",
+                    (cutoff_ts, _RECENT_AUTOCHAT_TOPICS_LIMIT),
+                ).fetchall()
+                conn.commit()
+        for row in rows:
+            topic = str(row[0] or "").strip()
+            if not topic:
+                continue
+            key = topic.lower()
+            ts_val = float(row[1] or 0.0)
+            prev = merged.get(key)
+            if prev is None or ts_val >= prev[0]:
+                merged[key] = (ts_val, topic)
+        db_ready = True
+    except DB_ERRORS as err:
+        _log.info("%s", f"[AUTO_CHAT] Không đọc được autochat_recent_topics: {err}")
+    ordered = sorted(merged.values(), key=lambda item: item[0])[-_RECENT_AUTOCHAT_TOPICS_LIMIT:]
+    RECENT_AUTOCHAT_TOPICS[:] = ordered
     used = {t.strip().lower() for _, t in RECENT_AUTOCHAT_TOPICS}
     chosen = pick_topic()
     for _ in range(6):
@@ -68,8 +101,19 @@ def _pick_fresh_autochat_topic(window_sec: int = 7200) -> str:
             break
         chosen = pick_topic()
     RECENT_AUTOCHAT_TOPICS.append((now_ts, chosen))
-    if len(RECENT_AUTOCHAT_TOPICS) > 30:
-        del RECENT_AUTOCHAT_TOPICS[:-30]
+    if len(RECENT_AUTOCHAT_TOPICS) > _RECENT_AUTOCHAT_TOPICS_LIMIT:
+        del RECENT_AUTOCHAT_TOPICS[:-_RECENT_AUTOCHAT_TOPICS_LIMIT]
+    if db_ready:
+        try:
+            with _DB_LOCK:
+                with _connect() as conn:
+                    conn.execute(
+                        "INSERT OR REPLACE INTO autochat_recent_topics (topic, used_at) VALUES (?, ?)",
+                        (chosen.strip(), now_ts),
+                    )
+                    conn.commit()
+        except DB_ERRORS as err:
+            _log.info("%s", f"[AUTO_CHAT] Không lưu được chủ đề autochat: {err}")
     return chosen
 
 

@@ -598,24 +598,30 @@ def format_history(limit: int = 12) -> str:
 
 def get_recent_speaker_messages(speaker: str, limit: int = 4) -> list[str]:
     """Đọc tối đa ``limit`` tin gần nhất của đúng một nhân vật, trả từ cũ đến mới."""
-    name = (speaker or "").strip()
-    if not name:
+    return get_recent_messages_for_speakers([speaker], limit=limit)
+
+
+def get_recent_messages_for_speakers(speakers: list[str], limit: int = 12) -> list[str]:
+    """Đọc tối đa ``limit`` tin gần nhất của nhiều nhân vật, trả từ cũ đến mới."""
+    names = list(dict.fromkeys(str(s or "").strip() for s in (speakers or []) if str(s or "").strip()))
+    if not names:
         return []
     try:
         safe_limit = max(1, int(limit))
     except (TypeError, ValueError):
-        safe_limit = 4
+        safe_limit = 12
+    placeholders = ",".join("?" for _ in names)
     with _DB_LOCK:
         with _connect() as conn:
             rows = conn.execute(
-                """
+                f"""
                 SELECT text
                 FROM short_memory
-                WHERE speaker = ?
+                WHERE speaker IN ({placeholders})
                 ORDER BY id DESC
                 LIMIT ?
                 """,
-                (name, safe_limit),
+                (*names, safe_limit),
             ).fetchall()
     return [str(r["text"] or "") for r in reversed(rows) if str(r["text"] or "").strip()]
 

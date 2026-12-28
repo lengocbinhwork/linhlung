@@ -176,6 +176,7 @@ _ALLOWED_SCHEMA_TABLES = frozenset({
     "event_claims", "member_collections", "stock_market", "stock_price_history",
     "stock_holdings", "user_jobs", "job_activity_logs", "user_titles", "red_envelopes", "pending_bets",
     "api_key_cooldowns", "ai_channel_usage_daily", "ai_reply_cache", "schema_migrations",
+    "autochat_recent_topics", "autochat_embedding_cache",
 })
 
 
