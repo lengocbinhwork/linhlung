@@ -267,18 +267,29 @@ def _upload_or_update_drive_file_locked(
         return False, f"Lỗi Drive ({drive_filename}): {e}"
 
 
-def download_drive_file_if_exists(drive_filename: str, local_filepath: str) -> bool:
+def download_drive_file_if_exists(drive_filename: str, local_filepath: str, parent_folder_id: str | None = None) -> bool:
     with _DRIVE_IO_LOCK:
-        return _download_drive_file_if_exists_locked(drive_filename, local_filepath)
+        return _download_drive_file_if_exists_locked(drive_filename, local_filepath, parent_folder_id=parent_folder_id)
 
 
-def _download_drive_file_if_exists_locked(drive_filename: str, local_filepath: str) -> bool:
+def _ensure_drive_folder_path(service, folder_parts: list[str] | tuple[str, ...]) -> str:
+    parent_id = _get_or_create_drive_folder(service, _DRIVE_CODE_ROOT_FOLDER, GDRIVE_FOLDER_ID)
+    for seg in folder_parts:
+        clean_seg = (seg or "").strip()
+        if not clean_seg:
+            continue
+        parent_id = _get_or_create_drive_folder(service, clean_seg, parent_id)
+    return parent_id
+
+
+def _download_drive_file_if_exists_locked(drive_filename: str, local_filepath: str, parent_folder_id: str | None = None) -> bool:
     if not is_drive_configured():
         return False
     try:
         service = get_gdrive_service()
         safe_name = drive_filename.replace("\\", "\\\\").replace("'", "\\'")
-        query = f"name = '{safe_name}' and '{GDRIVE_FOLDER_ID}' in parents and trashed = false"
+        target_parent = parent_folder_id or GDRIVE_FOLDER_ID
+        query = f"name = '{safe_name}' and '{target_parent}' in parents and trashed = false"
         files = (
             service.files()
             .list(q=query, fields="files(id, name)", supportsAllDrives=True, includeItemsFromAllDrives=True)
@@ -308,24 +319,43 @@ def restore_missing_logs_from_drive_sync() -> int:
     os.makedirs(LOG_DIR, exist_ok=True)
     restored = 0
     now = vn_now()
+    logs_folder_id: str | None = None
+    try:
+        logs_folder_id = _ensure_drive_folder_path(get_gdrive_service(), ("chat_logs",))
+    except _DRIVE_ERRORS:
+        logs_folder_id = None
     for offset in range(RESTORE_LOG_DAYS):
         fname = f"chat_log_{(now - timedelta(days=offset)).strftime('%Y-%m-%d')}.txt"
         lpath = os.path.join(LOG_DIR, fname)
-        if not os.path.exists(lpath) and download_drive_file_if_exists(fname, lpath):
+        if os.path.exists(lpath):
+            continue
+        if logs_folder_id and download_drive_file_if_exists(fname, lpath, parent_folder_id=logs_folder_id):
+            restored += 1
+        elif download_drive_file_if_exists(fname, lpath):
             restored += 1
     return restored
 
 
 def upload_log_to_drive_sync() -> str:
+    if not is_drive_configured():
+        return "Chưa cấu hình Google Drive."
     fpath, fname = get_today_log_path()
     if not os.path.exists(fpath):
         write_daily_log("SYSTEM", "Khởi tạo tệp nhật ký ngày mới.", tag="SYS")
-    _, msg = upload_or_update_drive_file(fpath, fname, mimetype="text/plain")
+    try:
+        logs_folder_id = _ensure_drive_folder_path(get_gdrive_service(), ("chat_logs",))
+    except _DRIVE_ERRORS as e:
+        return f"Lỗi tạo thư mục chat_logs trên Drive: {e}"
+    _, msg = upload_or_update_drive_file(fpath, fname, mimetype="text/plain", parent_folder_id=logs_folder_id)
     return msg
 
 
 def upload_historical_logs_to_drive_sync() -> int:
     if not is_drive_configured():
+        return 0
+    try:
+        logs_folder_id = _ensure_drive_folder_path(get_gdrive_service(), ("chat_logs",))
+    except _DRIVE_ERRORS:
         return 0
     _, today_fname = get_today_log_path()
     uploaded = 0
@@ -333,7 +363,7 @@ def upload_historical_logs_to_drive_sync() -> int:
         fname = os.path.basename(fpath)
         if fname == today_fname:
             continue
-        ok, _ = upload_or_update_drive_file(fpath, fname, mimetype="text/plain")
+        ok, _ = upload_or_update_drive_file(fpath, fname, mimetype="text/plain", parent_folder_id=logs_folder_id)
         if ok:
             uploaded += 1
     return uploaded
@@ -346,7 +376,16 @@ def sync_db_backup_to_drive_sync() -> str:
     try:
         if not create_db_backup(tmp_backup):
             return "Không tạo được bản sao SQLite sạch để upload."
-        _, msg = upload_or_update_drive_file(tmp_backup, "linhlung_memory.db", mimetype="application/x-sqlite3")
+        try:
+            backups_folder_id = _ensure_drive_folder_path(get_gdrive_service(), ())
+        except _DRIVE_ERRORS as e:
+            return f"Lỗi tạo thư mục backup trên Drive: {e}"
+        _, msg = upload_or_update_drive_file(
+            tmp_backup,
+            "linhlung_memory.db",
+            mimetype="application/x-sqlite3",
+            parent_folder_id=backups_folder_id,
+        )
         return msg
     finally:
         if os.path.exists(tmp_backup):
@@ -366,8 +405,19 @@ def sync_knowledge_to_drive_sync() -> str:
 
 
 def _sync_knowledge_to_drive_sync_locked() -> str:
+    if not is_drive_configured():
+        return "Chưa cấu hình Google Drive."
     snap_path = export_knowledge_snapshot(KNOWLEDGE_SNAPSHOT_FILE)
-    _, msg_snap = upload_or_update_drive_file(snap_path, os.path.basename(snap_path), mimetype="application/json")
+    try:
+        data_folder_id = _ensure_drive_folder_path(get_gdrive_service(), ("data",))
+    except _DRIVE_ERRORS as e:
+        return f"Lỗi tạo thư mục data trên Drive: {e}"
+    _, msg_snap = upload_or_update_drive_file(
+        snap_path,
+        os.path.basename(snap_path),
+        mimetype="application/json",
+        parent_folder_id=data_folder_id,
+    )
     msg_db = sync_db_backup_to_drive_sync()
     return f"{msg_snap} | {msg_db}"
 
@@ -389,6 +439,7 @@ def _sync_data_files_to_drive_sync_locked() -> str:
     new_hashes = dict(old_hashes)
     ok_list, err_list = [], []
     skipped = 0
+    pending_data: list[tuple[str, str, str]] = []
     for rel_path in DATA_SYNC_FILES:
         fpath = os.path.join(BASE_DIR, rel_path)
         if not os.path.exists(fpath):
@@ -397,12 +448,32 @@ def _sync_data_files_to_drive_sync_locked() -> str:
         if old_hashes.get(rel_path) == cur_hash:
             skipped += 1
             continue
-        ok, msg = upload_or_update_drive_file(fpath, os.path.basename(rel_path), mimetype="application/json")
-        if ok:
-            ok_list.append(os.path.basename(rel_path))
-            new_hashes[rel_path] = cur_hash
-        else:
-            err_list.append(msg)
+        pending_data.append((rel_path, fpath, cur_hash))
+
+    if pending_data:
+        try:
+            service = get_gdrive_service()
+        except _DRIVE_ERRORS as e:
+            err_list.append(f"Lỗi kết nối Drive: {e}")
+            pending_data = []
+        for rel_path, fpath, cur_hash in pending_data:
+            parts = [seg for seg in rel_path.replace("\\", "/").split("/") if seg]
+            try:
+                target_parent = _ensure_drive_folder_path(service, parts[:-1])
+            except _DRIVE_ERRORS as e:
+                err_list.append(f"Lỗi tạo thư mục cho {rel_path}: {e}")
+                continue
+            ok, msg = upload_or_update_drive_file(
+                fpath,
+                parts[-1],
+                mimetype="application/json",
+                parent_folder_id=target_parent,
+            )
+            if ok:
+                ok_list.append(rel_path)
+                new_hashes[rel_path] = cur_hash
+            else:
+                err_list.append(msg)
     if ok_list:
         _save_synced_hashes(DATA_SYNC_STATE_FILE, new_hashes)
     db_msg = sync_db_backup_to_drive_sync()

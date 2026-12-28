@@ -13,7 +13,7 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 from services import gdrive_sync
 
@@ -49,13 +49,17 @@ class TestSyncSpeedFixes(unittest.TestCase):
             (data_dir / "b.json").write_text("{}\n", encoding="utf-8")
             state_path = os.path.join(tmp, ".data_sync_state.json")
             uploaded: list[str] = []
+            upload_parents: list[tuple[str, str | None]] = []
 
             def _fake_upload(fpath, fname, mimetype="text/plain", parent_folder_id=None):
                 uploaded.append(fname)
+                upload_parents.append((fname, parent_folder_id))
                 return True, f"ok:{fname}"
 
             with (
                 patch.object(gdrive_sync, "is_drive_configured", return_value=True),
+                patch.object(gdrive_sync, "get_gdrive_service", return_value=object()),
+                patch.object(gdrive_sync, "_ensure_drive_folder_path", return_value="DATA_DIR_ID"),
                 patch.object(gdrive_sync, "BASE_DIR", tmp),
                 patch.object(gdrive_sync, "DATA_SYNC_FILES", ["data/a.json", "data/b.json"]),
                 patch.object(gdrive_sync, "DATA_SYNC_STATE_FILE", state_path),
@@ -65,6 +69,8 @@ class TestSyncSpeedFixes(unittest.TestCase):
             ):
                 msg1 = gdrive_sync.sync_data_files_to_drive_sync()
                 self.assertEqual(sorted(uploaded), ["a.json", "b.json"])
+                self.assertTrue(upload_parents)
+                self.assertEqual({parent for _, parent in upload_parents}, {"DATA_DIR_ID"})
                 self.assertIn("Đã đồng bộ data", msg1)
                 self.assertTrue(os.path.isfile(state_path))
 
@@ -77,6 +83,36 @@ class TestSyncSpeedFixes(unittest.TestCase):
                 uploaded.clear()
                 gdrive_sync.sync_data_files_to_drive_sync()
                 self.assertEqual(uploaded, ["a.json"])
+
+    def test_sync_db_backup_loi_tao_thu_muc_tra_chuoi_khong_raise(self):
+        upload_mock = MagicMock()
+        with tempfile.TemporaryDirectory() as tmp:
+            with (
+                patch.object(gdrive_sync, "is_drive_configured", return_value=True),
+                patch.object(gdrive_sync, "DATA_DIR", tmp),
+                patch.object(gdrive_sync, "create_db_backup", return_value=True),
+                patch.object(gdrive_sync, "get_gdrive_service", return_value=object()),
+                patch.object(gdrive_sync, "_ensure_drive_folder_path", side_effect=OSError("disk full")),
+                patch.object(gdrive_sync, "upload_or_update_drive_file", upload_mock),
+            ):
+                msg = gdrive_sync.sync_db_backup_to_drive_sync()
+        self.assertIn("Lỗi tạo thư mục backup trên Drive", msg)
+        self.assertIn("disk full", msg)
+        upload_mock.assert_not_called()
+
+    def test_sync_knowledge_loi_tao_thu_muc_data_tra_chuoi_khong_raise(self):
+        upload_mock = MagicMock()
+        with (
+            patch.object(gdrive_sync, "is_drive_configured", return_value=True),
+            patch.object(gdrive_sync, "export_knowledge_snapshot", lambda *a, **k: "(snap)"),
+            patch.object(gdrive_sync, "get_gdrive_service", return_value=object()),
+            patch.object(gdrive_sync, "_ensure_drive_folder_path", side_effect=RuntimeError("boom")),
+            patch.object(gdrive_sync, "upload_or_update_drive_file", upload_mock),
+        ):
+            msg = gdrive_sync._sync_knowledge_to_drive_sync_locked()
+        self.assertIn("Lỗi tạo thư mục data trên Drive", msg)
+        self.assertIn("boom", msg)
+        upload_mock.assert_not_called()
 
     def test_data_sync_state_file_bi_chan_upload(self):
         self.assertIn(".data_sync_state.json", gdrive_sync.FORBIDDEN_UPLOAD_NAMES)
