@@ -113,21 +113,25 @@ _AUTO_CHAT_MARKER = "[AUTOCHAT]"
 
 
 def _tidy_coordinate_gap(text: str) -> str:
-    """Dọn khoảng trắng/dấu câu còn lại sau khi bỏ một tọa độ không có thật."""
+    """Dọn khoảng trắng/dấu câu/giới từ treo còn lại sau khi bỏ một tọa độ không có thật."""
     s = text or ""
-    # Dọn giới từ bị treo ngay trước dấu câu TRƯỚC khi xoá khoảng trắng.
+    dangling_prep = r"(?:ngay\s+tại|tại\s+điểm|tại|của|ở|góc|gần|cạnh|quanh)"
+    # Dọn giới từ bị treo ngay trước dấu câu hoặc liên từ/mở đầu mệnh đề TRƯỚC khi xoá khoảng trắng.
     s = re.sub(
-        r"(?<!\w)(?:của|tại|ở|góc|gần|cạnh|quanh)\s*([,.;:!?…])",
-        r"\1",
+        rf"(?<!\w){dangling_prep}(?!\w)\s*(?=[,.;:!?…]|(?:để|rồi|nhé|nha|nè|xem)(?!\w))",
+        "",
         s,
         flags=re.IGNORECASE | re.UNICODE,
     )
     s = re.sub(r"[ \t]{2,}", " ", s)
     s = re.sub(r"\s+([,.;:!?…])", r"\1", s)
     s = re.sub(r"([,;:])(?:\s*[,;:])+", r"\1", s)
+    s = re.sub(r"([,!?])\1+", r"\1", s)
+    s = re.sub(r"([,;:])\s*([.!?…])", r"\2", s)
+    s = re.sub(r"([.!?…])\s*([,;:])", r"\1", s)
     s = re.sub(r"^[\s,;:]+", "", s)
     s = re.sub(
-        r"\s+(?:của|tại|ở|góc|gần|cạnh|quanh)\s*$",
+        rf"\s+{dangling_prep}(?!\w)\s*$",
         "",
         s,
         flags=re.IGNORECASE | re.UNICODE,

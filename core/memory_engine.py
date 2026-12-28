@@ -628,11 +628,11 @@ def get_recent_messages_for_speakers(speakers: list[str], limit: int = 12) -> li
 
 def pick_topic() -> str:
     topics = get_characters_config().get("TOPICS") or ["nhịp sinh hoạt bang hội Linh Lung"]
-    avail = [t for t in topics if t not in _RECENT_TOPICS[-3:]] or topics
+    avail = [t for t in topics if t not in _RECENT_TOPICS[-8:]] or topics
     chosen = random.choice(avail)
     _RECENT_TOPICS.append(chosen)
-    if len(_RECENT_TOPICS) > 10:
-        del _RECENT_TOPICS[:-10]
+    if len(_RECENT_TOPICS) > 20:
+        del _RECENT_TOPICS[:-20]
     return chosen
 
 

@@ -212,6 +212,14 @@ def is_in_active_hours() -> bool:
     return mins >= start_m or mins <= end_m
 
 
+async def _autochat_topic_knowledge(topic: str, stopwords: set[str]) -> str:
+    archive = await asyncio.to_thread(search_historical_context, topic, stopwords)
+    knowledge = await asyncio.to_thread(format_relevant_knowledge, topic, stopwords, 3)
+    if archive:
+        knowledge = f"{knowledge}\n[NGỮ CẢNH LỊCH SỬ CHỦ ĐỀ]\n{str(archive).strip()[:700]}".strip()
+    return knowledge
+
+
 async def _maybe_volley_after_turn(
     speaker_key: str,
     topic_hint: str,
@@ -285,10 +293,10 @@ async def auto_chat_loop(bot):
             cfg = get_characters_config()
             opening_angles = cfg.get("OPENING_ANGLES") or []
             stopwords = cfg["VN_STOPWORDS"]
-            day_arch = await asyncio.to_thread(search_historical_context, day_topic, stopwords)
-            base_k = await asyncio.to_thread(format_relevant_knowledge, day_topic, stopwords, 3)
-            if day_arch:
-                base_k = f"{base_k}\n[NGỮ CẢNH LỊCH SỬ CHỦ ĐỀ]\n{str(day_arch).strip()[:700]}".strip()
+            base_k = await _autochat_topic_knowledge(day_topic, stopwords)
+            active_topic = day_topic
+            active_knowledge = base_k
+            active_topic_turns_left = 0
 
             while not bot.is_closed() and time.time() < deadline:
                 if is_auto_chat_blocked() or not is_in_active_hours():
@@ -322,53 +330,75 @@ async def auto_chat_loop(bot):
                     else:
                         period_hint = "buổi tối (tụ họp cả nhà, bàn kế hoạch/sự kiện, tán gẫu nhẹ nhàng)"
 
-                    gossip_items = (
-                        await asyncio.to_thread(pop_unshared_gossip, 2)
-                        if (WATCH_CHANNEL_ID and random.random() < 0.70)
-                        else []
-                    )
-                    if gossip_items:
-                        g_fmt = []
-                        for g in gossip_items:
-                            g_meta = []
-                            if g.get("ingame_name"):
-                                g_meta.append(f"Ingame: {g['ingame_name']}")
-                            if g.get("sect"):
-                                g_meta.append(f"Phái: {g['sect']}")
-                            if g.get("roles") and g["roles"] != "Thành viên":
-                                g_meta.append(f"Role: {g['roles']}")
-                            meta_str = f" ({' | '.join(g_meta)})" if g_meta else ""
-                            src_ch = g.get("source_channel") or GOSSIP_CHANNEL_NAME
-                            g_fmt.append(f"- [{src_ch}] {g['speaker']}{meta_str}: \"{g['text']}\"")
-                        g_lines = "\n".join(g_fmt)
-                        src_label = gossip_items[-1].get("source_channel") or GOSSIP_CHANNEL_NAME
-                        turn_k = f"[CHUYỆN VỪA HÓNG ĐƯỢC Ở KÊNH {src_label.upper()}]:\n{g_lines}\n\n{base_k}".strip()
-                        turn_topic = f"chuyện vừa hóng ở {src_label}"
+                    time_summary = get_vn_time_context()["summary"]
+                    is_new_topic_turn = False
+                    if active_topic_turns_left > 0:
+                        turn_k = active_knowledge
+                        turn_topic = active_topic
                         prompt_inst = (
-                            f"[{get_vn_time_context()['summary']}] Bạn vừa ghé qua kênh {src_label} hóng chuyện và nghe được các chia sẻ trên (có kèm tên ingame đã khai báo và vai trò/lưu phái do bot Linh Lung gán). "
-                            f"Hãy mang chuyện đó về kênh Tổ đội AI kể lại tự nhiên cho {partner_name} nghe và rủ {partner_name} bàn tán cùng (1 đoạn 1-2 câu, nhắc tên ingame hoặc vai trò nếu hợp lý)."
+                            f"[{time_summary}] Đợt đối thoại (#{batch_idx}), lượt {turn_no}/{batch_char_limit}. "
+                            f"Chủ đề đang nói: {active_topic} ({period_hint}). "
+                            f"Hãy phản hồi trực tiếp đúng ý {partner_name} vừa nói (đồng tình hoặc trêu lại, "
+                            f"thêm 1 mẹo nhỏ hoặc hỏi ngược 1 câu) xoay quanh đúng chủ đề '{active_topic}', "
+                            "1 đoạn ngắn gọn (1-2 câu), không đổi sang chủ đề khác, không lặp ý."
                         )
                     else:
-                        lookup_label, lookup_snippet = ("", "")
-                        if random.random() < 0.5:
-                            lookup_label, lookup_snippet = await asyncio.to_thread(_pick_random_lookup_snippet)
-                        if lookup_snippet:
-                            turn_k = f"[DỮ LIỆU TRA CỨU THẬT — {lookup_label}]:\n{lookup_snippet}\n\n{base_k}".strip()
-                            turn_topic = lookup_label
+                        is_new_topic_turn = True
+                        # Trước đây lọc hóng chuyện theo xác suất: if (WATCH_CHANNEL_ID and random.random() < 0.70);
+                        # nay chỉ lấy khi hết mạch chủ đề và ưu tiên tin hóng thật nếu có.
+                        gossip_items = await asyncio.to_thread(pop_unshared_gossip, 2)
+                        if gossip_items:
+                            g_fmt: list[str] = []
+                            for g in gossip_items:
+                                g_meta: list[str] = []
+                                if g.get("ingame_name"):
+                                    g_meta.append(f"Ingame: {g['ingame_name']}")
+                                if g.get("sect"):
+                                    g_meta.append(f"Phái: {g['sect']}")
+                                if g.get("roles") and g["roles"] != "Thành viên":
+                                    g_meta.append(f"Role: {g['roles']}")
+                                meta_str = f" ({' | '.join(g_meta)})" if g_meta else ""
+                                src_ch = g.get("source_channel") or GOSSIP_CHANNEL_NAME
+                                g_fmt.append(f"- [{src_ch}] {g['speaker']}{meta_str}: \"{g['text']}\"")
+                            g_lines = "\n".join(g_fmt)
+                            src_label = gossip_items[-1].get("source_channel") or GOSSIP_CHANNEL_NAME
+                            turn_k = f"[CHUYỆN VỪA HÓNG ĐƯỢC Ở KÊNH {src_label.upper()}]:\n{g_lines}\n\n{base_k}".strip()
+                            turn_topic = f"chuyện vừa hóng ở {src_label}"
+                            active_topic = turn_topic
+                            active_knowledge = turn_k
                             prompt_inst = (
-                                f"[{get_vn_time_context()['summary']}] Đợt đối thoại (#{batch_idx}), lượt {turn_no}/{batch_char_limit}. "
-                                f"Chủ đề nền: {day_topic} ({period_hint}). Bạn vừa xem ghi chép thật ở {lookup_label}; "
-                                f"hãy nhắc tự nhiên một chi tiết đáng chú ý (tên mục/map, tọa độ (x, y) nếu có) và bàn tán với {partner_name}, "
-                                "1 đoạn 1-2 câu, không liệt kê dài, không hướng dẫn từng bước."
+                                f"[{time_summary}] Bạn vừa ghé qua kênh {src_label} hóng chuyện và nghe được các chia sẻ trên (có kèm tên ingame đã khai báo và vai trò/lưu phái do bot Linh Lung gán). "
+                                f"Hãy mang chuyện đó về kênh Tổ đội AI kể lại tự nhiên cho {partner_name} nghe và rủ {partner_name} bàn tán cùng (1 đoạn 1-2 câu, nhắc tên ingame hoặc vai trò nếu hợp lý)."
                             )
                         else:
-                            turn_k = base_k
-                            turn_topic = day_topic
-                            prompt_inst = (
-                                f"[{get_vn_time_context()['summary']}] Đợt đối thoại (#{batch_idx}), lượt {turn_no}/{batch_char_limit}. "
-                                f"Chủ đề: {day_topic} ({period_hint}). Hãy đối đáp tự nhiên với {partner_name}, 1 đoạn ngắn gọn (1-2 câu), không lặp ý."
-                            )
-                    if opening_angles:
+                            lookup_label, lookup_snippet = ("", "")
+                            if random.random() < 0.25:
+                                lookup_label, lookup_snippet = await asyncio.to_thread(_pick_random_lookup_snippet)
+                            if lookup_snippet:
+                                turn_k = f"[DỮ LIỆU TRA CỨU THẬT — {lookup_label}]:\n{lookup_snippet}\n\n{base_k}".strip()
+                                turn_topic = lookup_label
+                                active_topic = lookup_label
+                                active_knowledge = turn_k
+                                prompt_inst = (
+                                    f"[{time_summary}] Đợt đối thoại (#{batch_idx}), lượt {turn_no}/{batch_char_limit}. "
+                                    f"Chủ đề nền: {day_topic} ({period_hint}). Bạn vừa xem ghi chép thật ở {lookup_label}; "
+                                    f"hãy chuyển ý mềm (ví dụ: 'nhân tiện nói chuyện đó...') sang một chi tiết đáng chú ý "
+                                    f"(tên mục/map, và chỉ nhắc tọa độ (x, y) khi thật sự hợp ngữ cảnh, không ép nhét tọa độ ở mọi lượt) "
+                                    f"rồi bàn tán tự nhiên với {partner_name}, 1 đoạn 1-2 câu, không liệt kê dài, không hướng dẫn từng bước."
+                                )
+                            else:
+                                day_topic = await asyncio.to_thread(_pick_fresh_autochat_topic)
+                                base_k = await _autochat_topic_knowledge(day_topic, stopwords)
+                                turn_k = base_k
+                                turn_topic = day_topic
+                                active_topic = day_topic
+                                active_knowledge = turn_k
+                                prompt_inst = (
+                                    f"[{time_summary}] Đợt đối thoại (#{batch_idx}), lượt {turn_no}/{batch_char_limit}. "
+                                    f"Chủ đề: {day_topic} ({period_hint}). Hãy đối đáp tự nhiên với {partner_name}, 1 đoạn ngắn gọn (1-2 câu), không lặp ý."
+                                )
+                        active_topic_turns_left = random.randint(3, 4)
+                    if is_new_topic_turn and opening_angles:
                         angle = opening_angles[opening_angle_idx % len(opening_angles)]
                         opening_angle_idx += 1
                         prompt_inst += f"\nGóc mở đầu gợi ý (tự nhiên, không chép nguyên văn): {angle}"
@@ -383,6 +413,8 @@ async def auto_chat_loop(bot):
                     )
                     if spoke:
                         counts[next_speaker] += 1
+                        if active_topic_turns_left > 0:
+                            active_topic_turns_left -= 1
                         volley_spk = await _maybe_volley_after_turn(
                             next_speaker,
                             turn_topic,

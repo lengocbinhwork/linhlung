@@ -10,7 +10,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import core.config as core_config
 import services.db_core as db_core
-from core import ai_engine
+from core import ai_engine, memory_engine
 from services import schedulers
 from services.utils import dedupe_repeated_phrase, strip_repetitive_openers
 
@@ -31,12 +31,44 @@ class TestCoordinateAndPhraseCleanup(unittest.TestCase):
         )
         self.assertIn("(905, 593)", out)
 
+    def test_tidy_coordinate_gap_xoa_gioi_tu_treo_truoc_de(self):
+        out = ai_engine._tidy_coordinate_gap(
+            "ghé qua điểm Tim Hoa Ở Đào Khê tại để xem cảnh sắc"
+        )
+        self.assertEqual(out, "ghé qua điểm Tim Hoa Ở Đào Khê để xem cảnh sắc")
+
+    def test_tidy_coordinate_gap_xoa_gioi_tu_treo_va_dau_cau_lap(self):
+        cases = {
+            "ghé ngay tại để xem cảnh": "ghé để xem cảnh",
+            "dừng tại điểm , rồi đi tiếp": "dừng, rồi đi tiếp",
+            "cùng tới đó ở nhé!!": "cùng tới đó nhé!",
+            "vòng qua góc tại.": "vòng qua góc.",
+            "ghé chỗ cũ tại": "ghé chỗ cũ",
+        }
+        for raw, expected in cases.items():
+            self.assertEqual(ai_engine._tidy_coordinate_gap(raw), expected, msg=raw)
+
     def test_dedupe_repeated_phrase(self):
         self.assertEqual(dedupe_repeated_phrase("khu vực khu vực lân cận"), "khu vực lân cận")
         self.assertEqual(
             dedupe_repeated_phrase("khu vực lân cận của khu vực lân cận"),
             "khu vực lân cận",
         )
+
+
+class TestPickTopicWindow(unittest.TestCase):
+    def setUp(self):
+        memory_engine._RECENT_TOPICS.clear()
+        self.addCleanup(memory_engine._RECENT_TOPICS.clear)
+
+    def test_pick_topic_tranh_lap_trong_8_muc_gan_nhat(self):
+        topics = [f"Chủ đề {i}" for i in range(18)]
+        with patch.object(memory_engine, "get_characters_config", return_value={"TOPICS": topics}):
+            picked = [memory_engine.pick_topic() for _ in range(40)]
+        for i, topic in enumerate(picked):
+            recent_8 = picked[max(0, i - 8):i]
+            self.assertNotIn(topic, recent_8, msg=f"lượt {i} lặp trong 8 mục gần nhất: {topic}")
+        self.assertEqual(len(memory_engine._RECENT_TOPICS), 20)
 
 
 class TestOpenerAndSimilarity(unittest.TestCase):
