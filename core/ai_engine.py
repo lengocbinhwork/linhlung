@@ -5,6 +5,7 @@ _log = get_logger("ai_engine")
 import asyncio
 import hashlib
 import json
+import math
 import os
 import random
 import re
@@ -785,6 +786,8 @@ def _attempt_model_sync(
 _AUTOCHAT_SEMANTIC_FLAG = "AUTOCHAT_SEMANTIC_DEDUP"
 _AUTOCHAT_LLM_JUDGE_FLAG = "AUTOCHAT_LLM_JUDGE_DEDUP"
 _AUTOCHAT_EMBED_MODEL = "gemini-embedding-001"
+_AUTOCHAT_EMBED_TTL_HOURS_ENV = "AUTOCHAT_EMBED_CACHE_TTL_HOURS"
+_AUTOCHAT_EMBED_DEFAULT_TTL_HOURS = 72.0
 _AUTOCHAT_EMBED_TIMEOUT_SEC = 8.0
 _AUTOCHAT_JUDGE_TIMEOUT_SEC = 8.0
 _AUTOCHAT_COSINE_THRESHOLD = 0.82
@@ -837,15 +840,35 @@ def _embedding_cache_key(text: str, model: str) -> str:
     return hashlib.sha256(f"{model}:{norm}".encode("utf-8")).hexdigest()
 
 
+def _autochat_embed_ttl_sec() -> float:
+    """TTL (giây) của cache embedding auto-chat; 0 = tắt tự xóa, giá trị lỗi/âm về mặc định 72 giờ."""
+    raw = os.getenv(_AUTOCHAT_EMBED_TTL_HOURS_ENV, "72")
+    try:
+        hours = float(raw)
+    except (TypeError, ValueError):
+        hours = _AUTOCHAT_EMBED_DEFAULT_TTL_HOURS
+    if not math.isfinite(hours) or hours < 0:
+        hours = _AUTOCHAT_EMBED_DEFAULT_TTL_HOURS
+    return hours * 3600.0
+
+
 def _load_cached_embedding(text: str, model: str) -> list[float] | None:
     key = _embedding_cache_key(text, model)
     try:
+        ttl_sec = _autochat_embed_ttl_sec()
         with _DB_LOCK:
             with _connect() as conn:
-                row = conn.execute(
-                    "SELECT vector_json FROM autochat_embedding_cache WHERE text_hash = ?",
-                    (key,),
-                ).fetchone()
+                if ttl_sec > 0:
+                    row = conn.execute(
+                        "SELECT vector_json FROM autochat_embedding_cache "
+                        "WHERE text_hash = ? AND created_ts >= ?",
+                        (key, time.time() - ttl_sec),
+                    ).fetchone()
+                else:
+                    row = conn.execute(
+                        "SELECT vector_json FROM autochat_embedding_cache WHERE text_hash = ?",
+                        (key,),
+                    ).fetchone()
         if row is not None:
             raw = json.loads(str(row[0] or "[]"))
             if isinstance(raw, list) and raw:
@@ -859,6 +882,8 @@ def _store_cached_embedding(text: str, model: str, vector: list[float]) -> None:
     key = _embedding_cache_key(text, model)
     try:
         payload = json.dumps([float(x) for x in vector], separators=(",", ":"))
+        now_ts = time.time()
+        ttl_sec = _autochat_embed_ttl_sec()
         with _DB_LOCK:
             with _connect() as conn:
                 conn.execute(
@@ -867,8 +892,13 @@ def _store_cached_embedding(text: str, model: str, vector: list[float]) -> None:
                         (text_hash, vector_json, model, created_ts)
                     VALUES (?, ?, ?, ?)
                     """,
-                    (key, payload, model, time.time()),
+                    (key, payload, model, now_ts),
                 )
+                if ttl_sec > 0:
+                    conn.execute(
+                        "DELETE FROM autochat_embedding_cache WHERE created_ts < ?",
+                        (now_ts - ttl_sec,),
+                    )
                 conn.commit()
     except (DB_ERRORS + JSON_ERRORS + (TypeError, ValueError)) as err:
         _log.debug("[AUTOCHAT-DEDUP] Không lưu được embedding cache: %s", err)
