@@ -647,7 +647,8 @@ def detect_emotion_from_text(text: str, char_key: str = "") -> str:
     from shared.config import get_emotion_media_data
     low = (text or "").strip().lower()
     if not low:
-        return "tease" if char_key == "char_1" else ("angry" if char_key == "char_2" else "greet")
+        # char_2 (Mị Tỷ) không có emotion "gentle" trong emotion_media.json -> dùng "happy".
+        return "tease" if char_key == "char_1" else ("happy" if char_key == "char_2" else "greet")
 
     em_cfg = get_emotion_media_data()
     emotions = em_cfg.get("emotions") or {}
@@ -686,8 +687,35 @@ def detect_emotion_from_text(text: str, char_key: str = "") -> str:
     if char_key == "char_1":
         return "tease"
     if char_key == "char_2":
-        return "angry"
+        return "happy"
     return "happy"
+
+# Shortcode thô ":word:" (2–32 ký tự chữ/số/_ và bắt đầu bằng chữ) — tránh nhầm giờ "20:30:45".
+_RAW_SHORTCODE_RE = re.compile(r":(?=[A-Za-z0-9_]*[A-Za-z])[A-Za-z0-9_]{2,32}:")
+
+# Biểu cảm chiến đấu/cực (⚔ 😤 💢 😡 😠) — với Mị Tỷ chỉ được giữ khi câu có từ khóa giận thật.
+_ANGRY_COMBAT_EMOJIS = re.compile(r"[\u2694\U0001F624\U0001F4A2\U0001F621\U0001F620]\uFE0F?")
+_ANGRY_COMBAT_KEYWORDS = ("kiếm", "phạt", "roi", "chém", "cút", "bực", "tức", "gan lì", "lột da", "quỳ")
+
+def clean_broken_or_mismatched_emojis(text: str, char_key: str = "") -> str:
+    """Loại ký tự hỏng và biểu cảm không khớp nhân vật trước khi lưu/đoán cảm xúc.
+
+    - Xóa ký tự thay thế U+FFFD.
+    - Xóa shortcode thô dạng ``:word:`` (giữ nguyên giờ như ``20:30:45``).
+    - Với ``char_2`` (Mị Tỷ): xóa biểu cảm chiến đấu/cực nếu câu không chứa từ khóa
+      giận thật của nhân vật (kiếm, phạt, roi, chém, cút, bực, tức, gan lì, lột da, quỳ).
+    - Xóa custom emoji Discord ``<:tên:id>`` dính nhầm từ nhân vật khác.
+    - Gộp khoảng trắng lặp và cắt hai đầu.
+    """
+    s = (text or "").replace("\ufffd", "")
+    # Custom emoji phải bỏ trước shortcode thô, nếu không ":tên:" bên trong "<:tên:id>"
+    # sẽ bị cắt giữa chừng và để lại "< id>".
+    s = CUSTOM_EMOJI_RE.sub(" ", s)
+    s = _RAW_SHORTCODE_RE.sub(" ", s)
+    low = s.lower()
+    if char_key == "char_2" and not any(k in low for k in _ANGRY_COMBAT_KEYWORDS):
+        s = _ANGRY_COMBAT_EMOJIS.sub(" ", s)
+    return re.sub(r"\s{2,}", " ", s).strip()
 
 
 def write_json_atomic(filepath: str, data: object, indent: int = 2) -> None:

@@ -38,6 +38,7 @@ from community.game_search import (
 )
 from services.utils import (
     _GENERIC_QUERY_WORDS,
+    clean_broken_or_mismatched_emojis,
     extract_search_keywords,
     is_clean_knowledge_entry,
     resolve_target_date_from_query,
@@ -540,15 +541,46 @@ def get_rolling_summary() -> str:
     return cache
 
 
+_COORD_PAIR_RE = re.compile(r"\(\s*(\d{1,4})\s*,\s*(\d{1,4})\s*\)")
+
+def _extract_coord_pairs(text: str) -> list[tuple[int, int]]:
+    return [(int(x), int(y)) for x, y in _COORD_PAIR_RE.findall(text or "")]
+
+def _speaker_char_key(speaker: str) -> str:
+    sp = (speaker or "").strip().lower()
+    if not sp:
+        return ""
+    try:
+        chars = get_characters_config().get("characters") or {}
+    except JSON_ERRORS:
+        return ""
+    for ck, info in chars.items():
+        if str(info.get("name") or "").strip().lower() == sp:
+            return ck
+    return ""
+
 def append_memory(speaker: str, text: str, log_tag: str = "CHAT", write_log: bool = True):
     clean = (text or "").strip()
     if not clean:
         return
+    clean = clean_broken_or_mismatched_emojis(clean, _speaker_char_key(speaker))
+    if not clean:
+        return
+    coord_pairs = _extract_coord_pairs(clean)
     now = vn_now()
     time_str = now.strftime("%H:%M %d/%m")
     created_at = now.strftime("%Y-%m-%d %H:%M:%S")
     with _DB_LOCK:
         with _connect() as conn:
+            if coord_pairs:
+                recent_rows = conn.execute(
+                    "SELECT text FROM short_memory ORDER BY id DESC LIMIT 8"
+                ).fetchall()
+                recent_pairs: set[tuple[int, int]] = set()
+                for r in recent_rows:
+                    recent_pairs.update(_extract_coord_pairs(str(r["text"] or "")))
+                if any(pair in recent_pairs for pair in coord_pairs):
+                    return
             conn.execute(
                 """
                 INSERT INTO short_memory (speaker, text, time_str, log_tag, created_at)

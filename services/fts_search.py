@@ -37,6 +37,8 @@ _KNOWLEDGE_FTS_COLUMNS = """
                 content_ascii"""
 _ASCII_ONLY_INDEX = re.compile(r"\btitle\s+UNINDEXED\b", re.IGNORECASE)
 _ASCII_ONLY_INDEX_CONTENT = re.compile(r"\bcontent\s+UNINDEXED\b", re.IGNORECASE)
+# Ghi chú yêu cầu kiểu "Jessie muốn lưu danh sách các kỳ ngộ..." — không phải fact game.
+_JUNK_KNOWLEDGE_RE = re.compile(r"muốn\s+lưu\s+(?:danh\s+sách\s+)?(?:các\s+)?kỳ\s+ngộ", re.IGNORECASE | re.UNICODE)
 #: 8 nguồn JSON thư mục (giữ thứ tự khai báo trong LOOKUP_DATA_DIRS).
 _LOOKUP_SOURCES: tuple[str, ...] = tuple(LOOKUP_DATA_DIRS.keys())
 _LOOKUP_SOURCE_DIRS: dict[str, str] = dict(LOOKUP_DATA_DIRS)
@@ -173,11 +175,18 @@ def knowledge_source_key(category: str, subject: str, fact: str) -> str:
     return f"{cat}:#{digest}"
 
 
+def _is_junk_knowledge(subject: str, fact: str) -> bool:
+    """Ghi chú dạng yêu cầu/lệnh ("muốn lưu danh sách...") không phải fact game -> bỏ khỏi FTS."""
+    text = f"{subject or ''} {fact or ''}"
+    return bool(_JUNK_KNOWLEDGE_RE.search(text))
+
 def sync_all_knowledge_fts(conn: sqlite3.Connection | None = None) -> int:
     """Dựng lại toàn bộ chỉ mục FTS5 cho bảng ``knowledge`` (tối đa MAX_KNOWLEDGE_ITEMS dòng).
 
     Dùng sau mọi thao tác xoá/cập nhật/tỉa bớt tri thức để FTS không còn dòng "ma"
     (đã xoá) hoặc nội dung cũ (đã sửa). Chạy trong cùng transaction với caller.
+    Lọc trùng theo ``source_key`` (nhiều fact cùng category+subject chỉ giữ bản đầu)
+    và bỏ ghi chú rác không phải fact game.
     """
     def _apply(c: sqlite3.Connection) -> int:
         if not is_fts5_available(c):
@@ -185,15 +194,24 @@ def sync_all_knowledge_fts(conn: sqlite3.Connection | None = None) -> int:
         c.execute(f"DELETE FROM {_FTS_TABLE} WHERE source_type = 'knowledge'")
         rows = c.execute("SELECT category, subject, fact FROM knowledge").fetchall()
         payload = []
+        seen_keys: set[str] = set()
         for r in rows:
             cat = str(r[0] or "chung").strip() or "chung"
             sub = str(r[1] or "").strip()
             fact = str(r[2] or "").strip()
             if not sub and not fact:
                 continue
+            if _is_junk_knowledge(sub, fact):
+                continue
+            source_key = knowledge_source_key(cat, sub, fact)
+            # Khóa chuẩn hóa (category:subject, hoặc category:#hash khi subject rỗng).
+            norm_key = source_key.strip().lower()
+            if norm_key in seen_keys:
+                continue
+            seen_keys.add(norm_key)
             payload.append((
                 "knowledge",
-                knowledge_source_key(cat, sub, fact),
+                source_key,
                 cat,
                 sub,
                 fact,
@@ -341,11 +359,13 @@ def _load_snapshot_entries(snapshot_path: str) -> list[tuple[str, str, str, str,
         fact = str(item.get("fact") or "").strip()
         if not sub and not fact:
             continue
+        if _is_junk_knowledge(sub, fact):
+            continue
         source_key = knowledge_source_key(cat, sub, fact)
         # Snapshot tích lũy có dòng lặp y hệt -> chỉ giữ bản ghi đầu tiên cho mỗi source_key.
-        if source_key in seen_keys:
+        if source_key.strip().lower() in seen_keys:
             continue
-        seen_keys.add(source_key)
+        seen_keys.add(source_key.strip().lower())
         rows.append((
             "knowledge",
             source_key,
@@ -396,8 +416,23 @@ def index_json_knowledge_sources(
     all_rows = list(snap_rows)
     for src in _LOOKUP_SOURCES:
         rows = _load_quest_entries(dirs[src], src)
-        counts[src] = len(rows)
         all_rows.extend(rows)
+    # Lọc trùng theo (source_type, source_key chuẩn hóa) trước khi ghi FTS: dữ liệu
+    # knowledge/snapshot có thể có nhiều dòng cùng khóa (vd: 2 fact cùng category+subject).
+    deduped_rows: list[tuple[str, str, str, str, str, str, str]] = []
+    seen_row_keys: set[tuple[str, str]] = set()
+    for row in all_rows:
+        rk = (str(row[0]), str(row[1]).strip().lower())
+        if rk in seen_row_keys:
+            continue
+        seen_row_keys.add(rk)
+        deduped_rows.append(row)
+    all_rows = deduped_rows
+    for row in all_rows:
+        counts[row[0]] = counts.get(row[0], 0) + 1
+    counts.setdefault("knowledge", 0)
+    for src in _LOOKUP_SOURCES:
+        counts.setdefault(src, 0)
 
     with _DB_LOCK:
         with _connect() as conn:
@@ -418,7 +453,6 @@ def index_json_knowledge_sources(
                     """,
                     all_rows,
                 )
-    counts["knowledge"] = len(snap_rows)
     counts["total"] = len(all_rows)
     return counts
 

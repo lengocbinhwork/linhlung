@@ -34,6 +34,7 @@ except ImportError:  # pragma: no cover
 
 import economy.economy_plus as ep
 from services.db_core import _DB_LOCK, _connect, clear_pending_round, record_pending_bet
+from community.community_core import _bump_game_stat
 
 _VN_TZ = timezone(timedelta(hours=7))
 
@@ -67,6 +68,35 @@ _ROUND_BET_LOCK = threading.Lock()
 _BG_PANEL_TASKS: set[asyncio.Task[Any]] = set()
 _TRAFFIC_HISTORY: list[str] = []
 
+def _as_positive_int(val: Any) -> int:
+    try:
+        n = int(val)
+    except (TypeError, ValueError):
+        return 0
+    return n if n > 0 else 0
+
+def _resolve_real_channel_id(channel: Any) -> int:
+    """Trả về snowflake kênh thật, tránh nhầm id phòng ảo của ``EphemeralChannel``.
+
+    ``EphemeralChannel.id`` là mã phòng ghép ``int(f"{base}{uid:020d}")`` (có đến 39 chữ
+    số), không phải ID kênh Discord thật. Thứ tự ưu tiên:
+      1. ``public_channel.id`` (kênh thật gắn vào interaction);
+      2. ``parent_id`` (chỉ tin cậy khi đây là kênh ảo/private);
+      3. ``channel.id`` (kênh Discord thật).
+    """
+    pub = getattr(channel, "public_channel", None)
+    pub_id = _as_positive_int(getattr(pub, "id", None) if pub is not None else None)
+    if pub_id:
+        return pub_id
+    is_virtual = bool(getattr(channel, "private", False)) or hasattr(channel, "public_channel")
+    if is_virtual:
+        parent_id = _as_positive_int(getattr(channel, "parent_id", None))
+        if parent_id:
+            return parent_id
+    cid = _as_positive_int(getattr(channel, "id", None))
+    if cid:
+        return cid
+    return _as_positive_int(getattr(channel, "parent_id", None))
 
 def _now_dt() -> datetime:
     return datetime.now(_VN_TZ)
@@ -191,8 +221,10 @@ def settle_traffic_round(round_state: dict[str, Any], result_key: str) -> list[s
             payout = int((Decimal(amt) * Decimal(str(mult))).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
             profit = payout - amt
             bal = ep.add_currency(uid, name, "nganphieu", payout)
+            _bump_game_stat(uid, name, total_won=profit)
             lines.append(f"• 🏆 **{name}** thắng **+{profit:,} {ep.COIN_ICON}** (x{mult}) → **{bal:,} Ngân phiếu**")
         else:
+            _bump_game_stat(uid, name, total_lost=amt)
             lines.append(f"• ❌ **{name}** thua **-{amt:,} {ep.COIN_ICON}** ({TRAFFIC_LIGHTS[b['pick']]['emoji']} {TRAFFIC_LIGHTS[b['pick']]['label']})")
     return lines
 
@@ -217,8 +249,10 @@ def settle_hilo_round(round_state: dict[str, Any], base_val: int, next_val: int)
         elif b["pick"] == outcome:
             payout = amt * 2
             bal = ep.add_currency(uid, name, "nganphieu", payout)
+            _bump_game_stat(uid, name, total_won=amt)
             lines.append(f"• 🏆 **{name}** thắng **+{amt:,} {ep.COIN_ICON}** → **{bal:,} Ngân phiếu**")
         else:
+            _bump_game_stat(uid, name, total_lost=amt)
             lines.append(f"• ❌ **{name}** thua **-{amt:,} {ep.COIN_ICON}**")
     return lbl, lines
 
@@ -234,8 +268,10 @@ def settle_baucua_round(round_state: dict[str, Any], rolls: list[str]) -> list[s
             payout = amt * (cnt + 1)
             profit = payout - amt
             bal = ep.add_currency(uid, name, "nganphieu", payout)
+            _bump_game_stat(uid, name, total_won=profit)
             lines.append(f"• 🏆 **{name}** ({em} {lbl} ×{cnt}) thắng **+{profit:,} {ep.COIN_ICON}** → **{bal:,} Ngân phiếu**")
         else:
+            _bump_game_stat(uid, name, total_lost=amt)
             lines.append(f"• ❌ **{name}** ({em} {lbl}) thua **-{amt:,} {ep.COIN_ICON}**")
     return lines
 
@@ -539,7 +575,7 @@ if discord is not None and hasattr(discord, "ui") and hasattr(discord.ui, "Butto
 # 5. MỞ PHIÊN TƯƠNG TÁC (30 GIÂY)
 # ==============================================================================
 async def _launch_panel(channel, game_key: str) -> None:
-    cid = int(getattr(channel, "id", 0))
+    cid = _resolve_real_channel_id(channel)
     rk = (game_key, cid)
     if rk in _ACTIVE_ROUNDS and _ACTIVE_ROUNDS[rk].get("active"):
         await channel.send(f"⏳ Đang có một phiên **{GAME_LIMITS[game_key]['title']}** mở sẵn trong kênh này (`{_ACTIVE_ROUNDS[rk]['round_id']}`)!")

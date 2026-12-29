@@ -26,7 +26,12 @@ from shared.config import (
     get_sects_roles_config,
     get_shop_items_config,
 )
-from services.db_core import _DB_LOCK, _connect
+from services.db_core import (
+    _DB_LOCK,
+    _connect,
+    bump_game_stat as _bump_game_stat,
+    ensure_game_stats_locked as _ensure_game_stats_locked,
+)
 from services.utils import format_member_roles_str, get_member_roles
 
 _VN_TZ = timezone(timedelta(hours=7))
@@ -532,45 +537,22 @@ def _try_acquire_cooldown_db(discord_id: str, action: str, duration_sec: float) 
             return 0.0
 
 
-def _ensure_game_stats_locked(conn, uid: str, display_name: str = "") -> None:
-    conn.execute(
-        "INSERT OR IGNORE INTO game_stats (discord_id, display_name, updated_at) VALUES (?, ?, ?)",
-        (uid, (display_name or uid)[:80], _now_iso()),
-    )
-    if display_name:
-        conn.execute(
-            "UPDATE game_stats SET display_name = ?, updated_at = ? WHERE discord_id = ?",
-            (display_name[:80], _now_iso(), uid),
-        )
+# ``_ensure_game_stats_locked`` và ``_bump_game_stat`` được tái xuất từ
+# ``services.db_core`` ở đầu tệp để tầng economy dùng chung mà không tạo cạnh
+# import vòng economy -> community.
 
 
-def _bump_game_stat(discord_id: str, display_name: str = "", **deltas: int) -> None:
-    uid = str(discord_id)
-    allowed = {
-        "fish_count", "mine_count", "hunt_count", "chop_count", "smelt_count",
-        "taixiu_wins", "taixiu_losses", "total_won", "total_lost", "tickets",
-    }
-    updates = {k: int(v) for k, v in deltas.items() if k in allowed and int(v) != 0}
-    if not updates:
-        return
-    with _DB_LOCK:
-        with _connect() as conn:
-            _ensure_game_stats_locked(conn, uid, display_name)
-            sets = ", ".join(f"{k} = MAX(0, {k} + ?)" for k in updates)
-            vals = list(updates.values()) + [_now_iso(), uid]
-            conn.execute(f"UPDATE game_stats SET {sets}, updated_at = ? WHERE discord_id = ?", vals)
-
-
-
-def record_tx(discord_id: str, tx_type: str, amount: int, balance_after: int, note: str = "") -> None:
+def record_tx(
+    discord_id: str, tx_type: str, amount: int, balance_after: int, note: str = "", currency: str = "nganphieu"
+) -> None:
     uid = str(discord_id)
     with _DB_LOCK:
         try:
             with _connect() as conn:
                 conn.execute(
-                    "INSERT INTO game_transactions (discord_id, tx_type, amount, balance_after, note, created_at) "
-                    "VALUES (?, ?, ?, ?, ?, ?)",
-                    (uid, str(tx_type)[:24], int(amount), int(balance_after), str(note)[:120], _now_iso()),
+                    "INSERT INTO game_transactions (discord_id, tx_type, amount, balance_after, currency, note, created_at) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    (uid, str(tx_type)[:24], int(amount), int(balance_after), str(currency or "nganphieu")[:24], str(note)[:120], _now_iso()),
                 )
         # Ghi log giao dịch là phụ trợ: lỗi DB *hoặc* dữ liệu không hợp lệ
         # (int()/json) không được làm hỏng lượt chơi như hành vi cũ.

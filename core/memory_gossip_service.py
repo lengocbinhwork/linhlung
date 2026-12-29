@@ -165,6 +165,11 @@ def cleanup_stale_unpinned_knowledge(days: int = 21) -> int:
     return removed
 
 
+_THOUGHT_COOLDOWN_SEC = 60.0
+
+def _normalize_thought_text(text: str) -> str:
+    return re.sub(r"\s+", " ", (text or "").strip()).lower()
+
 def append_character_thought(
     char_key: str,
     thought: str,
@@ -176,17 +181,31 @@ def append_character_thought(
     clean_mood = re.sub(r"\s+", " ", (mood or "").strip())[:40]
     if not clean_ck or not clean_th:
         return False
-    now_str = vn_now().strftime("%Y-%m-%d %H:%M")
+    now_dt = vn_now()
+    now_str = now_dt.strftime("%Y-%m-%d %H:%M")
+    norm_th = _normalize_thought_text(clean_th)
     keep_n = max(1, int(max_keep))
     with _DB_LOCK:
         with _connect() as conn:
-            # Chống lưu lặp: LLM hay nhả lại y hệt suy nghĩ vừa ghi, chỉ cần so bản ghi mới nhất.
-            latest = conn.execute(
-                "SELECT thought FROM character_thoughts WHERE char_key = ? ORDER BY id DESC LIMIT 1",
-                (clean_ck,),
-            ).fetchone()
-            if latest is not None and str(latest["thought"] or "").strip() == clean_th:
-                return False
+            rows = conn.execute(
+                "SELECT thought, created_at FROM character_thoughts WHERE char_key = ? ORDER BY id DESC LIMIT ?",
+                (clean_ck, keep_n),
+            ).fetchall()
+            if rows:
+                # Chống lưu lặp: LLM hay nhả lại y hệt suy nghĩ cũ, so với toàn bộ bản ghi còn giữ.
+                for r in rows:
+                    if _normalize_thought_text(str(r["thought"] or "")) == norm_th:
+                        return False
+                # Giãn cách tối thiểu 60 giây giữa hai suy nghĩ liên tiếp của cùng nhân vật.
+                latest_at = str(rows[0]["created_at"] or "").strip()
+                try:
+                    latest_dt = datetime.strptime(latest_at, "%Y-%m-%d %H:%M").replace(tzinfo=_VN_TZ)
+                except (ValueError, TypeError):
+                    latest_dt = None
+                if latest_dt is not None:
+                    age = (now_dt - latest_dt).total_seconds()
+                    if 0 <= age < _THOUGHT_COOLDOWN_SEC:
+                        return False
             conn.execute(
                 """
                 INSERT INTO character_thoughts (char_key, mood, thought, created_at)

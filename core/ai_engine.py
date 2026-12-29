@@ -55,6 +55,7 @@ from core.thinking_engine import (
 )
 from services.utils import (
     clean_awkward_words,
+    clean_broken_or_mismatched_emojis,
     clean_character_style,
     clean_reply_text,
     dedupe_repeated_phrase,
@@ -609,6 +610,7 @@ def _postprocess_model_output(
     )
     out_txt = strip_repetitive_openers(out_txt, recent_history_text=recent_hist)
     out_txt = clean_character_style(out_txt, recent_history_text=recent_hist)
+    out_txt = clean_broken_or_mismatched_emojis(out_txt, char_key)
     return out_txt
 
 
@@ -786,6 +788,7 @@ def _attempt_model_sync(
 _AUTOCHAT_SEMANTIC_FLAG = "AUTOCHAT_SEMANTIC_DEDUP"
 _AUTOCHAT_LLM_JUDGE_FLAG = "AUTOCHAT_LLM_JUDGE_DEDUP"
 _AUTOCHAT_EMBED_MODEL = os.getenv("AUTOCHAT_EMBED_MODEL", "gemini-embedding-001").strip() or "gemini-embedding-001"
+_AUTOCHAT_EMBED_DIM = 768
 _AUTOCHAT_EMBED_TTL_HOURS_ENV = "AUTOCHAT_EMBED_CACHE_TTL_HOURS"
 _AUTOCHAT_EMBED_DEFAULT_TTL_HOURS = 72.0
 _AUTOCHAT_EMBED_TIMEOUT_SEC = 8.0
@@ -871,16 +874,40 @@ def _load_cached_embedding(text: str, model: str) -> list[float] | None:
                     ).fetchone()
         if row is not None:
             raw = json.loads(str(row[0] or "[]"))
-            if isinstance(raw, list) and raw:
+            if isinstance(raw, list) and raw and len(raw) <= _AUTOCHAT_EMBED_DIM:
                 return [float(x) for x in raw]
     except (DB_ERRORS + JSON_ERRORS + (TypeError, ValueError)):
         return None
     return None
 
 
+def purge_legacy_embedding_cache() -> int:
+    """Xóa các dòng cache embedding cũ quá khổ (vd: 3072 chiều của gemini-embedding-001 mặc định).
+
+    Cache chỉ nên giữ vector tối đa ``_AUTOCHAT_EMBED_DIM`` chiều (768) để dung lượng
+    DB không phình lên hàng chục MB. Trả về số dòng đã xóa.
+    """
+    try:
+        with _DB_LOCK:
+            with _connect() as conn:
+                cur = conn.execute(
+                    "DELETE FROM autochat_embedding_cache "
+                    "WHERE NOT json_valid(vector_json) OR json_array_length(vector_json) > ?",
+                    (_AUTOCHAT_EMBED_DIM,),
+                )
+                conn.commit()
+                return int(cur.rowcount or 0)
+    except (DB_ERRORS + JSON_ERRORS + (TypeError, ValueError)) as err:
+        _log.debug("[AUTOCHAT-DEDUP] Không dọn được embedding cache cũ: %s", err)
+        return 0
+
+
 def _store_cached_embedding(text: str, model: str, vector: list[float]) -> None:
     key = _embedding_cache_key(text, model)
     try:
+        if len(vector) > _AUTOCHAT_EMBED_DIM:
+            _log.debug("[AUTOCHAT-DEDUP] Bỏ qua cache embedding %d chiều (giới hạn %d)", len(vector), _AUTOCHAT_EMBED_DIM)
+            return
         payload = json.dumps([float(x) for x in vector], separators=(",", ":"))
         now_ts = time.time()
         ttl_sec = _autochat_embed_ttl_sec()
@@ -900,6 +927,7 @@ def _store_cached_embedding(text: str, model: str, vector: list[float]) -> None:
                         (now_ts - ttl_sec,),
                     )
                 conn.commit()
+        purge_legacy_embedding_cache()
     except (DB_ERRORS + JSON_ERRORS + (TypeError, ValueError)) as err:
         _log.debug("[AUTOCHAT-DEDUP] Không lưu được embedding cache: %s", err)
 
@@ -926,11 +954,30 @@ def _extract_embedding_vector(resp: Any) -> list[float]:
     return []
 
 
+def _embed_content_config() -> Any:
+    """Config xin vector 768 chiều; trả None nếu SDK cũ không hỗ trợ."""
+    if types is None:
+        return None
+    cfg_cls = getattr(types, "EmbedContentConfig", None)
+    if cfg_cls is None:
+        return None
+    try:
+        return cfg_cls(output_dimensionality=_AUTOCHAT_EMBED_DIM)
+    except TypeError:
+        return None
+
+
 def _embed_text_sync(client: Any, model: str, text: str) -> list[float]:
     models_obj = getattr(client, "models", None)
     embed_fn = getattr(models_obj, "embed_content", None)
     if not callable(embed_fn):
         raise RuntimeError("Client Gemini không hỗ trợ embed_content.")
+    cfg = _embed_content_config()
+    if cfg is not None:
+        try:
+            return _extract_embedding_vector(embed_fn(model=model, contents=text, config=cfg))
+        except (TypeError, AttributeError) as cfg_err:
+            _log.debug("[AUTOCHAT-DEDUP] embed_content không nhận config chiều: %s", cfg_err)
     return _extract_embedding_vector(embed_fn(model=model, contents=text))
 
 
@@ -938,6 +985,13 @@ async def _embed_text_async(client: Any, model: str, text: str) -> list[float]:
     aio_models = getattr(getattr(client, "aio", None), "models", None)
     embed_fn = getattr(aio_models, "embed_content", None)
     if callable(embed_fn):
+        cfg = _embed_content_config()
+        if cfg is not None:
+            try:
+                resp = await embed_fn(model=model, contents=text, config=cfg)
+                return _extract_embedding_vector(resp)
+            except (TypeError, AttributeError) as cfg_err:
+                _log.debug("[AUTOCHAT-DEDUP] embed_content async không nhận config chiều: %s", cfg_err)
         resp = await embed_fn(model=model, contents=text)
         return _extract_embedding_vector(resp)
     return await asyncio.to_thread(_embed_text_sync, client, model, text)

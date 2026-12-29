@@ -16,7 +16,7 @@ from shared.config import BACKUP_DIR, DB_PATH
 from shared.currency import CURRENCY_COLUMNS, CURRENCY_LABELS, normalize_key
 
 _DB_LOCK = threading.RLock()
-_SCHEMA_VERSION = 15
+_SCHEMA_VERSION = 16
 _VN_TZ = timezone(timedelta(hours=7))
 
 # Thread-local SQLite connection pool: mở kết nối và chạy PRAGMA 1 lần duy nhất cho mỗi (thread, db_path).
@@ -412,6 +412,80 @@ def prune_api_usage(days: int = 180) -> int:
         return 0
 
 
+def prune_expired_game_cooldowns(now_ts: float | None = None) -> int:
+    """Xóa các dòng ``game_cooldowns`` đã hết hạn (``ready_ts < now``).
+
+    Trả về số dòng đã xóa; lỗi SQLite được nuốt an toàn (trả 0).
+    """
+    try:
+        cutoff = time.time() if now_ts is None else float(now_ts)
+    except (TypeError, ValueError):
+        cutoff = time.time()
+    try:
+        with _DB_LOCK:
+            with _connect() as conn:
+                cur = conn.execute("DELETE FROM game_cooldowns WHERE ready_ts < ?", (cutoff,))
+                return max(0, int(cur.rowcount or 0))
+    except sqlite3.Error as e:
+        _log.warning("[RETENTION] Không prune được game_cooldowns: %s", e)
+        return 0
+
+
+def prune_expired_ai_reply_cache(now_ts: float | None = None) -> int:
+    """Xóa các dòng ``ai_reply_cache`` đã hết hạn (``expires_ts < now``).
+
+    Trả về số dòng đã xóa; lỗi SQLite được nuốt an toàn (trả 0).
+    """
+    try:
+        cutoff = time.time() if now_ts is None else float(now_ts)
+    except (TypeError, ValueError):
+        cutoff = time.time()
+    try:
+        with _DB_LOCK:
+            with _connect() as conn:
+                cur = conn.execute("DELETE FROM ai_reply_cache WHERE expires_ts < ?", (cutoff,))
+                return max(0, int(cur.rowcount or 0))
+    except sqlite3.Error as e:
+        _log.warning("[RETENTION] Không prune được ai_reply_cache: %s", e)
+        return 0
+
+
+#: Các cột thống kê game được phép cộng/trừ qua ``bump_game_stat`` (whitelist chống SQL injection).
+_GAME_STAT_COLUMNS = frozenset({
+    "fish_count", "mine_count", "hunt_count", "chop_count", "smelt_count",
+    "taixiu_wins", "taixiu_losses", "total_won", "total_lost", "tickets",
+})
+
+def ensure_game_stats_locked(conn: sqlite3.Connection, uid: str, display_name: str = "") -> None:
+    """Tạo dòng ``game_stats`` nếu chưa có và cập nhật tên hiển thị (dùng trên connection sẵn có)."""
+    now_iso = datetime.now(_VN_TZ).strftime("%Y-%m-%d %H:%M:%S")
+    conn.execute(
+        "INSERT OR IGNORE INTO game_stats (discord_id, display_name, updated_at) VALUES (?, ?, ?)",
+        (uid, (display_name or uid)[:80], now_iso),
+    )
+    if display_name:
+        conn.execute(
+            "UPDATE game_stats SET display_name = ?, updated_at = ? WHERE discord_id = ?",
+            (display_name[:80], now_iso, uid),
+        )
+
+def bump_game_stat(discord_id: str, display_name: str = "", **deltas: int) -> None:
+    """Cộng/trừ các cột thống kê game (không cho âm) trong ``game_stats``.
+
+    Chỉ chấp nhận cột trong ``_GAME_STAT_COLUMNS``; delta 0 bị bỏ qua.
+    """
+    uid = str(discord_id)
+    updates = {k: int(v) for k, v in deltas.items() if k in _GAME_STAT_COLUMNS and int(v) != 0}
+    if not updates:
+        return
+    with _DB_LOCK:
+        with _connect() as conn:
+            ensure_game_stats_locked(conn, uid, display_name)
+            sets = ", ".join(f"{k} = MAX(0, {k} + ?)" for k in updates)
+            vals = list(updates.values()) + [datetime.now(_VN_TZ).strftime("%Y-%m-%d %H:%M:%S"), uid]
+            conn.execute(f"UPDATE game_stats SET {sets}, updated_at = ? WHERE discord_id = ?", vals)
+
+
 def run_auto_maintenance_vacuum(
     pages: int = 200,
     full_vacuum_ratio: float = 0.30,
@@ -428,14 +502,21 @@ def run_auto_maintenance_vacuum(
       an toàn và trả ``"noop"`` để không làm sập bot.
 
     Đầu mỗi lượt (nhịp 24h từ ``wal_maintenance_loop``) cũng chạy retention
-    ``prune_audit_logs`` (90 ngày) và ``prune_api_usage`` (180 ngày). Lỗi retention
+    ``prune_audit_logs`` (90 ngày), ``prune_api_usage`` (180 ngày), dọn
+    ``game_cooldowns`` / ``ai_reply_cache`` đã hết hạn. Lỗi retention
     chỉ ghi log và không chặn bước VACUUM. Các bảng sổ cái ``game_transactions`` /
     ``job_activity_logs`` KHÔNG bị prune.
     """
     # Retention chạy kèm nhịp VACUUM 24h (schedulers.py chỉ gọi hàm này mỗi 24h) để
     # không phải sửa vòng lặp 6h. Từng pruner tự nuốt lỗi; lớp này bảo vệ thêm để
     # maintenance luôn tiếp tục dù retention hỏng.
-    for label, prune_fn in (("audit_logs", prune_audit_logs), ("api_usage_daily", prune_api_usage)):
+    retention_jobs = (
+        ("audit_logs", prune_audit_logs),
+        ("api_usage_daily", prune_api_usage),
+        ("game_cooldowns", prune_expired_game_cooldowns),
+        ("ai_reply_cache", prune_expired_ai_reply_cache),
+    )
+    for label, prune_fn in retention_jobs:
         try:
             removed = prune_fn()
             if removed:
@@ -846,9 +927,9 @@ def refund_stale_pending_bets(max_age_sec: float = 120.0) -> list[dict[str, Any]
                         (uid, dname[:80], amt, now_iso, amt),
                     )
                 conn.execute(
-                    "INSERT INTO game_transactions (discord_id, tx_type, amount, balance_after, note, created_at) "
-                    "VALUES (?, 'refund', ?, ?, ?, ?)",
-                    (uid, amt, bal_after, f"Hoàn cược tự động ({curr_label}) phiên gián đoạn {gtype} ({rid})", now_iso),
+                    "INSERT INTO game_transactions (discord_id, tx_type, amount, balance_after, currency, note, created_at) "
+                    "VALUES (?, 'refund', ?, ?, ?, ?, ?)",
+                    (uid, amt, bal_after, ckey, f"Hoàn cược tự động ({curr_label}) phiên gián đoạn {gtype} ({rid})", now_iso),
                 )
                 refunded.append({"round_id": rid, "game_type": gtype, "discord_id": uid, "amount": amt, "currency": ckey})
                 conn.execute("DELETE FROM pending_bets WHERE id = ?", (int(r["id"]),))

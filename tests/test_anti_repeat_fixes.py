@@ -261,7 +261,7 @@ class TestAutochatSemanticAndJudge(unittest.TestCase):
             "Câu lệch": [0.8, 0.6],
         }
         embed = AsyncMock(
-            side_effect=lambda model, contents: SimpleNamespace(
+            side_effect=lambda model, contents, **kwargs: SimpleNamespace(
                 embeddings=[SimpleNamespace(values=vectors[contents])]
             )
         )

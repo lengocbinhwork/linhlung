@@ -249,10 +249,12 @@ def _try_cooldown_locked(conn, uid: str, action: str, duration_sec: float) -> fl
     return 0.0
 
 
-def _record_tx_locked(conn, uid: str, tx_type: str, amount: int, bal_after: int, note: str = "") -> None:
+def _record_tx_locked(
+    conn, uid: str, tx_type: str, amount: int, bal_after: int, note: str = "", currency: str = "nganphieu"
+) -> None:
     conn.execute(
-        "INSERT INTO game_transactions (discord_id, tx_type, amount, balance_after, note, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-        (uid, tx_type[:32], int(amount), int(bal_after), note[:240], _now_iso()),
+        "INSERT INTO game_transactions (discord_id, tx_type, amount, balance_after, currency, note, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        (uid, tx_type[:32], int(amount), int(bal_after), str(currency or "nganphieu")[:24], note[:240], _now_iso()),
     )
 
 
@@ -425,6 +427,7 @@ def admin_adjust_currency(
                 actual_delta,
                 after,
                 f"{note} ({label})",
+                currency=ckey,
             )
             return before, actual_delta, after
 
@@ -464,7 +467,7 @@ def admin_gift_all(
     now_s = _now_iso()
     recipients = 0
     total = 0
-    tx_rows: list[tuple[str, str, int, int, str, str]] = []
+    tx_rows: list[tuple[str, str, int, int, str, str, str]] = []
     with _DB_LOCK:
         with _connect() as conn:
             rows = conn.execute("SELECT discord_id FROM economy_wallets").fetchall()
@@ -480,13 +483,13 @@ def admin_gift_all(
                 )
                 if ckey == "xu":
                     _sync_game_stats_tickets_locked(conn, uid, "", amt, absolute=False)
-                tx_rows.append((uid, "admin_gift", amt, after, f"{note} ({label})", now_s))
+                tx_rows.append((uid, "admin_gift", amt, after, ckey, f"{note} ({label})", now_s))
                 recipients += 1
                 total += amt
             if tx_rows:
                 conn.executemany(
-                    "INSERT INTO game_transactions (discord_id, tx_type, amount, balance_after, note, created_at) "
-                    "VALUES (?, ?, ?, ?, ?, ?)",
+                    "INSERT INTO game_transactions (discord_id, tx_type, amount, balance_after, currency, note, created_at) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?)",
                     tx_rows,
                 )
     return recipients, total
@@ -538,10 +541,12 @@ def transfer_currency(
             _record_tx_locked(
                 conn, str(from_id), "transfer_out", -amt,
                 int(bal_from["v"]) if bal_from else 0, f"Chuyển cho {to_name}",
+                currency=ckey,
             )
             _record_tx_locked(
                 conn, str(to_id), "transfer_in", amt,
                 int(bal_to["v"]) if bal_to else 0, f"Nhận từ {from_name}",
+                currency=ckey,
             )
             if ckey == "xu":
                 conn.execute("UPDATE game_stats SET tickets = MAX(0, tickets - ?) WHERE discord_id = ?", (amt, str(from_id)))

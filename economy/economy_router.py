@@ -37,6 +37,7 @@ from economy.economy_plus import (
 )
 from shared.game_constants import TRAFFIC_LIGHTS, _roll_traffic_light
 from shared.runtime_hooks import call_panel_command as handle_panel_command
+from services.db_core import bump_game_stat as _bump_game_stat
 from economy.job_ui import handle_job_ui_command
 import economy.stock_ui as stock_ui
 
@@ -277,10 +278,12 @@ async def _handle_traffic_light(message, args, uid: str, uname: str) -> bool:
     if rk == pk:
         payout = int((Decimal(str(amt)) * Decimal(str(info["mult"]))).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
         bal = await asyncio.to_thread(add_currency, uid, uname, "nganphieu", payout)
+        await asyncio.to_thread(_bump_game_stat, uid, uname, total_won=payout - amt)
         await message.channel.send(
             f"🚦 Đèn ra {info['emoji']} **{info['label']} (x{info['mult']})**! Thắng **+{payout - amt:,} {COIN_ICON}** → **{bal:,} Ngân phiếu**."
         )
     else:
+        await asyncio.to_thread(_bump_game_stat, uid, uname, total_lost=amt)
         await message.channel.send(
             f"🚦 Đèn ra {info['emoji']} **{info['label']} (x{info['mult']})**! Thua **-{amt:,} {COIN_ICON}** → **{rem:,} Ngân phiếu**."
         )

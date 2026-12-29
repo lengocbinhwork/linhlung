@@ -49,32 +49,34 @@ def get_or_create_wallet(discord_id: str, display_name: str = "") -> dict[str, A
             return dict(conn.execute("SELECT * FROM economy_wallets WHERE discord_id = ?", (uid,)).fetchone())
 
 
-def record_tx(discord_id: str, tx_type: str, amount: int, balance_after: int, note: str = "") -> None:
+def record_tx(
+    discord_id: str, tx_type: str, amount: int, balance_after: int, note: str = "", currency: str = "nganphieu"
+) -> None:
     with _DB_LOCK:
         with _connect() as conn:
             conn.execute(
-                "INSERT INTO game_transactions (discord_id, tx_type, amount, balance_after, note, created_at) "
-                "VALUES (?, ?, ?, ?, ?, ?)",
-                (str(discord_id), str(tx_type)[:32], int(amount), int(balance_after), str(note)[:180], _now_iso()),
+                "INSERT INTO game_transactions (discord_id, tx_type, amount, balance_after, currency, note, created_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (str(discord_id), str(tx_type)[:32], int(amount), int(balance_after), str(currency or "nganphieu")[:24], str(note)[:180], _now_iso()),
             )
 
 
 def _insert_tx_row_locked(
-    conn, discord_id: str, tx_type: str, amount: int, balance_after: int, note: str = ""
+    conn, discord_id: str, tx_type: str, amount: int, balance_after: int, note: str = "", currency: str = "nganphieu"
 ) -> None:
     """Ghi một dòng sổ cái trên connection sẵn có (KHÔNG bắt lỗi).
 
     Tách riêng để `_record_tx_locked` bọc phòng thủ và để test có thể patch.
     """
     conn.execute(
-        "INSERT INTO game_transactions (discord_id, tx_type, amount, balance_after, note, created_at) "
-        "VALUES (?, ?, ?, ?, ?, ?)",
-        (str(discord_id), str(tx_type)[:32], int(amount), int(balance_after), str(note)[:180], _now_iso()),
+        "INSERT INTO game_transactions (discord_id, tx_type, amount, balance_after, currency, note, created_at) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?)",
+        (str(discord_id), str(tx_type)[:32], int(amount), int(balance_after), str(currency or "nganphieu")[:24], str(note)[:180], _now_iso()),
     )
 
 
 def _record_tx_locked(
-    conn, discord_id: str, tx_type: str, amount: int, balance_after: int, note: str = ""
+    conn, discord_id: str, tx_type: str, amount: int, balance_after: int, note: str = "", currency: str = "nganphieu"
 ) -> None:
     """Ghi sổ cái phòng thủ trong cùng transaction với lần cập nhật số dư.
 
@@ -82,7 +84,7 @@ def _record_tx_locked(
     số dư thì không được làm bot crash, cũng không rollback thay đổi số dư.
     """
     try:
-        _insert_tx_row_locked(conn, discord_id, tx_type, amount, balance_after, note)
+        _insert_tx_row_locked(conn, discord_id, tx_type, amount, balance_after, note, currency)
     except sqlite3.Error as exc:
         _log.warning(
             "[BANK] Không ghi được ledger %s cho %s (số dư vẫn được cập nhật): %s",

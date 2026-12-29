@@ -110,48 +110,9 @@
         ]
       ],
       "channel_id": 1576380046506205194
-    },
-    {
-      "id": "giai_cuu_my_nhan_next_sat",
-      "dates": [
-        "2026-12-19"
-      ],
-      "at": "20:05",
-      "delay_sec": 6,
-      "mention_role": true,
-      "mention_once": true,
-      "free_chat_turns": 2,
-      "free_chat_delay_sec": 10,
-      "free_chat_topic": "Giải Cứu Mỹ Nhân (20:10 tối Thứ Bảy 19/12/2026, tập trung tổ đội bang Linh Lung)",
-      "messages": [
-        [
-          "char_1",
-          "<@&1576218045251067934> 20:10 tối Thứ Bảy (19/12/2026) là tới mốc hoạt động Giải Cứu Mỹ Nhân của bang rồi nè! Các đồng môn chuẩn bị đội hình sẵn sàng để vào tham gia cùng nhau nhé."
-        ],
-        [
-          "char_2",
-          "Còn 5 phút tới Giải Cứu Mỹ Nhân (20:10). Tập trung tổ đội cho gọn, vào trận đừng để lỡ nhịp."
-        ]
-      ]
     }
   ],
   "HOLIDAY_EVENTS": [
-    {
-      "id": "noel_2026",
-      "at": "2026-12-25 00:00",
-      "delay_sec": 6,
-      "mention_role": true,
-      "messages": [
-        [
-          "char_1",
-          "<@&1576218045251067934> Tuyết giang hồ nhẹ rơi mà nhà Linh Lung vẫn rộn ràng ấm áp quá nè! Chúc cả bang một mùa Giáng sinh an lành, đi kỳ ngộ gặp nhiều duyên lành và nhận thật nhiều quà xinh nhé."
-        ],
-        [
-          "char_2",
-          "Đêm Giáng sinh không ai được trốn lịch tổ đội hay điểm danh đâu đấy! Chúc cả nhà Linh Lung mùa lễ vui vẻ, tay chắc kiếm sáng, đánh đâu thắng đó."
-        ]
-      ]
-    },
     {
       "id": "tet_duong_lich_2027",
       "at": "2027-01-01 00:00",

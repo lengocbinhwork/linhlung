@@ -61,13 +61,15 @@ def add_coins(discord_id: str, delta: int, display_name: str = "") -> int:
             return int(row["balance"]) if row else 0
 
 
-def record_tx(discord_id: str, tx_type: str, amount: int, balance_after: int, note: str = "") -> None:
+def record_tx(
+    discord_id: str, tx_type: str, amount: int, balance_after: int, note: str = "", currency: str = "nganphieu"
+) -> None:
     with _DB_LOCK:
         with _connect() as conn:
             conn.execute(
-                "INSERT INTO game_transactions (discord_id, tx_type, amount, balance_after, note, created_at) "
-                "VALUES (?, ?, ?, ?, ?, ?)",
-                (str(discord_id), str(tx_type)[:32], int(amount), int(balance_after), str(note)[:180], _now_iso()),
+                "INSERT INTO game_transactions (discord_id, tx_type, amount, balance_after, currency, note, created_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (str(discord_id), str(tx_type)[:32], int(amount), int(balance_after), str(currency or "nganphieu")[:24], str(note)[:180], _now_iso()),
             )
 
 
