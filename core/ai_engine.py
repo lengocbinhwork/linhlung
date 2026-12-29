@@ -785,7 +785,7 @@ def _attempt_model_sync(
 # ==============================================================================
 _AUTOCHAT_SEMANTIC_FLAG = "AUTOCHAT_SEMANTIC_DEDUP"
 _AUTOCHAT_LLM_JUDGE_FLAG = "AUTOCHAT_LLM_JUDGE_DEDUP"
-_AUTOCHAT_EMBED_MODEL = "gemini-embedding-001"
+_AUTOCHAT_EMBED_MODEL = os.getenv("AUTOCHAT_EMBED_MODEL", "gemini-embedding-001").strip() or "gemini-embedding-001"
 _AUTOCHAT_EMBED_TTL_HOURS_ENV = "AUTOCHAT_EMBED_CACHE_TTL_HOURS"
 _AUTOCHAT_EMBED_DEFAULT_TTL_HOURS = 72.0
 _AUTOCHAT_EMBED_TIMEOUT_SEC = 8.0
