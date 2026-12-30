@@ -9,13 +9,16 @@ Script tái sử dụng trực tiếp các hàm của `services/media_extractor.
 - (Tùy chọn) bỏ qua ảnh bị cắt cụt (`OSError: image file is truncated`).
 - (Tùy chọn) báo cáo nhóm trùng SHA-256 và cặp gần giống theo dHash.
 
-Mặc định KHÔNG xóa/không di chuyển bất kỳ tệp ảnh gốc nào: chỉ `--quarantine-dir`
-mới di chuyển tệp bị loại vào `<path>/screenshots/` hoặc `<path>/truncated/`.
+Mặc định KHÔNG xóa/không di chuyển tệp khi chưa bật `--quarantine-dir`. Khi bật
+`--quarantine-dir`, tệp bị loại được chuyển vào `<path>/screenshots/` hoặc
+`<path>/truncated/` rồi tự động xóa ngay để không tích tụ media lỗi (dùng
+`--keep-quarantine` nếu cần giữ lại tệp để debug).
 
 Cách dùng:
     python3 scripts/rebuild_media_index.py --dry-run --filter-screenshots --skip-truncated --report-dups
     python3 scripts/rebuild_media_index.py --report-dups
     python3 scripts/rebuild_media_index.py --filter-screenshots --skip-truncated --quarantine-dir data/custom_media_quarantine
+    python3 scripts/rebuild_media_index.py --filter-screenshots --skip-truncated --quarantine-dir data/custom_media_quarantine --keep-quarantine
 """
 
 from __future__ import annotations
@@ -23,6 +26,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+from pathlib import Path
 import re
 import shutil
 import sys
@@ -181,19 +185,37 @@ def _is_screenshot_reason(reason: str) -> bool:
     )
 
 
-def _move_to_quarantine(path: str, quarantine_dir: str, bucket: str, dry_run: bool) -> str:
-    """Di chuyển tệp bị loại vào `<quarantine_dir>/<bucket>/` (không ghi đè)."""
+def _move_to_quarantine(
+    path: str,
+    quarantine_dir: str,
+    bucket: str,
+    dry_run: bool,
+    delete_after_move: bool = True,
+) -> str:
+    """Di chuyển tệp bị loại vào `<quarantine_dir>/<bucket>/` (không ghi đè).
+
+    Nếu `delete_after_move=True` (mặc định), tệp vừa chuyển sẽ được xóa ngay
+    bằng `unlink(missing_ok=True)` để không giữ lại media lỗi trên ổ đĩa.
+    """
     target_dir = os.path.join(quarantine_dir, bucket)
     base = os.path.basename(path)
     target = os.path.join(target_dir, base)
     stem, ext = os.path.splitext(base)
     idx = 1
-    while os.path.exists(target):
+    while os.path.lexists(target):
         target = os.path.join(target_dir, f"{stem}_{idx}{ext}")
         idx += 1
     if not dry_run:
         os.makedirs(target_dir, exist_ok=True)
         shutil.move(path, target)
+        if delete_after_move:
+            try:
+                Path(target).unlink(missing_ok=True)
+            except OSError as del_err:
+                print(
+                    f"[WARN] Không thể tự động xóa tệp quarantine {target}: {del_err}",
+                    file=sys.stderr,
+                )
     return target
 
 
@@ -207,12 +229,14 @@ def rebuild_media_index(
     filter_screenshots: bool = False,
     skip_truncated: bool = False,
     quarantine_dir: str | None = None,
+    auto_delete_quarantine: bool = True,
     max_distance: int = DEFAULT_MAX_DISTANCE,
 ) -> dict:
     """Dựng lại media_index.json từ kho ảnh cũ và trả về báo cáo chi tiết.
 
-    Mặc định chỉ đọc: `dry_run=False` vẫn ghi index, nhưng chỉ `quarantine_dir`
-    mới di chuyển tệp ảnh. Không hàm nào xóa ảnh gốc.
+    Khi không truyền `quarantine_dir`, script không di chuyển hay xóa tệp ảnh gốc.
+    Khi truyền `quarantine_dir`, tệp bị loại sẽ được chuyển vào quarantine rồi
+    tự động xóa nếu `auto_delete_quarantine=True` (mặc định).
     """
     custom_media_dir = custom_media_dir or DEFAULT_CUSTOM_MEDIA_DIR
     emotion_media_file = emotion_media_file or DEFAULT_EMOTION_MEDIA_FILE
@@ -227,12 +251,33 @@ def rebuild_media_index(
     truncated: list[tuple[str, str, bool]] = []  # (rel, lý do, có bị bỏ qua hay không)
     animated_skipped = 0
     quarantined: list[tuple[str, str, str]] = []
+    quarantine_deleted: list[tuple[str, str, str]] = []
+    quarantine_errors: list[tuple[str, str, str]] = []
 
     def _drop(path: str, rel: str, sha: str, dhash_val: str | None, bucket: str) -> None:
         removed.append({"rel": rel, "sha256": sha, "dhash": dhash_val})
         if quarantine_dir:
-            target = _move_to_quarantine(path, quarantine_dir, bucket, dry_run)
+            try:
+                target = _move_to_quarantine(
+                    path,
+                    quarantine_dir,
+                    bucket,
+                    dry_run,
+                    delete_after_move=auto_delete_quarantine,
+                )
+            except OSError as move_err:
+                quarantine_errors.append((rel, str(move_err), bucket))
+                print(
+                    f"[WARN] Không thể di chuyển tệp vào quarantine {rel}: {move_err}",
+                    file=sys.stderr,
+                )
+                return
             quarantined.append((rel, target, bucket))
+            if not dry_run and auto_delete_quarantine:
+                if os.path.lexists(target):
+                    quarantine_errors.append((rel, f"delete_failed: {target}", bucket))
+                else:
+                    quarantine_deleted.append((rel, target, bucket))
 
     for path in _iter_media_files(custom_media_dir):
         rel = os.path.relpath(path, custom_media_dir).replace(os.sep, "/")
@@ -317,6 +362,9 @@ def rebuild_media_index(
         "filtered": filtered,
         "truncated": truncated,
         "quarantined": quarantined,
+        "auto_delete_quarantine": auto_delete_quarantine,
+        "quarantine_deleted": quarantine_deleted,
+        "quarantine_errors": quarantine_errors,
         "animated_skipped": animated_skipped,
         "max_distance": max_distance,
     }
@@ -377,10 +425,31 @@ def _print_report(report: dict) -> None:
             tag = "bỏ qua" if skipped else "vẫn giữ sha256, không có dHash"
             print(f"  - {rel} :: {why} [{tag}]")
     if report["quarantined"]:
-        action = "sẽ di chuyển" if report["dry_run"] else "đã di chuyển"
-        print(f"{prefix}{action} {len(report['quarantined'])} tệp vào quarantine:")
+        auto_del = report.get("auto_delete_quarantine", True)
+        deleted_list = report.get("quarantine_deleted", [])
+        if report["dry_run"]:
+            suffix = " và tự động xóa" if auto_del else " (giữ lại bằng --keep-quarantine)"
+            print(f"{prefix}sẽ di chuyển {len(report['quarantined'])} tệp vào quarantine{suffix}:")
+        elif auto_del:
+            print(
+                f"{prefix}đã di chuyển {len(report['quarantined'])} tệp vào quarantine | "
+                f"đã tự động xóa: {len(deleted_list)}:"
+            )
+        else:
+            print(
+                f"{prefix}đã di chuyển {len(report['quarantined'])} tệp vào quarantine | "
+                f"đã tự động xóa: 0 (giữ lại bằng --keep-quarantine):"
+            )
+        deleted_targets = {target for _rel, target, _bucket in deleted_list}
         for rel, target, bucket in report["quarantined"]:
-            print(f"  - {rel} -> {target} ({bucket})")
+            status_tag = ""
+            if not report["dry_run"] and auto_del:
+                status_tag = " [đã xóa]" if target in deleted_targets else " [chưa xóa]"
+            print(f"  - {rel} -> {target} ({bucket}){status_tag}")
+    if report.get("quarantine_errors"):
+        print(f"{prefix}Lỗi quarantine/tự động xóa ({len(report['quarantine_errors'])}):")
+        for rel, detail, bucket in report["quarantine_errors"]:
+            print(f"  ! {rel} ({bucket}): {detail}")
     if "sha_groups" in report:
         groups = report["sha_groups"]
         print(f"{prefix}Nhóm trùng SHA-256: {len(groups)}")
@@ -396,7 +465,10 @@ def _print_report(report: dict) -> None:
 
 def _build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Đồng bộ lại media_index.json của kho ảnh Linh Lung (không tự xóa ảnh).",
+        description=(
+            "Đồng bộ lại media_index.json của kho ảnh Linh Lung "
+            "(mặc định tự động xóa tệp sau khi đưa vào quarantine)."
+        ),
     )
     parser.add_argument("--dry-run", action="store_true", help="Chỉ báo cáo, không ghi file và không di chuyển tệp.")
     parser.add_argument("--report-dups", action="store_true", help="Liệt kê nhóm trùng SHA-256 và cặp gần giống dHash.")
@@ -413,7 +485,12 @@ def _build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--quarantine-dir",
         default=None,
-        help="Di chuyển tệp bị loại vào <path>/screenshots/ và <path>/truncated/ (mặc định không bật).",
+        help="Di chuyển tệp bị loại vào <path>/screenshots/ và <path>/truncated/ rồi tự động xóa (mặc định không bật).",
+    )
+    parser.add_argument(
+        "--keep-quarantine",
+        action="store_true",
+        help="Giữ lại tệp trong thư mục quarantine thay vì tự động xóa (mặc định tắt = tự động xóa).",
     )
     parser.add_argument("--custom-media-dir", default=DEFAULT_CUSTOM_MEDIA_DIR, help="Mặc định data/custom_media.")
     parser.add_argument("--emotion-media-file", default=DEFAULT_EMOTION_MEDIA_FILE, help="Mặc định data/emotion_media.json.")
@@ -438,6 +515,7 @@ def main(argv: list[str] | None = None) -> int:
         filter_screenshots=args.filter_screenshots,
         skip_truncated=args.skip_truncated,
         quarantine_dir=args.quarantine_dir,
+        auto_delete_quarantine=not args.keep_quarantine,
         max_distance=args.max_distance,
     )
     _print_report(report)

@@ -360,6 +360,7 @@ class TestMediaFilterAndDedup(unittest.TestCase):
                 filter_screenshots=True,
                 skip_truncated=True,
                 quarantine_dir=quarantine,
+                auto_delete_quarantine=False,
             )
 
             dry = rmi.rebuild_media_index(dry_run=True, **kwargs)
@@ -371,12 +372,131 @@ class TestMediaFilterAndDedup(unittest.TestCase):
 
             real = rmi.rebuild_media_index(dry_run=False, **kwargs)
             self.assertTrue(real["written"])
+            self.assertFalse(real["auto_delete_quarantine"])
+            self.assertEqual(real["quarantine_deleted"], [])
             with open(out_path, "r", encoding="utf-8") as rf:
                 index = json.load(rf)
             self.assertEqual(index["sha256"], [me.compute_sha256_short(meme)])
             self.assertEqual(sorted(os.listdir(stickers)), ["happy_aaaaaaaaaaaa.png"])
             self.assertTrue(os.path.isfile(os.path.join(quarantine, "screenshots", "happy_bbbbbbbbbbbb.png")))
             self.assertTrue(os.path.isfile(os.path.join(quarantine, "truncated", "happy_cccccccccccc.png")))
+
+    def test_rebuild_media_index_quarantine_auto_deletes_by_default(self):
+        from scripts import rebuild_media_index as rmi
+
+        with tempfile.TemporaryDirectory() as tmp:
+            media_dir = os.path.join(tmp, "custom_media")
+            stickers = os.path.join(media_dir, "stickers")
+            meme = _make_colorful_meme((512, 512))
+            shot = _png_bytes(_make_resized_discord_dark_screenshot())
+            truncated = meme[: len(meme) // 2]
+            _write_bytes(os.path.join(stickers, "happy_aaaaaaaaaaaa.png"), meme)
+            _write_bytes(os.path.join(stickers, "happy_bbbbbbbbbbbb.png"), shot)
+            _write_bytes(os.path.join(stickers, "happy_cccccccccccc.png"), truncated)
+            out_path = os.path.join(media_dir, "media_index.json")
+            quarantine = os.path.join(tmp, "custom_media_quarantine")
+            kwargs = dict(
+                custom_media_dir=media_dir,
+                emotion_media_file=os.path.join(tmp, "missing_emotion_media.json"),
+                output=out_path,
+                filter_screenshots=True,
+                skip_truncated=True,
+                quarantine_dir=quarantine,
+            )
+
+            dry = rmi.rebuild_media_index(dry_run=True, **kwargs)
+            self.assertTrue(dry["auto_delete_quarantine"])
+            self.assertEqual(dry["quarantine_deleted"], [])
+            self.assertFalse(os.path.exists(quarantine))
+            self.assertEqual(len(os.listdir(stickers)), 3)
+
+            real = rmi.rebuild_media_index(dry_run=False, **kwargs)
+            self.assertTrue(real["written"])
+            self.assertTrue(real["auto_delete_quarantine"])
+            self.assertEqual(len(real["quarantined"]), 2)
+            self.assertEqual(len(real["quarantine_deleted"]), 2)
+            self.assertEqual(real["quarantine_errors"], [])
+            self.assertEqual(sorted(os.listdir(stickers)), ["happy_aaaaaaaaaaaa.png"])
+            self.assertFalse(os.path.exists(os.path.join(quarantine, "screenshots", "happy_bbbbbbbbbbbb.png")))
+            self.assertFalse(os.path.exists(os.path.join(quarantine, "truncated", "happy_cccccccccccc.png")))
+            remaining_files = [
+                os.path.join(root, name)
+                for root, _dirs, files in os.walk(quarantine)
+                for name in files
+            ]
+            self.assertEqual(remaining_files, [])
+
+    def test_rebuild_media_index_quarantine_collision_io_error_and_cli_flag(self):
+        import contextlib
+        from pathlib import Path
+        from scripts import rebuild_media_index as rmi
+
+        with tempfile.TemporaryDirectory() as tmp:
+            media_dir = os.path.join(tmp, "custom_media")
+            stickers = os.path.join(media_dir, "stickers")
+            quarantine = os.path.join(tmp, "custom_media_quarantine")
+            shot = _png_bytes(_make_resized_discord_dark_screenshot())
+
+            # Trùng tên: tệp cũ trong quarantine không bị ghi đè/xóa nhầm, tệp mới đổi tên _1 rồi tự xóa
+            existing = os.path.join(quarantine, "screenshots", "happy_bbbbbbbbbbbb.png")
+            _write_bytes(existing, b"preexisting")
+            _write_bytes(os.path.join(stickers, "happy_bbbbbbbbbbbb.png"), shot)
+            report = rmi.rebuild_media_index(
+                custom_media_dir=media_dir,
+                emotion_media_file=os.path.join(tmp, "missing.json"),
+                output=os.path.join(media_dir, "media_index.json"),
+                filter_screenshots=True,
+                quarantine_dir=quarantine,
+            )
+            self.assertEqual(len(report["quarantine_deleted"]), 1)
+            self.assertTrue(report["quarantine_deleted"][0][1].endswith("happy_bbbbbbbbbbbb_1.png"))
+            self.assertFalse(os.path.exists(os.path.join(quarantine, "screenshots", "happy_bbbbbbbbbbbb_1.png")))
+            self.assertEqual(Path(existing).read_bytes(), b"preexisting")
+
+            # Lỗi I/O khi unlink được xử lý an toàn, không làm sập script và ghi vào quarantine_errors
+            _write_bytes(os.path.join(stickers, "happy_dddddddddddd.png"), shot)
+            stderr_buf = io.StringIO()
+            with patch.object(Path, "unlink", side_effect=OSError("permission denied")), contextlib.redirect_stderr(stderr_buf):
+                err_report = rmi.rebuild_media_index(
+                    custom_media_dir=media_dir,
+                    emotion_media_file=os.path.join(tmp, "missing.json"),
+                    output=os.path.join(media_dir, "media_index.json"),
+                    filter_screenshots=True,
+                    quarantine_dir=quarantine,
+                )
+            self.assertEqual(len(err_report["quarantined"]), 1)
+            self.assertEqual(err_report["quarantine_deleted"], [])
+            self.assertEqual(len(err_report["quarantine_errors"]), 1)
+            self.assertIn("permission denied", stderr_buf.getvalue())
+
+            # Cờ CLI --keep-quarantine giữ lại tệp trong quarantine và in summary rõ ràng
+            _write_bytes(os.path.join(stickers, "happy_eeeeeeeeeeee.png"), shot)
+            stdout_buf = io.StringIO()
+            with contextlib.redirect_stdout(stdout_buf):
+                rc = rmi.main([
+                    "--custom-media-dir", media_dir,
+                    "--emotion-media-file", os.path.join(tmp, "missing.json"),
+                    "--filter-screenshots",
+                    "--quarantine-dir", quarantine,
+                    "--keep-quarantine",
+                ])
+            self.assertEqual(rc, 0)
+            self.assertTrue(os.path.isfile(os.path.join(quarantine, "screenshots", "happy_eeeeeeeeeeee.png")))
+            self.assertIn("đã tự động xóa: 0", stdout_buf.getvalue())
+
+            # CLI mặc định (không --keep-quarantine) tự động xóa và in summary rõ số lượng
+            _write_bytes(os.path.join(stickers, "happy_ffffffffffff.png"), shot)
+            stdout_buf2 = io.StringIO()
+            with contextlib.redirect_stdout(stdout_buf2):
+                rc2 = rmi.main([
+                    "--custom-media-dir", media_dir,
+                    "--emotion-media-file", os.path.join(tmp, "missing.json"),
+                    "--filter-screenshots",
+                    "--quarantine-dir", quarantine,
+                ])
+            self.assertEqual(rc2, 0)
+            self.assertFalse(os.path.exists(os.path.join(quarantine, "screenshots", "happy_ffffffffffff.png")))
+            self.assertIn("đã tự động xóa: 1", stdout_buf2.getvalue())
 
 
 if __name__ == "__main__":
