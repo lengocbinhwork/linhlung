@@ -5,6 +5,9 @@ gdrive_credentials_3.json
 .code_sync_state.json
 .data_sync_state.json
 reminder_sent.json
+holiday_sent.json
+*.pem
+*.key
 
 # Logs & backups (giữ thư mục rỗng để bind-mount Docker có sẵn, đúng quyền user)
 chat_logs/*

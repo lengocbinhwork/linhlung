@@ -1,4 +1,6 @@
 """T12c: backoff mũ + jitter, metrics AI và circuit breaker pool key."""
+from tests import _bootstrap  # noqa: F401  (PKG-01: cô lập LOG_DIR/BACKUP_DIR)
+
 import unittest
 from unittest.mock import patch
 

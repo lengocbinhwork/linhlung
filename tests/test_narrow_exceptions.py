@@ -5,6 +5,7 @@ theo DB / I/O / Discord / JSON, ngưỡng được chốt ở 30 để có dư �
 không cho phép quay lại thói quen cũ.
 """
 from __future__ import annotations
+from tests import _bootstrap  # noqa: F401  (PKG-01: cô lập LOG_DIR/BACKUP_DIR)
 
 import re
 import unittest

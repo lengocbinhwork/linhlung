@@ -10,6 +10,7 @@ Bao phủ:
   allowlist bảng đủ, phục hồi DB xoá WAL trước khi thay tệp.
 """
 from __future__ import annotations
+from tests import _bootstrap  # noqa: F401  (PKG-01: cô lập LOG_DIR/BACKUP_DIR)
 
 import asyncio
 import glob

@@ -8,6 +8,7 @@ P2: giảm chiều cache embedding, dedupe FTS5 + lọc ghi chú rác (DB-7), d�
     game_cooldowns / ai_reply_cache hết hạn (DB-8), đồng bộ .env.example / events_data.
 """
 from __future__ import annotations
+from tests import _bootstrap  # noqa: F401  (PKG-01: cô lập LOG_DIR/BACKUP_DIR)
 
 import asyncio
 import json

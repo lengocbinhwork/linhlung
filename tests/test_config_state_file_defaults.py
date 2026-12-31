@@ -5,6 +5,7 @@ Trước đây ``os.getenv("HOLIDAY_STATE_FILE", default)`` trả về chuỗi r
 lặp lời chúc lễ Tết hoặc nhắc lịch.
 """
 from __future__ import annotations
+from tests import _bootstrap  # noqa: F401  (PKG-01: cô lập LOG_DIR/BACKUP_DIR)
 
 import importlib
 import os

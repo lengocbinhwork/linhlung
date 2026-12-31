@@ -1,4 +1,6 @@
 """Test trực tiếp economy/job_views.py (builder tách khỏi job_ui để giảm phụ thuộc vòng)."""
+from tests import _bootstrap  # noqa: F401  (PKG-01: cô lập LOG_DIR/BACKUP_DIR)
+
 import unittest
 
 import discord

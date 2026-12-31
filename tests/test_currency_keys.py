@@ -5,6 +5,8 @@ Bảo vệ 3 bất biến:
 2. Cột SQLite của ``economy_wallets`` KHÔNG đổi tên (không migration schema).
 3. Data migration chuyển key cũ chạy đúng một lần (idempotent).
 """
+from tests import _bootstrap  # noqa: F401  (PKG-01: cô lập LOG_DIR/BACKUP_DIR)
+
 import os
 import tempfile
 import unittest
@@ -86,10 +88,15 @@ class TestCurrencyDataMigration(unittest.TestCase):
     def setUp(self):
         self.tmpdir = tempfile.TemporaryDirectory()
         self.db_path = os.path.join(self.tmpdir.name, "cur.db")
+        self.backup_dir = os.path.join(self.tmpdir.name, "backups")
+        os.makedirs(self.backup_dir, exist_ok=True)
         self._p = patch.object(db_core, "DB_PATH", self.db_path)
+        self._p2 = patch.object(db_core, "BACKUP_DIR", self.backup_dir)
         self._p.start()
+        self._p2.start()
 
     def tearDown(self):
+        self._p2.stop()
         self._p.stop()
         self.tmpdir.cleanup()
 

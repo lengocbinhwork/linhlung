@@ -1,5 +1,6 @@
 """Test cho các thao tác ghi có xác thực của Dashboard (Giai đoạn 3)."""
 from __future__ import annotations
+from tests import _bootstrap  # noqa: F401  (PKG-01: cô lập LOG_DIR/BACKUP_DIR)
 
 import json
 import os

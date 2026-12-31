@@ -1,4 +1,6 @@
 """B4-08: hồi quy hiệu năng cho chart tuần và lịch sử giá cổ phiếu."""
+from tests import _bootstrap  # noqa: F401  (PKG-01: cô lập LOG_DIR/BACKUP_DIR)
+
 import contextlib
 import os
 import tempfile

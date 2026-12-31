@@ -1,4 +1,6 @@
 """T12b: endpoint /metrics (Prometheus text exposition)."""
+from tests import _bootstrap  # noqa: F401  (PKG-01: cô lập LOG_DIR/BACKUP_DIR)
+
 import threading
 import unittest
 import urllib.request

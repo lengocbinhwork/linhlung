@@ -5,6 +5,7 @@ cùng transaction với lần cập nhật số dư, để có thể đối soá
 """
 
 from __future__ import annotations
+from tests import _bootstrap  # noqa: F401  (PKG-01: cô lập LOG_DIR/BACKUP_DIR)
 
 import os
 import sqlite3

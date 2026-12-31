@@ -7,6 +7,8 @@ Bảo vệ 4 nhánh hợp đồng:
 - Mọi lỗi SQLite đều nuốt an toàn -> ``"noop"`` (không làm sập bot).
 Kèm test đường dây định kỳ trong ``services/schedulers.py``.
 """
+from tests import _bootstrap  # noqa: F401  (PKG-01: cô lập LOG_DIR/BACKUP_DIR)
+
 import contextlib
 import os
 import sqlite3

@@ -4,6 +4,7 @@
 2. ``_run_taixiu_round`` khi bị huỷ (tắt bot) phải nhả ``_TAIXIU_ROUNDS`` + bật giãn cách.
 """
 from __future__ import annotations
+from tests import _bootstrap  # noqa: F401  (PKG-01: cô lập LOG_DIR/BACKUP_DIR)
 
 import asyncio
 import time

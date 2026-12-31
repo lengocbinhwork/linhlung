@@ -7,7 +7,7 @@ from datetime import datetime
 from pathlib import Path
 
 SKIP_DIRS = {"__pycache__", ".mypy_cache", ".ruff_cache", ".pytest_cache", ".venv", "venv", "backups", "os_backups", "chat_logs", ".git"}
-SKIP_FILES = {".env", "token.json", "gdrive_credentials_3.json", ".code_sync_state.json", "reminder_sent.json"}
+SKIP_FILES = {".env", "token.json", "gdrive_credentials_3.json", ".code_sync_state.json", ".data_sync_state.json", "reminder_sent.json", "holiday_sent.json"}
 SKIP_SUFFIXES = {".pyc", ".pyo", ".log", ".zip", ".db", ".db-wal", ".db-shm", ".db-journal", ".bak"}
 
 
@@ -37,7 +37,7 @@ def create_split_backups(base_dir: Path | None = None, out_dir: Path | None = No
                 continue
             if any(part in SKIP_DIRS for part in rel.parts):
                 continue
-            if p.name in SKIP_FILES or p.suffix in SKIP_SUFFIXES:
+            if p.name in SKIP_FILES or p.name.endswith("_state.json") or p.suffix in SKIP_SUFFIXES:
                 continue
             zf.write(p, arcname=str(rel))
 

@@ -8,6 +8,7 @@ Khóa các nguyên nhân chậm/treo đã đo được:
 - Bảng admin sửa tin "đang suy nghĩ" thay vì để placeholder treo.
 """
 from __future__ import annotations
+from tests import _bootstrap  # noqa: F401  (PKG-01: cô lập LOG_DIR/BACKUP_DIR)
 
 import os
 import tempfile

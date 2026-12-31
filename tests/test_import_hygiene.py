@@ -1,5 +1,6 @@
 """Ratchet giữ vệ sinh import: không `import *`, không `except: pass` im lặng, không chu trình."""
 from __future__ import annotations
+from tests import _bootstrap  # noqa: F401  (PKG-01: cô lập LOG_DIR/BACKUP_DIR)
 
 import ast
 import importlib

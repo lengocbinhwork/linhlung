@@ -1,4 +1,6 @@
 """T12a: AppState tập trung — reset được và các module dùng chung một singleton."""
+from tests import _bootstrap  # noqa: F401  (PKG-01: cô lập LOG_DIR/BACKUP_DIR)
+
 import os
 import tempfile
 import unittest

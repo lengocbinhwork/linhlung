@@ -1,5 +1,6 @@
 """Hồi quy B4-16: README phải khớp code hiện hành (schema, chỉ mục, panel, lệnh, lockfile)."""
 from __future__ import annotations
+from tests import _bootstrap  # noqa: F401  (PKG-01: cô lập LOG_DIR/BACKUP_DIR)
 
 import os
 import re

@@ -1,4 +1,5 @@
 """Unit tests for V6 audit patches (HIGH/MEDIUM fixes)."""
+from tests import _bootstrap  # noqa: F401  (PKG-01: cô lập LOG_DIR/BACKUP_DIR)
 
 import os
 import sqlite3

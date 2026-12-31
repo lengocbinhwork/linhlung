@@ -571,9 +571,9 @@ def create_bot(char_key: str = "char_1", is_primary: bool = True, handle_command
                     await asyncio.sleep(15)
 
         if handle_commands and not getattr(bot, "sect_view_registered", False):
-            bot.sect_view_registered = True
             try:
                 bot.add_view(SectButtonPanelView())
+                bot.sect_view_registered = True
                 _log.info("%s", '[UI] Đã kích hoạt Persistent View 8 Lưu Phái.')
             except DISCORD_VIEW_ERRORS as ve:
                 _log.info("%s", f'[UI] Lỗi đăng ký SectButtonPanelView: {ve}')
@@ -596,9 +596,9 @@ def create_bot(char_key: str = "char_1", is_primary: bool = True, handle_command
                     await send_bot_log(_build_full_startup_report(synced_count=0), char_key=char_key)
                 _spawn_bot_task(_send_c1_report())
         if tree is not None and not getattr(bot, "slash_synced", False):
-            bot.slash_synced = True
             try:
                 synced_cmds = await tree.sync()
+                bot.slash_synced = True
                 _log.info("%s", f'[SLASH] Đã đồng bộ {len(synced_cmds)} lệnh Slash.')
             except DISCORD_ERRORS as se:
                 _log.info("%s", f'[SLASH] Lỗi đồng bộ lệnh Slash: {se}')
@@ -680,18 +680,18 @@ def create_command_bot(char_key: str = "cmd_bot"):
         await asyncio.to_thread(init_db)
         _log.info("%s", f'[READY] Đã kết nối bot lệnh {char_key}: {bot.user} (ID: {bot.user.id})')
         if not getattr(bot, "sect_view_registered", False):
-            bot.sect_view_registered = True
             try:
                 bot.add_view(SectButtonPanelView())
+                bot.sect_view_registered = True
                 _log.info("%s", '[UI] Linh Lung đã kích hoạt Persistent View 8 Lưu Phái.')
             except DISCORD_VIEW_ERRORS as ve:
                 _log.info("%s", f'[UI] Lỗi đăng ký SectButtonPanelView trên bot lệnh: {ve}')
         _register_persistent_ui(bot, handle_commands=True)
         synced_n = getattr(bot, "slash_synced_count", 0)
         if tree is not None and not getattr(bot, "slash_synced", False):
-            bot.slash_synced = True
             try:
                 synced_cmds = await tree.sync()
+                bot.slash_synced = True
                 synced_n = len(synced_cmds)
                 bot.slash_synced_count = synced_n
                 _log.info("%s", f'[SLASH] Linh Lung đã đồng bộ {synced_n} lệnh Slash.')

@@ -13,6 +13,8 @@ Bản refactor chuyển từ hệ nút sang **4 menu chọn** mỗi bảng, theo
    ``✅ Đã thực hiện.`` khi đã có embed.
 6. Đăng/ghim bảng, fallback kênh Tra Cứu, đăng ký Persistent View sau restart.
 """
+from tests import _bootstrap  # noqa: F401  (PKG-01: cô lập LOG_DIR/BACKUP_DIR)
+
 import asyncio
 import unittest
 from pathlib import Path

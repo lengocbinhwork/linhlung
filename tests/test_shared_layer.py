@@ -1,4 +1,6 @@
 """Kiểm thử tầng đáy shared/ không có phụ thuộc ngược lên core/services/community/economy."""
+from tests import _bootstrap  # noqa: F401  (PKG-01: cô lập LOG_DIR/BACKUP_DIR)
+
 import ast
 import unittest
 from pathlib import Path

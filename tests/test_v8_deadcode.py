@@ -1,5 +1,6 @@
 """Hồi quy B4-14: dọn dead code thật sự, không làm mất tính năng/lệnh đang dùng."""
 from __future__ import annotations
+from tests import _bootstrap  # noqa: F401  (PKG-01: cô lập LOG_DIR/BACKUP_DIR)
 
 import unittest
 

@@ -4,6 +4,7 @@ Chỉ sự kiện có khai báo ``channel_id`` mới đổi kênh; mọi nhắc 
 vẫn ở ``AI_TEAM_CHANNEL_ID`` — đúng yêu cầu vận hành, không nới rộng phạm vi.
 """
 from __future__ import annotations
+from tests import _bootstrap  # noqa: F401  (PKG-01: cô lập LOG_DIR/BACKUP_DIR)
 
 import asyncio
 import json

@@ -9,6 +9,7 @@ Mỗi lớp test khoá đúng một lỗ hổng đã nêu trong báo cáo V6.1:
 - B4-13: cờ đăng ký chỉ bật khi đăng ký thành công.
 """
 from __future__ import annotations
+from tests import _bootstrap  # noqa: F401  (PKG-01: cô lập LOG_DIR/BACKUP_DIR)
 
 import asyncio
 import os

@@ -450,7 +450,7 @@ def run_market_and_version_migrations(
     *,
     bump_version: bool = True,
 ) -> None:
-    """Chạy migration đánh số v12–v14. ``bump_version=False`` để caller tự bump sau data migration."""
+    """Chạy migration đánh số v12–v16. ``bump_version=False`` để caller tự bump sau data migration."""
     for name, migrate in MARKET_MIGRATIONS:
         try:
             migrate(conn, get_column_exists)

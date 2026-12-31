@@ -7,6 +7,7 @@ Mỗi test khoá đúng hành vi gốc bị mất do thu hẹp `except` ở Giai
 - Ghi log phụ trợ (record_tx/save_game_round) không được làm hỏng lượt chơi.
 """
 from __future__ import annotations
+from tests import _bootstrap  # noqa: F401  (PKG-01: cô lập LOG_DIR/BACKUP_DIR)
 
 import asyncio
 import pathlib

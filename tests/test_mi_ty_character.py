@@ -4,6 +4,7 @@ Kiểm tra đồng bộ: characters.json, pattern nhận diện, prompt hệ th�
 hậu xử lý, bộ lọc memory và các biến môi trường/webhook cũ còn nguyên.
 """
 from __future__ import annotations
+from tests import _bootstrap  # noqa: F401  (PKG-01: cô lập LOG_DIR/BACKUP_DIR)
 
 import json
 import re

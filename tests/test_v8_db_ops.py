@@ -6,6 +6,7 @@ B4-07: ``prune_legacy_backup_artifacts`` dọn snapshot ``pre_v*`` và tệp t�
 B4-12: retention ``audit_logs`` / ``api_usage_daily`` + chỉ mục ``created_at``.
 """
 from __future__ import annotations
+from tests import _bootstrap  # noqa: F401  (PKG-01: cô lập LOG_DIR/BACKUP_DIR)
 
 import contextlib
 import os

@@ -1,4 +1,6 @@
 """Test trực tiếp services/db_schema.py: nâng cấp schema nhiều phiên bản + data migration."""
+from tests import _bootstrap  # noqa: F401  (PKG-01: cô lập LOG_DIR/BACKUP_DIR)
+
 import os
 import sqlite3
 import tempfile
@@ -14,14 +16,19 @@ class TestSchemaUpgradePath(unittest.TestCase):
     def setUp(self):
         self.tmpdir = tempfile.TemporaryDirectory()
         self.db_path = os.path.join(self.tmpdir.name, "schema.db")
+        self.backup_dir = os.path.join(self.tmpdir.name, "backups")
+        os.makedirs(self.backup_dir, exist_ok=True)
         self._p1 = patch.object(config, "DB_PATH", self.db_path)
         self._p2 = patch.object(db_core, "DB_PATH", self.db_path)
+        self._p3 = patch.object(db_core, "BACKUP_DIR", self.backup_dir)
         self._p1.start()
         self._p2.start()
+        self._p3.start()
 
     def tearDown(self):
-        self._p1.stop()
+        self._p3.stop()
         self._p2.stop()
+        self._p1.stop()
         self.tmpdir.cleanup()
 
     def _conn(self) -> sqlite3.Connection:

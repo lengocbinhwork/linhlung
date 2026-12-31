@@ -1,5 +1,6 @@
 """Hồi quy V8: chặn lỗi lặp "khu vực", lặp mở đầu, lặp câu và nối kho tra cứu auto-chat."""
 from __future__ import annotations
+from tests import _bootstrap  # noqa: F401  (PKG-01: cô lập LOG_DIR/BACKUP_DIR)
 
 import asyncio
 import os

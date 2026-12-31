@@ -62,6 +62,9 @@ class _LoopSafeLock:
 
 state_lock = _LoopSafeLock()
 
+#: Trần byte đọc từ mỗi phản hồi web công khai (SEC-03 — V6.1).
+_WEB_FETCH_MAX_BYTES = 512 * 1024
+
 
 def extract_facts_with_gemini_sync(speaker: str, text: str, roles_str: str = "") -> list[dict]:
     clients = get_cached_gemini_clients()
@@ -173,18 +176,21 @@ async def _public_web_search_async(q: str) -> str:
             f"?action=query&list=search&srsearch={quote_plus(f'{q} {suffix}')}&utf8=&format=json&srlimit=2"
         )
         try:
-            async with session.get(api_url, headers=ua) as resp:
+            async with session.get(api_url, headers=ua, allow_redirects=False) as resp:
                 if resp.status != 200:
                     return found
-                data = await resp.json(content_type=None)
+                raw_bytes = await resp.content.read(_WEB_FETCH_MAX_BYTES)
+                data = json.loads(raw_bytes.decode("utf-8", errors="replace"))
+            if not isinstance(data, dict):
+                return found
             for item in (data.get("query", {}).get("search") or []):
                 title = str(item.get("title") or "").strip()
                 snip = _html.unescape(re.sub(r"<[^>]+>", " ", str(item.get("snippet") or "")))
                 snip = re.sub(r"\s+", " ", snip).strip()
                 if snip and len(snip) >= 15:
                     found.append(f"[{lang.upper()}] {title}: {snip}"[:240])
-        # NET_ERRORS + lỗi phân tích payload (API trả list/thiếu khóa) như hành vi cũ.
-        except NET_ERRORS + (AttributeError, TypeError) as e:
+        # NET_ERRORS + lỗi phân tích payload (API trả list/thiếu khóa/JSON cắt cụt) như hành vi cũ.
+        except NET_ERRORS + (AttributeError, TypeError, json.JSONDecodeError) as e:
             _log.info("%s", f'[AUTO-LEARN-WEB] Wiki {lang} lỗi: {repr(e)[:120]}')
         return found
 
@@ -195,7 +201,7 @@ async def _public_web_search_async(q: str) -> str:
             async with session.get(url, headers=ua) as resp:
                 if resp.status != 200:
                     return found
-                raw_bytes = await resp.content.read(512 * 1024)
+                raw_bytes = await resp.content.read(_WEB_FETCH_MAX_BYTES)
                 raw_html = raw_bytes.decode("utf-8", errors="replace")
             snips = re.findall(r'class="result__snippet[^"]*"[^>]*>(.*?)</(?:a|div)>', raw_html, flags=re.S)
             for s in snips[:3]:

@@ -1,4 +1,6 @@
 """Khoá phiên bản dependency: requirements.lock phải đủ hash và khớp requirements.txt."""
+from tests import _bootstrap  # noqa: F401  (PKG-01: cô lập LOG_DIR/BACKUP_DIR)
+
 import re
 import unittest
 from pathlib import Path

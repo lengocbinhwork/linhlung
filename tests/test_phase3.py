@@ -5,6 +5,8 @@
 - Biểu đồ cổ phiếu tuần PNG (matplotlib / Pillow)
 - Web Dashboard nội bộ (build_overview_data, render_dashboard_html)
 """
+from tests import _bootstrap  # noqa: F401  (PKG-01: cô lập LOG_DIR/BACKUP_DIR)
+
 import os
 import tempfile
 import unittest

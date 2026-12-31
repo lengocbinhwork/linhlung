@@ -1,4 +1,6 @@
 """Kiểm thử SQLite thread-local connection pool, nested transaction và backup retention."""
+from tests import _bootstrap  # noqa: F401  (PKG-01: cô lập LOG_DIR/BACKUP_DIR)
+
 import os
 import tempfile
 import time

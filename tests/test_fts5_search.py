@@ -1,4 +1,6 @@
 """Kiểm thử SQLite FTS5 (Schema v13): migration idempotent, backup trước migrate và tìm kiếm tiếng Việt."""
+from tests import _bootstrap  # noqa: F401  (PKG-01: cô lập LOG_DIR/BACKUP_DIR)
+
 import os
 import sqlite3
 import tempfile

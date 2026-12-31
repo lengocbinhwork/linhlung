@@ -1,4 +1,5 @@
 """Unit tests verifying V7 audit patches (pending_bets recovery, race lock, WAL loop, SSRF async, emoji ID, 400 regex, VN TZ)."""
+from tests import _bootstrap  # noqa: F401  (PKG-01: cô lập LOG_DIR/BACKUP_DIR)
 
 import asyncio
 from concurrent.futures import ThreadPoolExecutor

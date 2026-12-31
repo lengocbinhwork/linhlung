@@ -1,4 +1,6 @@
 """Test core/memory_gossip_service.py: gossip buffer, suy nghĩ nhân vật, dọn tri thức cũ."""
+from tests import _bootstrap  # noqa: F401  (PKG-01: cô lập LOG_DIR/BACKUP_DIR)
+
 import os
 import tempfile
 import time

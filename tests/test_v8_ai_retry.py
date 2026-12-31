@@ -1,5 +1,6 @@
 """Hồi quy B4-15: phân loại lỗi Gemini theo mã, tách retry model/attempt, cooldown ngoài lock."""
 from __future__ import annotations
+from tests import _bootstrap  # noqa: F401  (PKG-01: cô lập LOG_DIR/BACKUP_DIR)
 
 import asyncio
 import unittest

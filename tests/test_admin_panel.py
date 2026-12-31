@@ -7,6 +7,8 @@ Bao phủ 4 nhóm yêu cầu:
 4. Callback của bảng điều khiển từ chối người không phải admin + Persistent View
    ``timeout=None`` với custom_id cố định & duy nhất.
 """
+from tests import _bootstrap  # noqa: F401  (PKG-01: cô lập LOG_DIR/BACKUP_DIR)
+
 import asyncio
 import os
 import sqlite3

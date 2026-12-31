@@ -1,3 +1,4 @@
+from tests import _bootstrap  # noqa: F401  (PKG-01: cô lập LOG_DIR/BACKUP_DIR)
 import unittest
 import economy.economy_router as economy_router
 import community.community_features as community_features

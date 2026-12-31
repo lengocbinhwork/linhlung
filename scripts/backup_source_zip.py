@@ -26,6 +26,7 @@ EXCLUDE_FILES = {
     "reminder_sent.json",
     "holiday_sent.json",
     ".code_sync_state.json",
+    ".data_sync_state.json",
 }
 EXCLUDE_EXTS = {".pyc", ".pyo", ".zip", ".log", ".pem", ".key", ".db-wal", ".db-shm"}
 def should_skip(rel_path: str) -> bool:

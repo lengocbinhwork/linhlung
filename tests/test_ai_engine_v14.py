@@ -1,4 +1,6 @@
 """Kiểm thử nâng cấp AI Engine (Schema v14): client.aio, cooldown SQLite, cache ngắn và giới hạn token/ngày theo kênh."""
+from tests import _bootstrap  # noqa: F401  (PKG-01: cô lập LOG_DIR/BACKUP_DIR)
+
 import asyncio
 import os
 import tempfile

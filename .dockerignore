@@ -1,4 +1,14 @@
 .env
+# Bí mật & trạng thái runtime (đồng bộ với .gitignore — SEC-01)
+token.json
+gdrive_credentials_3.json
+.code_sync_state.json
+.data_sync_state.json
+reminder_sent.json
+holiday_sent.json
+*.pem
+*.key
+data/*_state.json
 .git
 .github
 __pycache__

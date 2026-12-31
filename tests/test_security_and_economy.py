@@ -1,3 +1,4 @@
+from tests import _bootstrap  # noqa: F401  (PKG-01: cô lập LOG_DIR/BACKUP_DIR)
 import asyncio
 import os
 from pathlib import Path

@@ -116,7 +116,8 @@ def _register_info_and_ai(cmd_mod: Any, tree: Any) -> None:
                 generate_reply_sync, ck, inst, True, arch_ctx, k_ctx, "", None
             )
         except Exception as e:
-            reply_txt = f"⚠️ Hiện chưa thể phản hồi ngay: {e}"
+            _log.warning("Lỗi gọi AI cho lệnh /hoi_ai: %s", e, exc_info=True)
+            reply_txt = "⚠️ Hiện chưa thể phản hồi ngay. Vui lòng thử lại sau ít phút nhé!"
         final_reply = (reply_txt or "").strip() or "Hiện mình chưa nghĩ ra câu trả lời phù hợp, bạn hỏi rõ hơn giúp mình nhé!"
         await interaction.followup.send(f"**{chars[ck]['name']}**: {final_reply[:1900]}")
 

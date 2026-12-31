@@ -1,4 +1,6 @@
 """Test trực tiếp economy/stock_views.py (builder tách khỏi stock_ui)."""
+from tests import _bootstrap  # noqa: F401  (PKG-01: cô lập LOG_DIR/BACKUP_DIR)
+
 import os
 import tempfile
 import unittest

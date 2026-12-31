@@ -1,4 +1,5 @@
 """Unit tests verifying Sprint 2 (pending_bets, zero circular imports, module split) and Sprint 3 (zero print(), WAL maint)."""
+from tests import _bootstrap  # noqa: F401  (PKG-01: cô lập LOG_DIR/BACKUP_DIR)
 
 import ast
 from collections import defaultdict

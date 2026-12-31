@@ -1,4 +1,6 @@
 """Smoke test cho pipeline on_message sau khi tách core/bot_message_service.py (Giai đoạn 2)."""
+from tests import _bootstrap  # noqa: F401  (PKG-01: cô lập LOG_DIR/BACKUP_DIR)
+
 import asyncio
 import contextlib
 import time

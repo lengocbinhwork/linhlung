@@ -1,4 +1,6 @@
 """Kiểm tra phép tính tiền tệ dùng Decimal (không float) và helper sinh ID ngắn."""
+from tests import _bootstrap  # noqa: F401  (PKG-01: cô lập LOG_DIR/BACKUP_DIR)
+
 from decimal import Decimal, ROUND_HALF_UP
 import os
 import random

@@ -1,4 +1,6 @@
 """T12d: snapshot + integrity check trước khi nâng PRAGMA user_version."""
+from tests import _bootstrap  # noqa: F401  (PKG-01: cô lập LOG_DIR/BACKUP_DIR)
+
 import glob
 import os
 import sqlite3

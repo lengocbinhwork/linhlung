@@ -5,6 +5,7 @@ này chốt các yêu cầu tối thiểu: volume dữ liệu, healthcheck và c
 dashboard ra loopback. Phần parse cấu trúc YAML chỉ chạy khi có PyYAML.
 """
 from __future__ import annotations
+from tests import _bootstrap  # noqa: F401  (PKG-01: cô lập LOG_DIR/BACKUP_DIR)
 
 import unittest
 from pathlib import Path
